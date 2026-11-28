@@ -10,8 +10,8 @@
    9. fxGrains : réparobots, station et éclats ramassés blessé vont au bout du geste, sans erreur.
    10. Budget de menace lisible (28 novembre 2026 au soir) : tout groupe acheté est posé ; budget LIFE = budget de la carte en taille
        4, à proportion de la surface ailleurs ; reste d'un lieu reporté sur les autres ; ligne « Carte en cours » de LIFE exacte ;
-       conversion unique des budgets enregistrés (jouée une fois, pas deux, aussi par applySaved). Bloc C : REGLES.MENACE_DEG
-       multiplie les coups et les explosions de mines ; survol, journal de bord et Bestiaire montrent les vrais dégâts.
+       conversion unique des budgets enregistrés (jouée une fois, pas deux, aussi par applySaved). Dégâts (29 novembre 2026) : ceux
+       du Bestiaire à tous les niveaux (coups, explosions de mines) ; survol, journal de bord et Bestiaire les montrent sans niveau.
    Une ligne par essai : « ok » ou « ÉCHEC ». */
 (async () => {
   const out=[],sauve=JSON.parse(JSON.stringify(GEN));
@@ -105,8 +105,8 @@
     if(i<0)ok(true,'station : aucune sur les cartes essayées (essai sauté)');
     else{G.art=G.art||{};delete G.art[i];G.st.vie=40;err='';try{machBump(i%W,(i/W)|0,1,0);}catch(e){err=e.message;}
       ok(!err&&G.st.vie===G.st.vieMax,`station de réparation : sans erreur${err?' — '+err:''}`);}}
-  // 10. budget de menace lisible, puis dégâts du bloc C
-  {const R0={deg:REGLES.MENACE_DEG},coutDe=n=>Math.max(1,(GROUPES.liste.find(x=>x.n===n)||{}).cout||1);
+  // 10. budget de menace lisible, puis dégâts du Bestiaire à tous les niveaux
+  {const coutDe=n=>Math.max(1,(GROUPES.liste.find(x=>x.n===n)||{}).cout||1);
     // tout groupe acheté est posé : le dépensé est exactement la valeur des groupes posés, et il approche le budget
     carte('atterrissage');let maxReste=0,sansSaut=true,egal=true;const NV1=nivDe(1),moinsCher=Math.min(...GROUPES.liste.filter(g=>g.on&&NV1.gr.includes(g.n)&&g.m.length).map(g=>Math.max(1,g.cout)));
     for(let k=0;k<20;k++){spawnGroupes();const M=G.menace,v=Object.entries(M.pose).reduce((a,[n,c])=>a+c*coutDe(n),0);
@@ -155,24 +155,23 @@
       const dflt=GROUPES_DEF();ok(dflt.budget2===1&&GR_NIVS.map(n=>dflt.niv[n].budget).join()===GR_NIVS.map(n=>BUDGET_DEF[n]).join()&&JSON.stringify(groupesMigres(GROUPES_DEF()))===JSON.stringify(dflt),
         `groupes du code : budgets ${GR_NIVS.map(n=>dflt.niv[n].budget).join(' / ')}, jamais convertis`);
       GROUPES=JSON.parse(sv);if(ls!=null)localStorage.setItem('np-groupes',ls);else localStorage.removeItem('np-groupes');}
-    // dégâts
-    neuf();REGLES.MENACE_DEG=[1.4,1.6,1.6];G.niv=2;const cr=BEASTS.find(b=>b.key==='crabos'),c0=[cr.dmin,cr.dmax,cr.crit];Object.assign(cr,{dmin:3,dmax:6,crit:0});
-    const [mn,mx]=degReels(cr);ok(mn===5&&mx===10,`crabot 3-6 au niveau 2 (× 1,6) : ${mn}-${mx}`);
-    const ti=[];for(let k=0;k<300;k++)ti.push(dmgDe(cr));ok(Math.min(...ti)===5&&Math.max(...ti)===10,`dmgDe tire entre ${Math.min(...ti)} et ${Math.max(...ti)}`);
-    const v=voisin(),b={sp:BEASTS.indexOf(cr),x:G.px+v[0],y:G.py+v[1],hp:22,hunt:1,dir:1,mp:0};G.beasts=[b];const pertes=[];
-    for(let k=0;k<60;k++){G.st.vie=G.st.vieMax=500;G.over=null;hurtRobot(b,cr);const p=500-G.st.vie;if(p>0)pertes.push(p);}
-    ok(pertes.length&&Math.min(...pertes)>=5&&Math.max(...pertes)<=10&&Math.max(...pertes)>6,`coups reçus d'un crabot au niveau 2 : ${Math.min(...pertes)} à ${Math.max(...pertes)} (base 3-6)`);
-    G.niv=0;ok(degReels(cr)[1]===6,'niveau 0 (banc, dégâts de base) : 3-6');G.niv=1;ok(degReels(cr)[1]===8,'niveau 1 (× 1,4) : 4-8');G.niv=2;
-    const mi=BEASTS.findIndex(x=>x.mine),ms=BEASTS[mi],[m1,m2]=degReels(ms),mpert=[];
-    for(let k=0;k<20;k++){G.st.vie=500;G.over=null;const m={sp:mi,x:G.px+v[0],y:G.py+v[1],hp:5,hunt:1,dir:1,mp:0};G.beasts=[m];explose(m);mpert.push(500-G.st.vie);}
-    ok(Math.min(...mpert)>=m1&&Math.max(...mpert)<=m2&&m2>ms.dmax,`explosion de mine au niveau 2 : ${Math.min(...mpert)} à ${Math.max(...mpert)} (base ${ms.dmin}-${ms.dmax})`);
-    // fiches
-    G.st.vie=G.st.vieMax=100;G.beasts=[b];b.hp=22;computeFOV();const h=inspectHTML({x:b.x,y:b.y});
-    ok(/DÉG <b>5-10<\/b>/.test(h),`survol : « ${(h.match(/DÉG <b>[^<]*<\/b>/)||['?'])[0]} »`);
-    const jl=jnStatsLignes(cr).join(' ');ok(/DÉGÂTS : 5–10 \(NIV\. 2\)/.test(jl),`journal de bord, palier Stats : « ${jl.match(/DÉGÂTS[^.]*\./)} »`);
-    BEST_SEL=['crabos'];openBest();const cell=$('breel-crabos');const tx=cell?cell.textContent:'';closeBest();
-    ok(/niv\. 1 : 4-8/.test(tx)&&/niv\. 2 : 5-10/.test(tx)&&/niv\. 3 : 5-10/.test(tx),`Bestiaire, « Dégâts en jeu » : ${tx}`);
-    Object.assign(cr,{dmin:c0[0],dmax:c0[1],crit:c0[2]});REGLES.MENACE_DEG=R0.deg;G.beasts=[];G.over=null;}
+    // dégâts : ceux du Bestiaire, à tous les niveaux (plus aucun multiplicateur par niveau)
+    neuf();const cr=BEASTS.find(b=>b.key==='crabos'),c0=[cr.dmin,cr.dmax,cr.crit];Object.assign(cr,{dmin:3,dmax:6,crit:0});
+    ok(!('MENACE_DEG' in REGLES)&&typeof degReels==='undefined'&&typeof menaceDeg==='undefined','aucun multiplicateur de dégâts par niveau dans le code');
+    const v=voisin(),b={sp:BEASTS.indexOf(cr),x:G.px+v[0],y:G.py+v[1],hp:22,hunt:1,dir:1,mp:0},mi=BEASTS.findIndex(x=>x.mine),ms=BEASTS[mi];
+    for(const n of [1,2,3]){G.niv=n;
+      const ti=[];for(let k=0;k<300;k++)ti.push(dmgDe(cr));ok(Math.min(...ti)===3&&Math.max(...ti)===6,`niveau ${n} : dmgDe tire entre ${Math.min(...ti)} et ${Math.max(...ti)} (Bestiaire 3-6)`);
+      G.beasts=[b];const pertes=[];for(let k=0;k<60;k++){G.st.vie=G.st.vieMax=500;G.over=null;hurtRobot(b,cr);const p=500-G.st.vie;if(p>0)pertes.push(p);}
+      ok(pertes.length&&Math.min(...pertes)>=3&&Math.max(...pertes)===6,`niveau ${n} : coups reçus d'un crabot ${Math.min(...pertes)} à ${Math.max(...pertes)} (Bestiaire 3-6)`);
+      const mpert=[];for(let k=0;k<20;k++){G.st.vie=500;G.over=null;const m={sp:mi,x:G.px+v[0],y:G.py+v[1],hp:5,hunt:1,dir:1,mp:0};G.beasts=[m];explose(m);mpert.push(500-G.st.vie);}
+      ok(Math.min(...mpert)>=ms.dmin&&Math.max(...mpert)<=ms.dmax,`niveau ${n} : explosion de mine ${Math.min(...mpert)} à ${Math.max(...mpert)} (Bestiaire ${ms.dmin}-${ms.dmax})`);}
+    // fiches : les dégâts du Bestiaire, sans mention de niveau
+    G.niv=2;G.st.vie=G.st.vieMax=100;G.beasts=[b];b.hp=22;computeFOV();const h=inspectHTML({x:b.x,y:b.y});
+    ok(/DÉG <b>3-6<\/b>/.test(h),`survol : « ${(h.match(/DÉG <b>[^<]*<\/b>/)||['?'])[0]} »`);
+    const jl=jnStatsLignes(cr).join(' ');ok(/DÉGÂTS : 3–6\./.test(jl)&&!/NIV\./.test(jl),`journal de bord, palier Stats : « ${jl.match(/DÉGÂTS[^.]*\./)} »`);
+    BEST_SEL=['crabos'];openBest();const tb=$('bestList').textContent,f=$('bf-crabos-dmax');closeBest();
+    ok(!/en jeu|niv\. \d/i.test(tb)&&f&&+f.value===6,`Bestiaire : champ « Dégâts max » à ${f&&f.value}, pas de ligne de dégâts par niveau`);
+    Object.assign(cr,{dmin:c0[0],dmax:c0[1],crit:c0[2]});G.beasts=[];G.over=null;}
   }catch(e){ok(false,'exception : '+(e&&e.stack||e).toString().slice(0,300));}
   genRemet(sauve);
   return out.join('\n');

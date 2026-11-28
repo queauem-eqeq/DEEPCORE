@@ -2,9 +2,10 @@
 """Pilote automatique : joue des parties entières (niveaux 1 à 3, descentes comprises) avec le vrai moteur, sans dessin.
 
     python3 outils/pilote.py [prudent|fonceur|tout] [parties] [processus] [--graine N] [--json SORTIE.json] [--plafond B] [--immortel]
-                             [--regles '{"MENACE_DEG":[1.4,1.6,1.6],"BUDGET":[36,38,45]}'] [--niveaux N] [--reglages REGLAGES.json]
+                             [--regles '{"BUDGET":[36,38,45]}'] [--niveaux N] [--reglages REGLAGES.json]
 
---regles : remplace des valeurs de REGLES (00-base.js) dans la page avant de jouer, sans toucher à src/ (essais d'équilibrage).
+--regles : remplace des valeurs de REGLES (00-base.js) dans la page avant de jouer, sans toucher à src/ (essais d'équilibrage) ;
+une clé absente de REGLES est refusée.
 La clé BUDGET n'est pas dans REGLES : c'est le budget de menace de chaque niveau (1, 2, 3), comme si on le tapait dans la fenêtre
 LIFE ; il est posé après --reglages, donc il passe aussi avant les budgets du joueur.
 
@@ -53,7 +54,7 @@ async def _lot(taches):
             rg = json.loads(regles) if regles else {}
             budget = rg.pop('BUDGET', None)
             if rg:
-                await page.evaluate('r => Object.assign(REGLES, r)', rg)
+                await page.evaluate('r => {const x = Object.keys(r).filter(k => !(k in REGLES)); if (x.length) throw new Error("--regles : clé absente de REGLES : " + x.join(", ")); Object.assign(REGLES, r);}', rg)
             if reglages:
                 await page.evaluate('d => {APPLYING = true; try {applySaved(Object.assign({enregistreLe: new Date(0).toISOString()}, d));} finally {APPLYING = false;}}',
                                     {k: v for k, v in reglages.items() if k in ('groupes', 'modules', 'bestiaire', 'items')})

@@ -1252,6 +1252,8 @@ se rejouent pas à l'identique (voir la référence) ; deux séries normales du 
 
 ## Survie C (28 novembre 2026) : ennemis moins nombreux, plus dangereux
 
+> Mesuré avec `MENACE_DEG` (dégâts × 1,4 / 1,6 / 1,6 par niveau), **retiré le 29 novembre 2026** : voir « Dégâts du Bestiaire sans multiplicateur ».
+
 `REGLES.MENACE_NB` = 0,6 / 0,4 / 0,4 et `REGLES.MENACE_DEG` = 1,4 / 1,6 / 1,6 (niveaux 1, 2, 3), par-dessus les réglages du joueur.
 Mêmes graines (1000 à 1029) et commandes que « Survie B » ; les essais de réglage passent par `pilote.py --regles '{…}'` sans toucher à `src/`.
 
@@ -1306,6 +1308,8 @@ Les graines 2000 à 2015 donnent des Astroports bien plus durs pour le pilote, m
 
 ## Survie D (28 novembre 2026) : arme de tir
 
+> Mesuré avec `MENACE_DEG` (dégâts des ennemis × 1,4 au niveau 1), retiré le 29 novembre 2026.
+
 Pilote (`outils/scripts/pilote.js`, `piloteTir`) : le prudent tire sur le chasseur en vue le plus proche, à 2 cases ou plus, s'il lui
 reste 15 d'énergie après le tir, puis finit au contact ; le fonceur tire dès qu'il a l'énergie du tir. Arme : le canon seul (le pilote
 n'équipe pas d'autre arme de tir). Mêmes graines (1000 à 1029). Valeurs des armes : celles du coordinateur, inchangées.
@@ -1336,6 +1340,8 @@ Témoin : `pilote.py fonceur 30 2 --regles '{"PILOTE_TIR":0}'` (mêmes graines, 
   100 % de victoires, vie restante 70 / 72.
 
 ## Niveau 1 après retouche des ferrailleuses (28 novembre 2026, bloc F)
+
+> Mesuré avec `MENACE_DEG` (× 1,4 au niveau 1), retiré le 29 novembre 2026.
 
 Niveau 1 seul (`pilote.py tout 30 2 --niveaux 1`, graines 1000 à 1029), avec les groupes **enregistrés du joueur** (`--reglages`,
 reglages/courant lu le 28 novembre 2026 : Crabots, Bande de relais, Banc de torpilles + groupes de l'Astroport) et avec les groupes du
@@ -1374,6 +1380,8 @@ code. « Avant » = commit 1dc3c8c, joué avec le même pilote (le prudent conto
 
 ## Budget de menace lisible, 28 novembre 2026
 
+> Mesuré avec `MENACE_DEG` (× 1,4 au niveau 1), retiré le 29 novembre 2026.
+
 Avant : budget LIFE 80 au niveau 1, compté sur 55 % de la surface (`dens`), 6 groupes hostiles achetés sur 10 posés (`MENACE_NB`).
 Après : budget LIFE = budget de la carte en taille 4, tout groupe acheté posé, restes des lieux repris par les autres.
 Mesure : `outils/scripts/mesure-budget.js`, niveau 1 en jeu (taille 4), 100 cartes par colonne (`window.MB = {k, reglages}`).
@@ -1403,3 +1411,39 @@ Pilote, niveau 1 seulement (`pilote.py tout 30 2 --niveaux 1`, groupes du code) 
 | Durée (méd, battements) · fuel à la descente | 2 227 · 25,5 | **1 832 · 30,0** | 431 · 61,7 | **512 · 64,1** |
 
 Pas de changement sensible (une mort de plus sur 30 de chaque côté, dans le bruit d'une série de 30). `simul.py tout` : inchangé (arènes).
+
+## Dégâts du Bestiaire sans multiplicateur, 29 novembre 2026
+
+`REGLES.MENACE_DEG` retiré (dégâts × 1,4 au niveau 1) : un ennemi frappe avec les dégâts de sa fiche du Bestiaire. Pilote,
+niveau 1 seulement (`pilote.py tout 30 2 --niveaux 1`, graines 1000 à 1029). « Joueur » : ses groupes enregistrés
+(`--reglages`, budget 36 après conversion).
+
+| Niveau 1 | Code avant (× 1,4) | **Code après** | Joueur avant | **Joueur après** |
+|---|---|---|---|---|
+| Prudent : fini / morts | 24 / 6 | **25 / 5** | 24 / 6 | **27 / 3** (2 à sec) |
+| Prudent : vie perdue (moy · méd) | 94,1 · 72 | **78,7 · 56** | 82,5 · 71,5 | **61,4 · 46** |
+| Prudent : groupes affrontés · vie par groupe (méd · D9) | 4,2 · 9 · 36 | **4,3 · 8 · 27** | 4,1 · 7 · 31 | **4,6 · 5 · 21** |
+| Prudent : durée (méd) · fuel à la descente | 1 868 · 28,2 | **1 895 · 33,4** | 1 987 · 25,2 | **1 994 · 29,7** |
+| Fonceur : fini / morts | 26 / 4 | **28 / 2** | 25 / 5 | **30 / 0** |
+| Fonceur : vie perdue (moy · méd) | 57,1 · 40,5 | **40,5 · 25** | 48,8 · 40,5 | **45,0 · 30,5** |
+| Fonceur : groupes affrontés · vie par groupe (méd · D9) | 3,1 · 11 · 37 | **2,8 · 9 · 27** | 3,1 · 8 · 30 | **3,7 · 7 · 23** |
+| Fonceur : durée (méd) · fuel à la descente | 516 · 63,1 | **379 · 66,3** | 397 · 62,2 | **522 · 60,6** |
+
+- Le niveau 1 est plus facile : vie perdue −16 % (prudent) et −29 % (fonceur) avec les groupes du code, −26 % et −8 % avec ceux du
+  joueur ; morts 10 → 7 (code) et 11 → 3 (joueur) sur 60 parties. Un groupe affronté de face coûte un quart de moins (D9 36 → 27).
+- Banc (`cout_groupes.py 300 1`, foreuse de série, assaut) : groupe de face au niveau 1, moyenne 16,6 → **12,7**, médiane 13 → **11**,
+  D9 35 → **23** (Poste de garde du dépôt 24,3 → 16,9 ; Banc de torpilles 21,4 → 16,1 ; Sentinelles du sas 5,9 → 6,5).
+- **Retrouver la tension par le budget de LIFE** (groupes du code, `--regles '{"BUDGET":[N,38,45]}'`, 30 parties par profil) :
+
+| Budget du niveau 1 | 36 (défaut) | **44** | 50 | 56 |
+|---|---|---|---|---|
+| Groupes sur la carte | 7,6 | 9,6 | 10,3 | 11,4 |
+| Prudent : morts · vie perdue (moy) | 5 · 78,7 | **4 · 95,9** | 7 (4 à sec) · 130,8 | 8 (4 à sec) · 135,6 |
+| Fonceur : morts · vie perdue (moy) | 2 · 40,5 | **3 · 47,5** | 3 · 54,1 | 3 · 63,0 |
+| Prudent : durée (méd) · fuel à la descente | 1 895 · 33,4 | 2 167 · 26,7 | 2 371 · 15,4 | 2 118 · 21,8 |
+
+  Vers **44**, le prudent perd autant de vie qu'avec le multiplicateur (95,9 contre 94,1). Au-delà de 50, le prudent meurt surtout
+  à sec : il passe son fuel à réparer. Autre levier : les dégâts min / max d'une espèce dans le Bestiaire (Crabot et Bloqueur sont
+  les premiers tueurs au niveau 1).
+- `simul.py tout` (arènes, qui frappaient avec le multiplicateur du niveau 1) : revenu aux chiffres de « Survie B » : 1 Broyeur 96 % / 51,
+  Mastok + 2 Crabos 82 à 84 % / 36 à 38 (50 % / 33 avec le multiplicateur), 2 Crabos 100 % / 84.

@@ -30,19 +30,13 @@ et maximal, et porte une **valeur de menace** fixée à la main.
 - Mémorisé dans le navigateur (`np-groupes`) et dans l'enregistrement des réglages.
 - Les effectifs par espèce (`LIFE`, `spawnAnimals`, `spawnBeasts`) ne servent plus qu'au banc de combat et aux mesures.
 
-### Plus dangereux (chantier survie, bloc C, 28 novembre 2026)
+### Dégâts des ennemis : ceux du Bestiaire, à tous les niveaux (29 novembre 2026)
 
-Un réglage par niveau dans `REGLES` (`00-base.js`), appliqué **par-dessus** le Bestiaire du joueur (rien n'est réécrit). Le
-nombre d'ennemis n'est réglé que par le budget de LIFE (voir plus haut).
-- **`MENACE_DEG` = 1,4 / 1,6 / 1,6** : dégâts des créatures multipliés au niveau en cours (`degReels`, `dmgDe`) : coups au contact,
-  tirs (sentinelle, artilleur), **explosions de mines** (sur la foreuse comme sur les autres créatures et les balises). Inchangés :
-  lasers et pièges des machines, glu (sans dégâts), charge lancée par la foreuse, mini-jeu des descentes.
-- La fiche de survol, le palier Stats du journal de bord (avec « NIV. n » quand le multiplicateur change d'un niveau à l'autre) et la
-  ligne « Dégâts en jeu » du Bestiaire (lecture seule, un chiffre par niveau) montrent les **vrais** dégâts ; les champs du
-  Bestiaire restent les valeurs de base.
-- Banc de combat : réglage « Dégâts des ennemis » (`cfg.niv` : 0 = base, valeur par défaut ; 1 à 3 = ceux du niveau). La valeur des
-  groupes (`valeur_groupes.py`) se mesure en dégâts de base : c'est la monnaie du budget.
-- Recalé au pilote automatique sur la cible « un groupe de face ≈ un tiers de la vie » (`mesures.md`, « Survie C »).
+Un ennemi frappe partout avec les dégâts de sa fiche du Bestiaire (`dmgDe`, tirés entre `dmin` et `dmax`) : coups au contact,
+tirs (sentinelle, artilleur), explosions de mines. Aucun multiplicateur selon le niveau. Le survol (`dmgTxt`), le palier Stats du
+journal de bord et le Bestiaire montrent ces mêmes chiffres, sans mention de niveau. La difficulté d'un niveau se règle par son
+budget de menace (LIFE), les groupes qui lui sont attribués et les espèces qu'ils contiennent : « Un monstre est pareil au niveau 1
+ou au niveau 10. Il y en aura plus, ou il y aura d'autres ennemis plus puissants. » (le joueur, 29 novembre 2026).
 
 ### Groupes de l'Astroport (niveau 1, 28 novembre 2026)
 

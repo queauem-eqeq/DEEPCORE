@@ -458,5 +458,15 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
   anciens budgets × 0,4). Budgets enregistrés du joueur convertis une fois (marqueur `budget2`) : × 0,45 / 0,4 / 0,4.
 - Le reste d'un lieu (bâti, tunnels) qui ne pouvait pas le dépenser était perdu (au-delà de 4) : il est repris en fin de
   peuplement par les autres lieux. LIFE montre la carte en cours (budget, dépensé, groupes, créatures, par lieu).
-- `MENACE_DEG` (dégâts par niveau) est gardé tel quel.
+- `MENACE_DEG` (dégâts par niveau) est gardé tel quel (retiré le lendemain, voir 29 novembre 2026).
 
+
+## 29 novembre 2026 — dégâts des ennemis : ceux du Bestiaire, à tous les niveaux
+- **Retiré : `REGLES.MENACE_DEG`** (bloc C : dégâts des créatures × 1,4 / 1,6 / 1,6 selon le niveau, par-dessus le Bestiaire), à la
+  demande du joueur : « NON. Un monstre est pareil au niveau 1 ou au niveau 10. Il y en aura plus, ou il y aura d'autres ennemis plus
+  puissants. » Partent avec : `degReels`, `menaceDeg`, la ligne « Dégâts en jeu » du Bestiaire, « (NIV. n) » au palier Stats du
+  journal de bord, le réglage « Dégâts des ennemis » du banc, le second argument de `cout_groupes.py`, la clé `MENACE_DEG` de
+  `pilote.py --regles` (une clé absente de `REGLES` y est maintenant refusée).
+- Principe retenu (`conception.md`, règles à ne pas casser) : **aucune règle cachée ne modifie un chiffre que le joueur règle dans le
+  Lab** (Bestiaire, Groupes, LIFE, Items). La difficulté d'un niveau passe par son budget, ses groupes et ses espèces.
+- Le niveau 1 devient plus facile (vie perdue −16 à −29 % au pilote) ; budget indicatif pour retrouver la tension : 44 (`mesures.md`).
