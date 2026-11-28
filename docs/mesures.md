@@ -1371,3 +1371,35 @@ code. « Avant » = commit 1dc3c8c, joué avec le même pilote (le prudent conto
 - **Périmètres** : part de l'extérieur praticable dans un périmètre d'épave occupée, groupes du joueur : 11,7 % avant, **21 %** après
   (ses Crabots et relais deviennent des équipes) ; groupes du code : 20 % (inchangé).
 - `simul.py tout` : inchangé (arènes sans rôle).
+
+## Budget de menace lisible, 28 novembre 2026
+
+Avant : budget LIFE 80 au niveau 1, compté sur 55 % de la surface (`dens`), 6 groupes hostiles achetés sur 10 posés (`MENACE_NB`).
+Après : budget LIFE = budget de la carte en taille 4, tout groupe acheté posé, restes des lieux repris par les autres.
+Mesure : `outils/scripts/mesure-budget.js`, niveau 1 en jeu (taille 4), 100 cartes par colonne (`window.MB = {k, reglages}`).
+« Joueur » : ses groupes enregistrés (`reglages/courant`, budget 80), chargés comme au démarrage, donc convertis (× 0,45 → 36).
+
+| Niveau 1, par carte (moy.) | Code avant (80) | **Code après (36)** | Joueur avant (80) | **Joueur après (36)** |
+|---|---|---|---|---|
+| Budget de la carte · dépensé | 44 · 42,4 | **36 · 35,1** | 44 · 43,1 | **36 · 35,3** |
+| Groupes posés (dont payés puis sautés avant) | 7,7 (+1,0 sautés) | **7,5** | 7,2 (+2,7 sautés) | **8,5** |
+| Créatures | 26,1 | **24,7** | 24,6 | **24,7** |
+| dont ferrailleuses · autres | 17,9 · 8,2 | **16,5 · 8,2** | 15,9 · 8,7 | **17,7 · 7,0** |
+| Dépensé / part : dehors · bâti · tunnels | 34,5/35,3 · 6,5/6,5 · 1,4/2,3 | **31,4/28,8 · 3,5/5,2 · 0,1/2,0** | 34,1/34,9 · 7,0/7,0 · 2,0/2,2 | **30,5/28,9 · 4,7/5,1 · 0,1/2,0** |
+
+- Essayé à 40 (consigne « autour de 40 ») : 27,7 créatures, mais 10,0 hostiles en 3,5 groupes (contre 8,2 en 2,4) : avant, le budget
+  des groupes sautés était payé sans rien poser, donc une même population totale rend plus d'hostiles. Au pilote, 40 a fait monter les
+  morts (prudent 4 → 6, fonceur 2 → 5, dont 5 par torpilles). **36** garde les hostiles (8,2) et le total à −5 %.
+- Tunnels : leur part (2) est sous la valeur du seul groupe permis (Sentinelles du sas, 4) : elle passe dehors en fin de peuplement.
+
+Pilote, niveau 1 seulement (`pilote.py tout 30 2 --niveaux 1`, groupes du code) :
+
+| | Prudent avant | **Prudent après** | Fonceur avant | **Fonceur après** |
+|---|---|---|---|---|
+| Niveau fini / morts | 26 / 4 | **25 / 5** | 28 / 2 | **27 / 3** |
+| Vie perdue (moy · méd) | 108,7 · 87,5 | **93,0 · 70,5** | 61,3 · 50,5 | **51,0 · 32,0** |
+| Groupes sur la carte · affrontés | 7,7 · 4,1 | **7,7 · 4,5** | 7,8 · 3,4 | **7,7 · 2,8** |
+| Vie perdue par groupe affronté (méd) | 14 | **9** | 9 | **11** |
+| Durée (méd, battements) · fuel à la descente | 2 227 · 25,5 | **1 832 · 30,0** | 431 · 61,7 | **512 · 64,1** |
+
+Pas de changement sensible (une mort de plus sur 30 de chaque côté, dans le bruit d'une série de 30). `simul.py tout` : inchangé (arènes).

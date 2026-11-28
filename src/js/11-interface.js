@@ -316,7 +316,7 @@ function applySaved(d){
   if(d.artefacts){ARTEFACTS=artefactsSains(d.artefacts);saveArtefacts();}
   if(d.items&&typeof itemsApplique==='function'){itemsApplique(d.items);saveItems();}
   // les anciennes intensités par espèce (d.intensite) ne sont plus lues
-  if(d.groupes){const g=groupesSains(d.groupes);if(g){GROUPES=groupesAstroport(groupesV2(g));saveGroupes();}}
+  if(d.groupes){const g=groupesSains(d.groupes);if(g){GROUPES=groupesMigres(g);saveGroupes();}}
   // les archétypes d'avant cette date ont été effacés
   if(d.mondes&&typeof d.mondes==='object'&&Date.parse(d.enregistreLe)>Date.parse('2026-11-21T05:00:00Z')){
     MONDES=Object.assign({},MONDES,d.mondes);saveMondes();}

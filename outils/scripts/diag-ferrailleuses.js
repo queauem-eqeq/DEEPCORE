@@ -122,7 +122,7 @@
   const R = {groupesNiv1: NIV1, cartes: []};
   try {
     for (let s = C.g0; s < C.g0 + C.n; s++) {const c = {graine: s};
-      carte(s); c.zones = zones(); c.pop = population(); c.menace = G.menace.pose; c.saute = G.menace.saute;
+      carte(s); c.zones = zones(); c.pop = population(); c.menace = G.menace.pose;
       if (C.scenes.includes('a')) c.a = sceneAB(s, false);
       if (C.scenes.includes('b')) c.b = sceneAB(s, true);
       if (C.scenes.includes('c')) c.c = sceneC(s);

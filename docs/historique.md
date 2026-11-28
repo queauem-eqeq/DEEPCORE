@@ -447,3 +447,16 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
   après retouche des ferrailleuses ».
 
 - **28 novembre 2026 (soir)** : REGEN prenait la taille du niveau de la recette (4 pour l'Astroport, 3 sinon) au lieu du curseur Taille du menu Monde ; il reprend maintenant les réglages du menu tels quels. Mentions « Niveau 1 / 2 / 3 » retirées du nom des recettes.
+
+## 28 novembre 2026 (soir) — budget de menace lisible : plus de groupes payés puis sautés
+- **Retiré : `REGLES.MENACE_NB`** (bloc C : seule une part 0,6 / 0,4 / 0,4 des groupes hostiles achetés était posée, les autres
+  payés et sautés). Jugé illisible par le joueur : « il aurait simplement fallu réduire le budget, pas inventer une règle
+  illisible ». Tout groupe acheté est posé.
+- **Retiré : le facteur caché `dens`** (0,55) du niveau 1 : le budget LIFE de 80 devenait 44 sur la carte sans que rien ne le dise.
+  Le budget LIFE s'applique tel quel en taille 4 (toujours à proportion de la surface ailleurs, et LIFE le dit maintenant).
+- La baisse passe dans les budgets eux-mêmes : **36 / 38 / 45** (niveau 1 mesuré pour garder la même population ; niveaux 2 et 3 :
+  anciens budgets × 0,4). Budgets enregistrés du joueur convertis une fois (marqueur `budget2`) : × 0,45 / 0,4 / 0,4.
+- Le reste d'un lieu (bâti, tunnels) qui ne pouvait pas le dépenser était perdu (au-delà de 4) : il est repris en fin de
+  peuplement par les autres lieux. LIFE montre la carte en cours (budget, dépensé, groupes, créatures, par lieu).
+- `MENACE_DEG` (dégâts par niveau) est gardé tel quel.
+

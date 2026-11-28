@@ -577,7 +577,7 @@ function spawnBeasts(){G.beasts=[];G.beastSeen={};G.packs={};let packId=0;
       return;}
     for(let k=0,t=0;k<left&&t<left*400+500;t++){const x=rnd(2,W-3),y=rnd(2,H-3);if(Math.hypot(x-G.px,y-G.py)<SZ(20,6))continue;
       if(tryPut(i,x,y,-1))k++;}});}
-/* Peuplement par groupes. Le budget (GROUPES.budget, donné pour la carte de référence 96 × 64 et rapporté à la surface)
+/* Peuplement par groupes. Le budget du niveau (fenêtre LIFE, donné pour la carte de référence 96 × 64 et rapporté à la surface)
    est dépensé groupe après groupe, tirés au hasard parmi les groupes actifs encore abordables. Un groupe est posé d'un
    bloc autour d'un point, loin de la foreuse ; s'il ne trouve pas sa place (pas d'eau pour des torpilles…), il est écarté
    après trois échecs. Chaque créature garde le rang de son groupe (gr) : il servira aux styles de patrouille. */
@@ -621,39 +621,45 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
   return false;}
 let NIV_GEN=1;   // niveau de la descente en cours de génération (posé par newGame et niveauSuivant) : la menace monte avec lui
 const lieuDe=i=>{const v=G.t[i];return G.tun&&G.tun[i]?'tunnel':(v===FLOOR||v===DOOR||(v===BRIDGE&&G.pb&&G.pb[i]))?'bati':'ext';};
+/* Budget de menace lisible (28 novembre 2026 au soir) : le budget du niveau affiché dans la fenêtre LIFE est celui que la carte
+   reçoit, rapporté à sa surface (taille 4, 96 × 64 : tel quel). Tout groupe acheté est posé. Chaque lieu dépense sa part ; ce
+   qu'un lieu n'a pas pu dépenser (aucun groupe permis, plus rien d'assez bon marché, plus de place) est repris en fin de
+   peuplement par les lieux qui ont encore des groupes possibles : le total dépensé approche le budget à moins d'un groupe près. */
 function spawnGroupes(){G.animals=[];G.fauna=[];G.pool=[0];G.beasts=[];G.beastSeen={};G.packs={};G.patr={};
   // budget et groupes du niveau de profondeur (fenêtre LIFE)
-  const NV=nivDe(NIV_GEN),total=Math.round(NV.budget*W*H/(96*64)*(NIVEAUX[nivBorne(NIV_GEN)].dens||1));let id=0;const rate={},pose={},saute={};
-  /* Ennemis moins nombreux (bloc C du chantier survie, 28 novembre 2026) : le budget est dépensé comme avant, mais seule une part
-     REGLES.MENACE_NB des groupes hostiles achetés (gardes, groupes sans rôle) est posée ; les autres sont payés et sautés. Les
-     ferrailleuses sont toutes posées : le décor vivant de l'Astroport ne change pas, ni les réglages du joueur. */
-  const kNb=menaceNb(NIV_GEN);let dette=Math.random();
+  const NV=nivDe(NIV_GEN),surf=W*H/(96*64),total=Math.round(NV.budget*surf);let id=0;const rate={},pose={};
   // cases praticables de chaque lieu, et part du budget qui lui revient : la répartition du niveau (fenêtre LIFE), ramenée à 100 sur les
   // lieux présents ; un lieu ne dépasse pas PART_PLAFOND fois sa part de surface, le surplus va aux autres à proportion de leur part
   const cases={ext:[],bati:[],tunnel:[]};for(let i=0;i<W*H;i++)if(canWalk(G.t[i],true))cases[lieuDe(i)].push(i);
-  const tot=cases.ext.length+cases.bati.length+cases.tunnel.length||1,lieux={},bud={};let report=0,depense=0;
+  const tot=cases.ext.length+cases.bati.length+cases.tunnel.length||1,lieux={},bud={};let depense=0;
   {let libres=LIEUX.map(l=>l[0]).filter(l=>cases[l].length&&NV.part[l]>0),resteB=total;
    for(let t=0;t<3&&libres.length;t++){const sp=libres.reduce((a,l)=>a+NV.part[l],0),
      trop=libres.filter(l=>resteB*NV.part[l]/sp>total*PART_PLAFOND*cases[l].length/tot);
      if(!trop.length){for(const l of libres)bud[l]=resteB*NV.part[l]/sp;break;}
      for(const l of trop){bud[l]=total*PART_PLAFOND*cases[l].length/tot;resteB-=bud[l];}libres=libres.filter(l=>!trop.includes(l));}}
+  // groupes encore possibles dans le lieu l pour un reste donné
+  const possibles=(l,reste)=>cases[l].length?GROUPES.liste.map((g,i)=>[g,i]).filter(([g,i])=>g.on&&NV.gr.includes(g.n)&&g.m.length
+    &&Math.max(1,g.cout)<=reste&&(rate[i+l]||0)<3&&(!g.lieux||!g.lieux.length||g.lieux.includes(l))):[];
+  // tire un groupe (pondéré par sa fréquence : − deux fois moins souvent, + deux fois plus) et le pose ; renvoie sa valeur si posé
+  const achete=(ok,l)=>{const pds=ok.map(([g])=>[.5,1,2][g.f??1]);let tir=Math.random()*pds.reduce((a,b)=>a+b,0),ki=0;
+    while(ki<ok.length-1&&(tir-=pds[ki])>0)ki++;
+    // niveau 1 : un groupe de chantier dehors devient ferrailleuse (ouvrRoleN1)
+    const [g0,gi]=ok[ki],g=ouvrRoleN1(g0,l),r=poseGroupe(g,gi,id,cases[l]);
+    if(r===true){const c=Math.max(1,g.cout);lieux[l].dep+=c;depense+=c;id++;pose[g.n]=(pose[g.n]||0)+1;return c;}
+    if(r!=='vide')rate[gi+l]=(rate[gi+l]||0)+1;return 0;};
+  // 1. chaque lieu dépense sa part, du plus grand au plus petit
   for(const [l] of LIEUX.slice().sort((a,b)=>cases[b[0]].length-cases[a[0]].length)){const b=Math.round(bud[l]||0);
-    let reste=b+report;lieux[l]={b,dep:0};
-    if(!cases[l].length){report=reste;continue;}
-    for(let t=0;t<300;t++){const ok=GROUPES.liste.map((g,i)=>[g,i]).filter(([g,i])=>g.on&&NV.gr.includes(g.n)&&g.m.length&&Math.max(1,g.cout)<=reste&&(rate[i+l]||0)<3&&(!g.lieux||!g.lieux.length||g.lieux.includes(l)));
-      if(!ok.length)break;
-      // tirage pondéré par la fréquence du groupe : − deux fois moins souvent, + deux fois plus
-      const pds=ok.map(([g])=>[.5,1,2][g.f??1]);let tir=Math.random()*pds.reduce((a,b)=>a+b,0),ki=0;while(ki<ok.length-1&&(tir-=pds[ki])>0)ki++;
-      // niveau 1 : chantier dehors → ferrailleuses ; le nombre posé reste celui d'avant (la part MENACE_NB des groupes du joueur)
-      const [g0,gi]=ok[ki],g=ouvrRoleN1(g0,l),hostile=g0.role!=='ferraille';
-      if(hostile&&kNb<1){dette+=kNb;if(dette<1){const c=Math.max(1,g.cout);reste-=c;lieux[l].dep+=c;depense+=c;saute[g.n]=(saute[g.n]||0)+1;continue;}
-        dette-=1;}
-      const r=poseGroupe(g,gi,id,cases[l]);
-      if(r!==true&&hostile&&kNb<1)dette+=1;   // pas posé : la place reste due au prochain groupe hostile
-      if(r===true){const c=Math.max(1,g.cout);reste-=c;lieux[l].dep+=c;depense+=c;id++;pose[g.n]=(pose[g.n]||0)+1;
-        }else if(r!=='vide')rate[gi+l]=(rate[gi+l]||0)+1;}
-    report=Math.min(reste,4);}   // un petit reste passe au lieu suivant ; un gros reste (aucun groupe ne convient à ce lieu) est perdu
-  G.menace={total,reste:total-depense,pose,saute,lieux,kNb};}
+    let reste=b;lieux[l]={b,dep:0};
+    for(let t=0;t<300;t++){const ok=possibles(l,reste);if(!ok.length)break;reste-=achete(ok,l);}}
+  // 2. les restes : une passe de plus sur les lieux qui ont encore des groupes possibles (part du niveau non nulle), tirés selon
+  // cette part ; un lieu mis à 0 % dans LIFE ne reçoit rien
+  let restes=total-depense;
+  for(let t=0;t<300&&restes>0;t++){const cand=LIEUX.map(([l])=>[l,NV.part[l]>0?possibles(l,restes):[]]).filter(([,ok])=>ok.length);if(!cand.length)break;
+    const pl=cand.map(([l])=>NV.part[l]);let tir=Math.random()*pl.reduce((a,b)=>a+b,0),k=0;while(k<cand.length-1&&(tir-=pl[k])>0)k++;
+    restes-=achete(cand[k][1],cand[k][0]);}
+  // ce que la fenêtre LIFE affiche de la carte en cours
+  G.menace={niv:nivBorne(NIV_GEN),total,reste:total-depense,surf,pose,lieux,groupes:id,creatures:G.beasts.length+G.animals.length};
+  {const f=document.getElementById('faune');if(f&&!f.hidden)buildLife();}}   // LIFE ouverte : sa ligne « Carte en cours » suit
 function robotDist(m){return distFrom(G.px,G.py,m);}
 // distance pour qui vole : l'eau et les gouffres se franchissent
 function distFromVol(tx,ty){const d=new Int16Array(W*H).fill(-1),q=[idx(tx,ty)];d[q[0]]=0;

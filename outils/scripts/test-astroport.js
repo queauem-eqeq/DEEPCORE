@@ -71,7 +71,7 @@
     ok(JSON.stringify(g3)===JSON.stringify(g),'groupes : rejouée sur l’ancienne copie (base de l’artefact), même résultat');
     // le chemin réel du chargement : applySaved, comme au démarrage de l'artefact
     APPLYING=true;try{applySaved({enregistreLe:new Date(0).toISOString(),groupes:JSON.parse(JSON.stringify(R.groupes)),modules:JSON.parse(JSON.stringify(R.modules))});}finally{APPLYING=false;}
-    ok(JSON.stringify(GROUPES)===JSON.stringify(g),'applySaved (chargement de reglages/courant) : même fusion des groupes');
+    ok(JSON.stringify(GROUPES)===JSON.stringify(groupesBudget2(JSON.parse(JSON.stringify(g)))),'applySaved (chargement de reglages/courant) : même fusion des groupes (puis budgets convertis une fois)');
     // (un module mal formé est écarté à la lecture, comme avant : mdlValide)
     const ids=R.modules.liste.filter(m=>mdlValide(m)).map(m=>m.id),mien=MODULES.filter(m=>ids.includes(m.id)),
       rejet=R.modules.liste.length-ids.length;

@@ -8,9 +8,10 @@
    7. Module de puissance : POW +1 et vie max +10 (vie courante +10). Forage : 5 d'énergie.
    8. Ancienne partie sans fuel : relue, jauge pleine. Réglages d'objets enregistrés sans cellule : la cellule est là, les leurs gardés.
    9. fxGrains : réparobots, station et éclats ramassés blessé vont au bout du geste, sans erreur.
-   10. Bloc C (ennemis moins nombreux, plus dangereux) : REGLES.MENACE_NB réduit les groupes hostiles posés, pas les ferrailleuses,
-       sans toucher aux réglages enregistrés (budget du joueur gardé) ; REGLES.MENACE_DEG multiplie les coups et les explosions de
-       mines ; survol, journal de bord et Bestiaire montrent les vrais dégâts.
+   10. Budget de menace lisible (28 novembre 2026 au soir) : tout groupe acheté est posé ; budget LIFE = budget de la carte en taille
+       4, à proportion de la surface ailleurs ; reste d'un lieu reporté sur les autres ; ligne « Carte en cours » de LIFE exacte ;
+       conversion unique des budgets enregistrés (jouée une fois, pas deux, aussi par applySaved). Bloc C : REGLES.MENACE_DEG
+       multiplie les coups et les explosions de mines ; survol, journal de bord et Bestiaire montrent les vrais dégâts.
    Une ligne par essai : « ok » ou « ÉCHEC ». */
 (async () => {
   const out=[],sauve=JSON.parse(JSON.stringify(GEN));
@@ -104,19 +105,56 @@
     if(i<0)ok(true,'station : aucune sur les cartes essayées (essai sauté)');
     else{G.art=G.art||{};delete G.art[i];G.st.vie=40;err='';try{machBump(i%W,(i/W)|0,1,0);}catch(e){err=e.message;}
       ok(!err&&G.st.vie===G.st.vieMax,`station de réparation : sans erreur${err?' — '+err:''}`);}}
-  // 10. bloc C : nombre et dégâts
-  {const R0={nb:REGLES.MENACE_NB,deg:REGLES.MENACE_DEG},grRole=g=>(GROUPES.liste.find(x=>x.n===g)||{}).role;
-    const compte=(nb,n)=>{REGLES.MENACE_NB=nb;let h=0,f=0;for(let k=0;k<n;k++){spawnGroupes();
-        for(const [g,v] of Object.entries(G.menace.pose))(grRole(g)==='ferraille'?(f+=v):(h+=v));}return {h:h/n,f:f/n};};
-    // réglages enregistrés simulés : le joueur a mis 150 au budget du niveau 2
-    carte('cavernes');const avant=JSON.stringify(GROUPES),ls0=localStorage.getItem('np-groupes'),b0=GROUPES.niv[2].budget;GROUPES.niv[2].budget=150;
-    const a=compte([1,1,1],8),bb=compte([1,.4,1],8),tot=G.menace.total;
-    ok(bb.h>0&&bb.h<a.h*.6&&bb.h>a.h*.2,`niveau 2 : groupes hostiles posés ${a.h.toFixed(1)} → ${bb.h.toFixed(1)} avec MENACE_NB 0,4 (sautés : ${Object.values(G.menace.saute).reduce((x,y)=>x+y,0)})`);
-    ok(GROUPES.niv[2].budget===150&&tot===Math.round(150*W*H/(96*64)),`budget du joueur gardé (150 → total ${tot} sur cette carte), rien de réécrit`);
-    GROUPES.niv[2].budget=b0;ok(JSON.stringify(GROUPES)===avant&&localStorage.getItem('np-groupes')===ls0,'groupes et réglages enregistrés intacts après le peuplement');
-    carte('atterrissage');const c=compte([1,1,1],60),d=compte([.4,.4,.4],60);   // 60 peuplements : 6 ne suffisaient pas (gardes 1,5 → 1,5 au hasard)
-    ok(c.f>0&&Math.abs(d.f-c.f)<=Math.max(1,c.f*.25)&&d.h<c.h,`Astroport : ferrailleuses ${c.f.toFixed(1)} → ${d.f.toFixed(1)} (inchangées), gardes ${c.h.toFixed(1)} → ${d.h.toFixed(1)}`);
-    REGLES.MENACE_NB=R0.nb;
+  // 10. budget de menace lisible, puis dégâts du bloc C
+  {const R0={deg:REGLES.MENACE_DEG},coutDe=n=>Math.max(1,(GROUPES.liste.find(x=>x.n===n)||{}).cout||1);
+    // tout groupe acheté est posé : le dépensé est exactement la valeur des groupes posés, et il approche le budget
+    carte('atterrissage');let maxReste=0,sansSaut=true,egal=true;const NV1=nivDe(1),moinsCher=Math.min(...GROUPES.liste.filter(g=>g.on&&NV1.gr.includes(g.n)&&g.m.length).map(g=>Math.max(1,g.cout)));
+    for(let k=0;k<20;k++){spawnGroupes();const M=G.menace,v=Object.entries(M.pose).reduce((a,[n,c])=>a+c*coutDe(n),0);
+      if(v!==M.total-M.reste)egal=false;if('saute' in M||'kNb' in M)sansSaut=false;
+      const nb=Object.values(M.pose).reduce((a,b)=>a+b,0),gi=new Set([...G.beasts,...G.animals].map(o=>o.gi));if(nb!==M.groupes||gi.size!==nb)egal=false;
+      maxReste=Math.max(maxReste,M.reste);}
+    ok(egal&&sansSaut,'tout groupe acheté est posé : dépensé = valeur des groupes posés, aucun groupe payé puis sauté');
+    ok(maxReste<moinsCher*2,`le dépensé approche le budget : reste au plus ${maxReste} (groupe le moins cher : ${moinsCher})`);
+    ok(W===96&&G.menace.total===nivDe(1).budget,`niveau 1 en taille 4 : budget de la carte ${G.menace.total} = budget LIFE ${nivDe(1).budget}`);
+    // réglages enregistrés simulés : le joueur a mis 150 au budget du niveau 2 ; carte de taille 3
+    carte('cavernes');const avant=JSON.stringify(GROUPES),ls0=localStorage.getItem('np-groupes'),b0=GROUPES.niv[2].budget;GROUPES.niv[2].budget=150;spawnGroupes();
+    const tot=G.menace.total;
+    ok(W===72&&tot===Math.round(150*72*48/(96*64)),`taille 3 : budget de la carte à proportion de la surface (150 → ${tot})`);
+    GROUPES.niv[2].budget=b0;spawnGroupes();ok(JSON.stringify(GROUPES)===avant&&localStorage.getItem('np-groupes')===ls0,'groupes et réglages enregistrés intacts après le peuplement');
+    // ligne de LIFE : le texte exact, pour la carte en cours (taille 3) et pour un autre niveau
+    {const M=G.menace,att=`Carte en cours : budget ${M.total} (taille 3 : 56 % de la surface de référence) · dépensé ${M.total-M.reste} · ${M.groupes} groupe${M.groupes>1?'s':''}, ${M.creatures} créature${M.creatures>1?'s':''}`
+        +`Par lieu (dépensé / part) : `+LIEUX.map(([k,l])=>`${l} ${M.lieux[k]?M.lieux[k].dep+' / '+M.lieux[k].b:'0 / 0'}`).join(' · ');
+      LIFE_NIV=2;buildLife();const t2=$('life').querySelector('.lfcarte').textContent;LIFE_NIV=1;buildLife();const t1=$('life').querySelector('.lfcarte').textContent;
+      ok(t2===att&&M.creatures===G.beasts.length+G.animals.length,`LIFE, niveau 2 : « ${t2} »`);
+      ok(t1==='Aucune carte de ce niveau en cours.',`LIFE, niveau 1 (carte du niveau 2 en cours) : « ${t1} »`);
+      carte('atterrissage');buildLife();const t4=$('life').querySelector('.lfcarte').textContent;
+      ok(t4.startsWith(`Carte en cours : budget ${nivDe(1).budget} (taille 4 : surface de référence) · dépensé `),`LIFE, niveau 1 en taille 4 : « ${t4} »`);}
+    // reste d'un lieu reporté : le bâti a sa part, mais aucun groupe n'y est permis ; il revient au dehors
+    {const sv=JSON.stringify(GROUPES),N1=nivDe(1);N1.part={ext:50,bati:50,tunnel:0};
+      GROUPES.liste.forEach(g=>{if(N1.gr.includes(g.n))g.lieux=['ext'];});let ok1=true,det='';
+      let vus=0;
+      for(let k=0;k<6;k++){if(k%2===0&&!vus)carte('atterrissage');   // une carte où le bâti a une vraie part (assez de sol bâti)
+        spawnGroupes();const L=G.menace.lieux,M=G.menace,d=`dehors ${L.ext.dep} / ${L.ext.b}, bâti ${L.bati.dep} / ${L.bati.b}, reste ${M.reste}`;
+        // le bâti ne pose rien ; ce qu'il n'a pas dépensé l'est dehors : le dépensé approche le budget de la carte
+        const bon=L.bati.dep===0&&M.total-M.reste===L.ext.dep&&M.reste<moinsCher*2;if(!bon)ok1=false;
+        if(L.bati.b>=moinsCher&&bon){vus++;if(L.ext.dep<=L.ext.b)ok1=false;}if(!bon||!det)det=d;}
+      ok(ok1&&vus>0,`reste d'un lieu sans groupe possible reporté sur les autres (${vus} peuplements sur 6 ; ${det})`);
+      GROUPES=JSON.parse(sv);}
+    // conversion unique des budgets enregistrés (marqueur budget2) : × 0,45 au niveau 1, × 0,4 aux niveaux 2 et 3, arrondi, au moins 5
+    {const R={budget:80,v:2,pente:20,astro:1,liste:[{n:'Crabots',cout:3,on:1,f:2,pats:['ronde'],lieux:[],m:[{k:'crabos',min:1,max:2}]}],
+        niv:{1:{budget:80,gr:['Crabots'],part:{ext:75,bati:20,tunnel:5}},2:{budget:6,gr:['Crabots'],part:{ext:80,bati:18,tunnel:2}},3:{budget:0,gr:['Crabots'],part:{ext:35,bati:60,tunnel:5}}}};
+      const g1=groupesMigres(groupesSains(JSON.parse(JSON.stringify(R)))),b=GR_NIVS.map(n=>g1.niv[n].budget);
+      ok(b.join()===[Math.round(80*BUDGET2[1]),5,0].join()&&g1.budget2===1&&g1.budget===b[0],`budgets enregistrés 80 / 6 / 0 convertis une fois : ${b.join(' / ')}`);
+      const g2=groupesMigres(groupesSains(JSON.parse(JSON.stringify(g1))));
+      ok(JSON.stringify(g2)===JSON.stringify(g1),'conversion rejouée sur la version enregistrée : rien ne change (pas de seconde conversion)');
+      const sv=JSON.stringify(GROUPES),ls=localStorage.getItem('np-groupes');
+      APPLYING=true;try{applySaved({enregistreLe:new Date(0).toISOString(),groupes:JSON.parse(JSON.stringify(R))});}finally{APPLYING=false;}
+      const ga=GROUPES.niv[1].budget;
+      APPLYING=true;try{applySaved({enregistreLe:new Date(0).toISOString(),groupes:JSON.parse(JSON.stringify(GROUPES))});}finally{APPLYING=false;}
+      ok(ga===b[0]&&GROUPES.niv[1].budget===b[0],`applySaved (base de l'artefact) : ${R.niv[1].budget} → ${ga}, puis rechargé : ${GROUPES.niv[1].budget}`);
+      const dflt=GROUPES_DEF();ok(dflt.budget2===1&&GR_NIVS.map(n=>dflt.niv[n].budget).join()===GR_NIVS.map(n=>BUDGET_DEF[n]).join()&&JSON.stringify(groupesMigres(GROUPES_DEF()))===JSON.stringify(dflt),
+        `groupes du code : budgets ${GR_NIVS.map(n=>dflt.niv[n].budget).join(' / ')}, jamais convertis`);
+      GROUPES=JSON.parse(sv);if(ls!=null)localStorage.setItem('np-groupes',ls);else localStorage.removeItem('np-groupes');}
     // dégâts
     neuf();REGLES.MENACE_DEG=[1.4,1.6,1.6];G.niv=2;const cr=BEASTS.find(b=>b.key==='crabos'),c0=[cr.dmin,cr.dmax,cr.crit];Object.assign(cr,{dmin:3,dmax:6,crit:0});
     const [mn,mx]=degReels(cr);ok(mn===5&&mx===10,`crabot 3-6 au niveau 2 (× 1,6) : ${mn}-${mx}`);
