@@ -49,9 +49,11 @@ suivent l'échelle.
 | 5 | 144 × 96 | |
 
 **En jeu, chaque niveau a sa taille** (28 novembre 2026, `NIVEAUX[n].taille`, `00-base.js`) : **4 pour l'Astroport
-(niveau 1), 3 pour les niveaux 2 et 3**. Nouvelle partie, REGEN, descente et boutons Niv1/Niv2/Niv3 la prennent
+(niveau 1), 3 pour les niveaux 2 et 3**. Nouvelle partie, descente et boutons Niv1/Niv2/Niv3 la prennent
 (`enJeu`, `TAILLE_JEU`, `07-generation.js`). Le curseur « Taille » du menu Monde ne vaut plus que pour **GÉNÉRER LA
 CARTE**, les outils d'essai et le banc.
+**REGEN reprend les réglages du menu Monde tels quels, curseur Taille compris** (28 novembre 2026, demande du joueur : il ne
+repasse plus à la taille du niveau). Les recettes du menu Monde ne portent plus la mention « Niveau 1 / 2 / 3 » dans leur nom.
 
 ## 3 bis. Le niveau
 

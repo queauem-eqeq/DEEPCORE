@@ -445,3 +445,5 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
   décalées au départ ; découpe franche (éclat et dix étincelles sur la plaque, à chaque action).
 - Pilote : option `--niveaux 1` (et `--reglages` pour jouer avec les groupes enregistrés du joueur). Mesures : `mesures.md`, « Niveau 1
   après retouche des ferrailleuses ».
+
+- **28 novembre 2026 (soir)** : REGEN prenait la taille du niveau de la recette (4 pour l'Astroport, 3 sinon) au lieu du curseur Taille du menu Monde ; il reprend maintenant les réglages du menu tels quels. Mentions « Niveau 1 / 2 / 3 » retirées du nom des recettes.
