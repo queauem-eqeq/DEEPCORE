@@ -1,6 +1,6 @@
 NP.module('base',function(NP,ET,ACC){
 const mDNiveaux=NP.m.dNiveaux;
-Object.assign(NP.m.base,{matierePlus,brique,mecanique,briquesJoue,niveauxControle,setSize,raf20});
+Object.assign(NP.m.base,{matierePlus,brique,mecanique,histoire,mecaVal,labCode,briquesJoue,niveauxControle,setSize,raf20});
 /* Règles de survie (28 novembre 2026, chantier « Survie », bloc B : valeurs arbitrées par l'utilisateur). Une constante par règle.
    Fuel : jauge qui baisse en permanence ; à sec, la coque se dégrade et rien ne la répare plus. Vie : remonte seule, lentement en
    marche, vite au repos (à l'arrêt, en passant un tour). Lus par 08-faune (survieTick), 07 (gisements, descente), 09 (éclats,
@@ -59,24 +59,48 @@ const SAUVE_VERSION=3;
    ET.SANS_VAISSEAU : une carte générée sans vaisseau ni site d'atterrissage (niveaux 2 et suivants, cartes d'essai de la recette « base »).
    ET.DECOR_OFF : le décor du niveau est dessiné directement, sans cache (outils/scripts/test-decor-cache.js).
    ET.FG_ROCHE_OFF : la roche des descentes est dessinée case par case, sans cache (outils/scripts/test-forage-cache.js). */
+ET.NIV_REGL={};   // réglages du joueur sur les briques, mécaniques et histoire de chaque niveau (LIFE, 14o-lab.js)
 ET.MUET=false;ET.SANS_FIN=false;ET.SANS_VAISSEAU=false;ET.DECOR_OFF=false;ET.FG_ROCHE_OFF=false;
 /* ÉTAPES OBSERVABLES DE LA GÉNÉRATION : la génération appelle ACC.etape(nom, carte, détail) à ses étapes ; en jeu, personne
    n'écoute. Les outils qui filment une génération (outils/animation_cavernes.py) y branchent leur capture, sans réécrire le moteur. */
 ACC.etape=function(){};
 const BRIQUES=new Map(),MECANIQUES=new Map();
 function brique(id,def){if(BRIQUES.has(id))throw new Error('brique déclarée deux fois : '+id);BRIQUES.set(id,Object.assign({id,moment:'terrain',nom:id},def));}
-function mecanique(id,def){if(MECANIQUES.has(id))throw new Error('mécanique déclarée deux fois : '+id);MECANIQUES.set(id,Object.assign({id,nom:id},def));}
+function mecanique(id,def){if(MECANIQUES.has(id))throw new Error('mécanique déclarée deux fois : '+id);MECANIQUES.set(id,Object.assign({id,nom:id,liste:'mecaniques'},def));}
+// un contenu narratif du niveau (titre « Histoire » de LIFE) : une mécanique rangée à part, citée dans la liste « histoire » de la ligne
+function histoire(id,def){mecanique(id,Object.assign({},def,{liste:'histoire'}));}
+/* RÉGLAGES DU LAB (chantier Lab, 29 novembre 2026). Chaque brique, mécanique ou élément d'histoire déclare ses chiffres réglables :
+   reglages:{cle:{nom, min, max, pas}}. Leur valeur vient de la ligne du niveau ({id:'…', cle:valeur}) ; un élément que le joueur
+   active sur un niveau dont la ligne ne le cite pas prend les valeurs du premier niveau qui le cite (sinon le minimum).
+   Par-dessus, ce que le joueur a réglé dans LIFE (ET.NIV_REGL[n][id] = {on, cle:valeur}, seulement ce qui diffère ; 14o-lab.js). */
+const LAB_LISTES=[['briques','Briques'],['mecaniques','Mécaniques'],['histoire','Histoire']];
+const labReg=liste=>liste==='briques'?BRIQUES:MECANIQUES;
+const labCite=e=>typeof e==='string'?{id:e}:e;
+function labDefaut(id,cle,d){for(const n of NIVS){const e=(nivLigne(n)[d.liste||'briques']||[]).map(labCite).find(x=>x.id===id);if(e&&cle in e)return e[cle];}
+  return d.reglages[cle].min;}
+// la liste d'un niveau telle que le code la donne : les éléments cités, dans l'ordre de la ligne, puis les autres éléments déclarés, coupés
+function labCode(n,liste){const R=[],reg=labReg(liste),vus=new Set();
+  const val=(d,e)=>{const o={};for(const k in d.reglages||{})o[k]=k in e?e[k]:labDefaut(d.id,k,d);return o;};
+  for(const e of (nivLigne(n)[liste]||[]).map(labCite)){const d=reg.get(e.id);if(!d||(d.liste||'briques')!==liste||vus.has(e.id))continue;
+    vus.add(e.id);R.push(Object.assign({id:e.id,on:true},e,val(d,e)));}
+  for(const d of reg.values())if((d.liste||'briques')===liste&&!vus.has(d.id))R.push(Object.assign({id:d.id,on:false},val(d,{})));
+  return R;}
+// la même, avec les réglages du joueur
+const labListe=(n,liste)=>{const J=(ET.NIV_REGL&&ET.NIV_REGL[n])||{};return labCode(n,liste).map(e=>Object.assign(e,J[e.id]||{}));};
+// la valeur d'un réglage d'une mécanique (ou d'un élément d'histoire) au niveau en cours
+function mecaVal(id,cle){const d=MECANIQUES.get(id);if(!d)return undefined;const e=labListe(nivCourant(),d.liste).find(x=>x.id===id);
+  return e&&cle in e?e[cle]:labDefaut(id,cle,d);}
 // la ligne du niveau n ; une carte générée sans vaisseau depuis le menu (essais) n'a pas de surcouche
 const nivLigne=n=>mDNiveaux.NIVEAUX[nivBorne(n)];
 // les briques d'un niveau, coupées dans le Lab ou non : {id, …réglages, def}
-const briquesDe=n=>(nivLigne(n).briques||[]).map(b=>Object.assign({},b,{def:BRIQUES.get(b.id)}));
+const briquesDe=n=>labListe(n,'briques').filter(b=>b.on).map(b=>Object.assign(b,{def:BRIQUES.get(b.id)}));
 // le niveau en cours : celui de la partie, ou, pendant qu'une carte se génère (G.niv n'est pas encore posé), celui qu'on génère
 const nivCourant=()=>nivBorne((ET.G&&ET.G.niv)||ET.NIV_GEN||1);
 // la brique est-elle dans la ligne du niveau en cours, et sa condition remplie ? (pour une brique qui est une règle de pose, lue ailleurs)
 // La surcouche d'un niveau ne se pose que sur une carte de SA recette : une carte d'essai d'une autre recette (« classique »,
 // générée depuis le menu Monde) n'a que la génération commune.
 const surcouche=n=>!!ET.GEN&&ET.GEN.recette===nivLigne(n).recette;
-const briqueActive=id=>{const d=BRIQUES.get(id),n=ET.NIV_GEN||1;return !!(d&&surcouche(n)&&(nivLigne(n).briques||[]).some(b=>b.id===id)&&(!d.si||d.si()));};
+const briqueActive=id=>{const d=BRIQUES.get(id),n=ET.NIV_GEN||1;return !!(d&&surcouche(n)&&briquesDe(n).some(b=>b.id===id)&&(!d.si||d.si()));};
 /* Joue les briques d'un moment, dans l'ordre de la ligne. Après chaque brique, son contrôle regarde la carte ; une brique ratée est
    refaite (trois fois au plus) à partir de la carte d'avant, au lieu de casser le niveau. Renvoie le compte rendu, gardé dans la partie
    (G.briques) pour le Lab et les essais. */
@@ -88,10 +112,12 @@ function briquesJoue(n,moment,photo,remet){const R=[];
     R.push({id:b.id,ok,essais:Math.max(1,essais)});}
   return R;}
 // une mécanique joue si la ligne du niveau en cours la cite et si sa condition (les données qu'il lui faut sur la carte) est remplie
-const mecaActive=id=>{const d=MECANIQUES.get(id),L=nivLigne(nivCourant());return !!(d&&L&&(L.mecaniques||[]).includes(id)&&(!d.si||d.si()));};
+const mecaActive=id=>{const d=MECANIQUES.get(id);if(!d)return false;const e=labListe(nivCourant(),d.liste).find(x=>x.id===id);return !!(e&&e.on&&(!d.si||d.si()));};
 function niveauxControle(){const m=[];mDNiveaux.NIVEAUX.forEach((L,n)=>{if(!L)return;
   for(const b of L.briques||[])if(!BRIQUES.has(b.id))m.push('niveau '+n+' : brique inconnue « '+b.id+' »');
-  for(const k of L.mecaniques||[])if(!MECANIQUES.has(k))m.push('niveau '+n+' : mécanique inconnue « '+k+' »');});return m;}
+  for(const l of ['mecaniques','histoire'])for(const e of (L[l]||[]).map(labCite)){const d=MECANIQUES.get(e.id);
+    if(!d)m.push('niveau '+n+' : '+(l==='histoire'?'élément d’histoire':'mécanique')+' inconnu(e) « '+e.id+' »');
+    else if(d.liste!==l)m.push('niveau '+n+' : « '+e.id+' » est rangé dans '+d.liste+', pas dans '+l);}});return m;}
 const NIV_MAX=mDNiveaux.NIVEAUX.length-1,NIVS=mDNiveaux.NIVEAUX.map((_,i)=>i).slice(1),nivBorne=n=>Math.max(1,Math.min(NIV_MAX,n||1));
 const RECETTE_NIV=n=>mDNiveaux.NIVEAUX[nivBorne(n)].recette,   // la recette de chaque niveau de la descente
   NIV_RECETTE=r=>Math.max(1,mDNiveaux.NIVEAUX.findIndex(v=>v&&v.recette===r));   // et l'inverse (recette « classique » : niveau 1)
@@ -121,5 +147,5 @@ const LETTERS='ABCDE';
 const FPS=30;   // 30 images par seconde depuis le 28 novembre 2026 (demande du joueur : 20 paraissait saccadé)
 function raf20(cb){return requestAnimationFrame(function attend(now){
   if(now-(cb._img||0)<1000/FPS-4){requestAnimationFrame(attend);return;}cb._img=now;cb(now);});}
-return {surcouche,SAUVE_VERSION,matierePlus,brique,mecanique,briquesJoue,niveauxControle,BRIQUES,MECANIQUES,nivLigne,briquesDe,mecaActive,nivCourant,briqueActive,NSITES,S,setSize,SZ,GROUND,ROCK,MOUNT,LIQ,GRASS,FLAT,DEEP,CHASM,BRIDGE,RUBBLE,LOW,SHIP,DECK,HARD,WALL,FLOOR,DOOR,PILLAR,LOCK,SECRET,MACHINE,ANTENNA,TERMINAL,TURRET,PYLON,PILE,FABRIC,LEVIER,GRILLE,STATION,CHARGEUR,VITRE,bati,NIV_MAX,NIVS,nivBorne,RECETTE_NIV,NIV_RECETTE,DIRN,CRIT_X,$,touchLocal,rnd,idx,DIRS,reduced,LETTERS,FPS,raf20};
+return {surcouche,SAUVE_VERSION,matierePlus,brique,mecanique,histoire,LAB_LISTES,labCode,labListe,mecaVal,briquesJoue,niveauxControle,BRIQUES,MECANIQUES,nivLigne,briquesDe,mecaActive,nivCourant,briqueActive,NSITES,S,setSize,SZ,GROUND,ROCK,MOUNT,LIQ,GRASS,FLAT,DEEP,CHASM,BRIDGE,RUBBLE,LOW,SHIP,DECK,HARD,WALL,FLOOR,DOOR,PILLAR,LOCK,SECRET,MACHINE,ANTENNA,TERMINAL,TURRET,PYLON,PILE,FABRIC,LEVIER,GRILLE,STATION,CHARGEUR,VITRE,bati,NIV_MAX,NIVS,nivBorne,RECETTE_NIV,NIV_RECETTE,DIRN,CRIT_X,$,touchLocal,rnd,idx,DIRS,reduced,LETTERS,FPS,raf20};
 });

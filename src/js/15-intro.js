@@ -1,4 +1,5 @@
 NP.module('intro',function(NP,ET,ACC){
+const mLab=NP.m.lab;
 const mDNiveaux=NP.m.dNiveaux;
 Object.assign(NP.m.intro,{introTiming,shipShadow,boltImage,introMapImg,playIntro,skipIntro,endIntro,introCell,introFrame,savePresets,drawPresets,renommePalette,usePreset,openPick,closePick,applyColor,start});
 const mBase=NP.m.base,mPalette=NP.m.palette,mRendu=NP.m.rendu,mSouris=NP.m.souris,mInterface=NP.m.interface,mTuiles=NP.m.tuiles,mSons=NP.m.sons,mBatiments=NP.m.batiments,mVaisseau=NP.m.vaisseau,mReglages=NP.m.reglages,mGeneration=NP.m.generation,mForage=NP.m.forage,mTuilesEditables=NP.m.tuilesEditables,mGroupes=NP.m.groupes,mVisionDeplacementForage=NP.m.visionDeplacementForage,mFaune=NP.m.faune,mInventaire=NP.m.inventaire;
@@ -337,7 +338,7 @@ const SAUVE_CONV={1(){
 2(){   // le poison de la foreuse a été retiré (aucun ennemi ne l'infligeait plus) : une partie plus ancienne n'en garde pas la trace
   if(ET.G.eff){delete ET.G.eff.poison;delete ET.G.eff.pdmg;}}};
 function start(data){
-  mTuilesEditables.buildTiles();mReglages.buildGen();mGroupes.buildLife();
+  mTuilesEditables.buildTiles();mReglages.buildGen();mLab.buildLife();
   // partie reprise à chaud : la carte garde la taille qu'elle avait
   if(data&&data.G&&data.G.t){const g=data.G,w=g.w||96,h=g.h||64;if(g.t.length===w*h){ET.W=w;ET.H=h;ET.F=ET.W/96;ET.vis=new Uint8Array(ET.W*ET.H);}}
   const fromHot=!!(data&&data.G&&data.G.t&&data.G.t.length===ET.W*ET.H);

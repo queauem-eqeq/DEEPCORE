@@ -2,7 +2,7 @@ NP.module('reglages',function(NP,ET,ACC){
 const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDRecettes=NP.m.dRecettes;
-Object.assign(NP.m.reglages,{rowsOf,curCanvas,phaseCurseur,buildCursor,ambiance,ambMonde,obtenuTxt,recRange,recPrend,hasardReglages,setTaille,setGen,setCA,setRel,caState,setS,persoAmb,buildStruct,buildGen,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,lifeOpen,lifeClose,mondeClose});
+Object.assign(NP.m.reglages,{rowsOf,curCanvas,phaseCurseur,buildCursor,ambiance,ambMonde,obtenuTxt,recRange,recPrend,hasardReglages,setTaille,setGen,setCA,setRel,caState,setS,persoAmb,buildStruct,buildGen,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,mondeClose});
 const mBase=NP.m.base,mTuilesEditables=NP.m.tuilesEditables,mSouris=NP.m.souris,mGroupes=NP.m.groupes,mRendu=NP.m.rendu,mSons=NP.m.sons,mGeneration=NP.m.generation;
 /* ---------- Viseur (curseur de la souris et du mode inspection) ---------- */
 ET.CURT=null,ET.CURT_DIM=null,ET.CURT_PH=null,ET.CURT_PHX=null;
@@ -205,12 +205,6 @@ function mondeDel(){const v=mBase.$('mdSel').value;if(!v.startsWith('u:')){monde
   const n=v.slice(2);delete ET.MONDES[n];saveMondes();mondeListe('');mBase.$('mdNom').value='';mondeMsg(`« ${n} » supprimé.`);}
 function mondeOpen(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();mondeListe(mBase.$('mdSel').value);mondeMsg('');
   mBase.$('monde').hidden=false;mBase.$('monde').querySelector('.mcard').focus();}
-// Fenêtre Life : la faune, sortie du menu Monde le 18 novembre 2026
-function lifeOpen(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();ET.LIFE_NIV=mBase.nivBorne(ET.G&&ET.G.niv);mGroupes.buildLife();
-  mBase.$('faune').hidden=false;mBase.$('faune').querySelector('.mcard').focus();}
-function lifeClose(){mBase.$('faune').hidden=true;mBase.$('lifeBtn').focus();ACC.render();}
-mBase.$('lifeBtn').onclick=lifeOpen;mBase.$('lfClose').onclick=lifeClose;
-mBase.$('faune').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('faune'))lifeClose();});
 function mondeClose(){mBase.$('monde').hidden=true;mBase.$('mondeBtn').focus();ACC.render();}
 mBase.$('mondeBtn').onclick=mondeOpen;mBase.$('mdClose').onclick=mondeClose;mBase.$('mdSave').onclick=mondeSave;mBase.$('mdDel').onclick=mondeDel;
 mBase.$('mdSel').addEventListener('change',e=>mondeCharge(e.target.value));
@@ -218,5 +212,5 @@ mBase.$('mdSel').addEventListener('change',e=>mondeCharge(e.target.value));
 mBase.$('essaiBtn').onclick=()=>{mBase.$('monde').hidden=true;mSons.unlock();mSons.SFX.start();mGeneration.newGame();ET.started=true;mBase.$('overlay').hidden=true;ACC.render();};
 mBase.$('mdNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mondeSave();}});
 mBase.$('monde').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('monde'))mondeClose();});
-return {rowsOf,curCanvas,phaseCurseur,buildCursor,GEN_SUM,ambNom,ambMNom,ambDouble,ambiance,ambMonde,obtenuTxt,ENFOUI,recLignes,recBon,recDef,recRange,recPrend,hasardReglages,autour,setv,setTaille,saveGen,SOUS_ROCHE,GEN_VIS,setGen,setCA,setRel,caState,setS,persoAmb,APPLYING_AMB,ligneNum,buildStruct,buildGen,saveMondes,mdEsc,mondeDeRec,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,lifeOpen,lifeClose,mondeClose};
+return {rowsOf,curCanvas,phaseCurseur,buildCursor,GEN_SUM,ambNom,ambMNom,ambDouble,ambiance,ambMonde,obtenuTxt,ENFOUI,recLignes,recBon,recDef,recRange,recPrend,hasardReglages,autour,setv,setTaille,saveGen,SOUS_ROCHE,GEN_VIS,setGen,setCA,setRel,caState,setS,persoAmb,APPLYING_AMB,ligneNum,buildStruct,buildGen,saveMondes,mdEsc,mondeDeRec,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,mondeClose};
 });

@@ -13,8 +13,21 @@
   {const B=G.briques||[];v('niveau 1 : briques jouées dans l’ordre de la ligne, toutes réussies',
       B.map(b=>b.id).join(',')==='fosses-epaves,butin-epaves'&&B.every(b=>b.ok),JSON.stringify(B));
     v('niveau 1 : fosses et épaves posées par la brique',G.fosses.length>0&&G.epaves.length>0,`${G.fosses.length} fosses, ${G.epaves.length} épaves`);
-    v('niveau 1 : ses quatre mécaniques sont actives',NIVEAUX[1].mecaniques.every(k=>mecaActive(k)),NIVEAUX[1].mecaniques.filter(k=>!mecaActive(k)).join(','));
-    v('niveau 1 : FABLAB garanti (brique lue par les machines)',briqueActive('fablab-garanti'));}
+    const ids=l=>NIVEAUX[1][l].map(e=>e.id||e);
+    v('niveau 1 : sa mécanique et son histoire sont actives',[...ids('mecaniques'),...ids('histoire')].every(k=>mecaActive(k)),
+      [...ids('mecaniques'),...ids('histoire')].filter(k=>!mecaActive(k)).join(','));
+    v('FABLAB : règle de tous les niveaux, plus une brique',!BRIQUES.has('fablab-garanti')&&G.t.some(v=>v===FABRIC));}
+  // LIFE (chantier Lab) : chiffres lus dans la ligne, réglage du joueur par-dessus, case décochée = élément coupé
+  {const N=NIV_REGL;v('réglage : valeur de la ligne du niveau',mecaVal('ferrailleurs','ouvrage')===60&&mecaVal('registre-port','lignes')===6);
+    NIV_REGL={1:{ferrailleurs:{ouvrage:75},'registre-port':{on:false}}};
+    v('réglage du joueur : par-dessus la ligne',mecaVal('ferrailleurs','ouvrage')===75&&ouvrPart()===.75&&!mecaActive('registre-port'));
+    NIV_REGL={1:{'butin-epaves':{on:false}}};v('brique décochée : plus jouée',briquesDe(1).map(b=>b.id).join(',')==='fosses-epaves');
+    v('nettoyage : hors bornes ramené, égal au code oublié',JSON.stringify(labNettoie({1:{ferrailleurs:{ouvrage:500,alerte:3},inconnu:{on:true}}}))==='{"1":{"ferrailleurs":{"ouvrage":90}}}');
+    {const e=labEtat();e.val={1:{ferrailleurs:{ouvrage:75}}};e.code[1].ferrailleurs.ouvrage=50;NIV_REGL={};labRecoit(e);
+      v('code changé depuis le réglage : le code l’emporte',!NIV_REGL[1],JSON.stringify(NIV_REGL));}
+    NIV_REGL=N;saveLab();
+    LIFE_NIV=1;buildLife();const t=$('life').textContent;
+    v('LIFE : titres Briques, Mécaniques, Histoire, Modules, Tous les niveaux',['Briques du niveau 1','Mécaniques du niveau 1','Histoire du niveau 1','Modules','Tous les niveaux'].every(x=>t.includes(x)));}
   // une brique dont le contrôle échoue est refaite depuis la carte d'avant, trois fois au plus, sans casser le niveau
   {let n=0;brique('essai-ratee',{moment:'essai',pose(){n++;G.essaiSale=(G.essaiSale||0)+1;},controle:()=>n>=3});
     NIVEAUX[1].briques.push({id:'essai-ratee'});const R=briquesJoue(1,'essai',()=>structuredClone(G),p=>{G=structuredClone(p);});
@@ -22,7 +35,7 @@
     v('brique ratée : refaite depuis la carte d’avant (3 essais), puis réussie',R.length===1&&R[0].ok&&R[0].essais===3&&G.essaiSale===1,JSON.stringify(R)+' sale='+G.essaiSale);}
   // niveau 2 : pas de surcouche, aucune mécanique de l'Astroport
   niveauSuivant(2);
-  v('niveau 2 : aucune brique, aucune mécanique de l’Astroport',(G.briques||[]).length===0&&!G.fosses&&!mecaActive('ferrailleurs')&&!mecaActive('recit-astroport')&&!mecaActive('rapport-mission'),JSON.stringify(G.briques));
+  v('niveau 2 : aucune brique, aucune mécanique de l’Astroport',(G.briques||[]).length===0&&!G.fosses&&!mecaActive('ferrailleurs')&&!mecaActive('recit-astroport')&&!mecaActive('registre-port'),JSON.stringify(G.briques));
   // partie enregistrée : numéro de version, conversions jouées une seule fois
   v('une partie neuve porte le numéro de version courant',G.ver===SAUVE_VERSION&&SAUVE_VERSION>=2,G.ver);
   {const g=structuredClone(G);g.st.matiere=3;g.beasts.forEach(b=>b.hp=1);const nb=g.beasts.length;start({G:g,started:true});

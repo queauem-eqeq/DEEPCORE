@@ -29,9 +29,11 @@ const REGLES={
 const SIZES=[null,[32,22],[48,32],[72,48],[96,64],[144,96]];
 const NIVEAUX=[null,
   {recette:'atterrissage',part:{ext:75,bati:20,tunnel:5},taille:4,nom:'Astroport',
-   briques:[{id:'fosses-epaves'},{id:'butin-epaves'},{id:'fablab-garanti'}],
-   mecaniques:['ferrailleurs','recit-astroport','registre-port','rapport-mission']},
-  {recette:'cavernes',part:{ext:80,bati:18,tunnel:2},taille:3,nom:'Cavernes',briques:[],mecaniques:[]},
-  {recette:'base',part:{ext:35,bati:60,tunnel:5},taille:3,nom:'Base',briques:[],mecaniques:[]}];
+   // chaque élément avec ses chiffres réglables (fenêtre LIFE) ; FABLAB garanti et rapport de mission sont des règles de tous les niveaux
+   briques:[{id:'fosses-epaves',parEpave:110,epavesMin:10,epavesMax:32},{id:'butin-epaves',eventree:80,squelette:25,boite:50}],
+   mecaniques:[{id:'ferrailleurs',ouvrage:60,alerte:3,recidive:20}],
+   histoire:[{id:'recit-astroport'},{id:'registre-port',lignes:6}]},
+  {recette:'cavernes',part:{ext:80,bati:18,tunnel:2},taille:3,nom:'Cavernes',briques:[],mecaniques:[],histoire:[]},
+  {recette:'base',part:{ext:35,bati:60,tunnel:5},taille:3,nom:'Base',briques:[],mecaniques:[],histoire:[]}];
 return {REGLES,SIZES,NIVEAUX};
 });

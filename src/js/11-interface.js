@@ -1,4 +1,5 @@
 NP.module('interface',function(NP,ET,ACC){
+const mLab=NP.m.lab;
 const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDRecettes=NP.m.dRecettes;
@@ -261,7 +262,7 @@ addEventListener('keydown',ev=>{
   // navigation au clavier dans le sous-menu Inventaire
   if(ET.SAC_NAV&&mBase.$('overlay').hidden&&ev.target.tagName!=='INPUT'){if(mInventaire.sacKey(ev))return;}
   if(!mBase.$('monde').hidden){if(ev.key==='Escape'){ev.preventDefault();mReglages.mondeClose();}return;}
-  if(!mBase.$('faune').hidden){if(ev.key==='Escape'){ev.preventDefault();mReglages.lifeClose();}return;}
+  if(!mBase.$('faune').hidden){if(ev.key==='Escape'){ev.preventDefault();mLab.lifeClose();}return;}
   if(!mBase.$('fabric').hidden){mFabricateur.fabKey(ev);return;}
   if(!mBase.$('terminal').hidden){mTerminaux.termKey(ev);return;}
   if(!mBase.$('jdb').hidden){mJournal.jnKey(ev);return;}   // journal de bord (14k)
@@ -337,6 +338,7 @@ function applySaved(d){
   if(d.artefacts){ET.ARTEFACTS=mArtefacts.artefactsSains(d.artefacts);mArtefacts.saveArtefacts();}
   {const it=part('items',d.items,d.items?{val:d.items,code:d.itemsCode}:null);if(it){mObjets.itemsRecoit(it);mObjets.saveItems();}}
   // les anciennes intensités par espèce (d.intensite) ne sont plus lues
+  if(d.niveaux)mLab.labRecoit(d.niveaux);   // briques, mécaniques, histoire de chaque niveau (LIFE, chantier Lab)
   if(d.groupes){const g=mGroupes.groupesSains(part('groupes',d.groupes,d.groupes));if(g){ET.GROUPES=g;mGroupes.saveGroupes();}}
   {const mo=part('mondes',d.mondes,d.mondes);if(mo&&typeof mo==='object'){ET.MONDES=Object.assign({},ET.MONDES,mo);mReglages.saveMondes();}}
   if(d.generation){const g=d.generation;mDRecettes.GEN_LBL.forEach(([k])=>{if(num(g[k]))ET.GEN[k]=0;});
@@ -367,7 +369,7 @@ function applySaved(d){
 async function saveSettings(b,m,journal){b=b instanceof HTMLElement?b:mBase.$('saveBtn');m=m||mBase.$('saveMsg');
   if(!ET.DB||!b)return;b.disabled=true;b.textContent='Enregistrement…';m.className='saved';m.textContent='';
   const best={};mGeneration.BEST_LIST().forEach(e=>{best[e.key]={nom:e.o.n};mGeneration.BFIELDS.forEach(([f])=>best[e.key][f]=e.o[f]);});
-  const data={v:mReglagesJoueur.REGL_VERSION,enregistreLe:new Date().toISOString(),bestiaire:best,bestiaireCode:mGeneration.BEST_DEF,itemsCode:mObjets.ITEMS_DEF,discretion:ET.STEALTH_BASE,groupes:JSON.parse(JSON.stringify(ET.GROUPES)),
+  const data={v:mReglagesJoueur.REGL_VERSION,enregistreLe:new Date().toISOString(),bestiaire:best,bestiaireCode:mGeneration.BEST_DEF,itemsCode:mObjets.ITEMS_DEF,discretion:ET.STEALTH_BASE,groupes:JSON.parse(JSON.stringify(ET.GROUPES)),niveaux:mLab.labEtat(),
     artefacts:JSON.parse(JSON.stringify(ET.ARTEFACTS)),items:mObjets.itemsEtat(),generation:Object.assign({},ET.GEN),
     mondes:JSON.parse(JSON.stringify(ET.MONDES)),
     planete:{largeur:ET.W,hauteur:ET.H},robot:ET.G&&ET.G.st?Object.assign({},ET.G.st):null,

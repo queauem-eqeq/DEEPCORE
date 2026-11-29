@@ -36,24 +36,24 @@
     for(let k=0;k<30;k++){if(!chasse(m)){G.px=Math.min(...m.map(b=>b.x))-6;G.py=m[0].y;}computeFOV();pass(100);max=Math.max(max,chasse(m));}
     v('témoin : sans rôle, le même groupe la repère',max>0,`${max} en chasse`);}
 
-  // 2. entrée dans le périmètre : OUVR_ALERTE (3) battements d'avertissement, puis chasse
+  // 2. entrée dans le périmètre : ouvrAlerteBat() (3) battements d'avertissement, puis chasse
   const logs=()=>(G.log||[]).map(l=>l.m||l).join('\n');
   arene();{const ep=epave(40,23),m=groupe(0,'crabos',[[44,24],[44,25]],'ferraille',ep),P=G.patr[0];
     G.px=37;G.py=24;computeFOV();pass(100);const a1=P.ouv,c1=chasse(m);
     v('périmètre : alertées au premier battement, pas encore en chasse',a1==='alerte'&&c1===0,`état ${a1}, ${c1} en chasse`);
     v('alertées : elles s’arrêtent et regardent la foreuse',m.every(b=>b.dir===Math.sign(G.px-b.x)||G.px===b.x),m.map(b=>b.dir).join(','));
     v('journal : « PÉRIMÈTRE DE DÉCOUPE. MOBILES EN ALERTE. RECULER. »',/PÉRIMÈTRE DE DÉCOUPE\. MOBILES EN ALERTE\. RECULER\./.test(logs()));
-    const et=[];for(let k=0;k<OUVR_ALERTE;k++){pass(100);et.push(P.ouv+':'+chasse(m));}
-    v(`avertissement : ${OUVR_ALERTE} battements pour ressortir, puis tout le groupe chasse`,OUVR_ALERTE===3&&et.slice(0,-1).every(x=>x==='alerte:0')&&P.ouv==='hostile'&&chasse(m)===m.length,et.join(' '));
+    const et=[];for(let k=0;k<ouvrAlerteBat();k++){pass(100);et.push(P.ouv+':'+chasse(m));}
+    v(`avertissement : ${ouvrAlerteBat()} battements pour ressortir, puis tout le groupe chasse`,ouvrAlerteBat()===3&&et.slice(0,-1).every(x=>x==='alerte:0')&&P.ouv==='hostile'&&chasse(m)===m.length,et.join(' '));
     v('journal : provocation annoncée',/DÉCOUPE INTERROMPUE/.test(logs()));
     v('journal : l’alerte dite une seule fois',(logs().match(/MOBILES EN ALERTE/g)||[]).length===1);}
   arene();{const ep=epave(40,23),m=groupe(0,'crabos',[[44,24],[44,25]],'ferraille',ep),P=G.patr[0];
     G.px=37;G.py=24;computeFOV();pass(100);pass(100);pass(100);G.px=30;computeFOV();pass(100);
     v('périmètre : ressortie au 3e battement, retour immédiat au travail',P.ouv===''&&chasse(m)===0,`état « ${P.ouv} », ${chasse(m)} en chasse`);
     bat(5);G.px=37;computeFOV();pass(100);
-    v(`seconde intrusion moins de ${OUVR_RECIDIVE} battements après : chasse directe`,P.ouv==='hostile'&&chasse(m)===m.length,`état ${P.ouv}, ${chasse(m)} en chasse`);}
+    v(`seconde intrusion moins de ${ouvrRecidive()} battements après : chasse directe`,P.ouv==='hostile'&&chasse(m)===m.length,`état ${P.ouv}, ${chasse(m)} en chasse`);}
   arene();{const ep=epave(40,23),m=groupe(0,'crabos',[[44,24],[44,25]],'ferraille',ep),P=G.patr[0];
-    G.px=37;G.py=24;computeFOV();pass(100);G.px=30;computeFOV();bat(OUVR_RECIDIVE+5);G.px=37;computeFOV();pass(100);
+    G.px=37;G.py=24;computeFOV();pass(100);G.px=30;computeFOV();bat(ouvrRecidive()+5);G.px=37;computeFOV();pass(100);
     v('intrusion longtemps après : avertissement de nouveau',P.ouv==='alerte'&&chasse(m)===0,`état ${P.ouv}`);}
 
   // 3. coup de la foreuse : coup par surprise, tout le groupe chasse
@@ -111,7 +111,7 @@
     v('pas de propagation : A frappé et envahi chasse, B (autre épave, en vue) reste à l’ouvrage',pa==='hostile'&&chasse(A)>0&&chasse(X)>0&&maxB===0&&!/hostile|alerte/.test(etB),
       `A ${pa}, X ${chasse(X)} en chasse, B ${etB.trim()}`);}
 
-  // 11. cycle : OUVR_PART du temps contre la coque, en halte ; l'aller-retour vers le quai, le groupe ensemble
+  // 11. cycle : ouvrPart() du temps contre la coque, en halte ; l'aller-retour vers le quai, le groupe ensemble
   arene();{const ep=epave(20,20);G.sas=idx(70,44);const m=groupe(0,'crabos',[[17,21],[17,23],[24,22]],'ferraille',ep),P=G.patr[0];
     G.px=88;G.py=6;computeFOV();let contre=0,tot=0,ecart=0,postes=null,cyc=0,k0=P.k;
     for(let k=0;k<1500;k++){pass(100,true);
@@ -121,7 +121,7 @@
       if(!postes&&P.k===0&&P.pause>0&&P.pause<P.decoupe*.5&&m.every(b=>b.poste>=0&&idx(b.x,b.y)===b.poste))
         postes=m.map(b=>[b.x,b.y,ouvrCoque(ep,b.x,b.y)]);}
     const part=contre/tot;
-    v(`cycle : ${Math.round(OUVR_PART*100)} % visés, part du temps contre la coque entre 50 et 70 %`,part>=.5&&part<=.7,
+    v(`cycle : ${Math.round(ouvrPart()*100)} % visés, part du temps contre la coque entre 50 et 70 %`,part>=.5&&part<=.7,
       `${(part*100).toFixed(1)} %, trajet ${P.trajet}, découpe ${P.decoupe}${P.arm?', aller-retour mesuré '+P.arm:''}, ${cyc} retours`);
     v('navette : le groupe va ensemble (écart en file ≤ 5 pas)',cyc>=2&&ecart<=5,`écart max ${ecart}`);
     const cases=postes?new Set(postes.map(p=>p[0]+','+p[1])).size:0,cotes=postes?new Set(postes.map(p=>p[2].join(','))).size:0;
