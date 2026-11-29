@@ -603,6 +603,10 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .mdlpn[aria-pressed=true]{border-color:var(--c1);outline:1px solid var(--c1)}
 .mdlgomme{display:block;width:24px;height:24px;background:repeating-linear-gradient(45deg,#0b1714 0 2px,#22332f 2px 4px)}
 .mdlrec{display:grid;gap:3px;color:var(--dim)}
+/* Lab → Modules par niveau (29 novembre 2026) : cases 1 à 10, quatre par rangée, filtre de la banque */
+.mdlnivs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:3px 8px}
+.mdlnivs label{display:flex;align-items:center;gap:4px}
+#mdlFiltre{width:100%;margin:0 0 6px}
 @media (max-width:980px){#modules .mcard{width:100%}.mdlcols{grid-template-columns:minmax(0,1fr)}}
 
 /* Fenêtre Items (Lab, 22 novembre 2026) */

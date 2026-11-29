@@ -75,10 +75,13 @@ function mdlPrepare(v,nom){const own=[],mur=[],ent=[],marq=[],hors=(x,y)=>x<0||y
     own.push([x,y,MDL_SOL[ch]]);if(m==='m'||m==='b'||m==='e')marq.push([x,y,m]);}
   return {nom,w:v.w,h:v.h,own,mur,ent,marq};}
 // les modules tirés pour une carte de cette recette, sans remise ; seuls comptent ceux qui ont une entrée utilisable
-function mdlTirage(rec){if(typeof ET.MODULES==='undefined'||typeof mModules.mdlVariantes!=='function')return [];const n=(ET.MODULES_NB&&ET.MODULES_NB[rec])|0;
-  if(n<=0)return [];const pool=ET.MODULES.filter(o=>!o.ext&&o.rec&&o.rec[rec]&&mdlPrepare(o,o.nom).ent.length&&mdlPrepare(o,o.nom).own.length),out=[];
-  // Astroport (28 novembre 2026) : au niveau 1, un module du thème (sas, magasin, quai de tri) est toujours du tirage
-  {const th=rec===mBase.RECETTE_NIV(1)?pool.filter(o=>/^astro-/.test(o.id)):[];if(th.length)out.push(pool.splice(pool.indexOf(th[mBase.rnd(0,th.length-1)]),1)[0]);}
+/* Modules par niveau (chantier Lab → Modules, 29 novembre 2026) : le niveau de la carte est celui qu'on génère si la recette est la
+   sienne ; une carte d'essai d'une autre recette (menu Monde) prend le niveau de cette recette ; « classique » n'en a aucun. */
+function mdlNivCarte(){const n=ET.NIV_GEN||1;if(mBase.RECETTE_NIV(n)===ET.GEN.recette)return n;return mBase.NIVS.find(k=>mBase.RECETTE_NIV(k)===ET.GEN.recette)||0;}
+function mdlTirage(niv){if(typeof ET.MODULES==='undefined'||typeof mModules.mdlVariantes!=='function'||!niv)return [];const n=(ET.MODULES_NB&&ET.MODULES_NB[niv])|0;
+  if(n<=0)return [];const pool=ET.MODULES.filter(o=>!o.ext&&o.niv&&o.niv[niv]&&mdlPrepare(o,o.nom).ent.length&&mdlPrepare(o,o.nom).own.length),out=[];
+  // Astroport (28 novembre 2026) : un module du thème (sas, magasin, quai de tri) est toujours du tirage, au niveau où il est affecté
+  {const th=pool.filter(o=>/^astro-/.test(o.id));if(th.length)out.push(pool.splice(pool.indexOf(th[mBase.rnd(0,th.length-1)]),1)[0]);}
   while(out.length<n&&pool.length)out.push(pool.splice(mBase.rnd(0,pool.length-1),1)[0]);
   return out.map(o=>mModules.mdlVariantes(o).map(v=>mdlPrepare(v,o.nom)));}
 // Une structure dans le lot [lx0..lx1] × [ly0..ly1] ; écrit dans own (numéro de pièce + 1), porte, pied (emprise : sols et murs).
@@ -263,7 +266,7 @@ function batiments(){ET.BATI_DER=null;
     const t=ET.G.t,B={own:new Int16Array(N),porte:new Uint8Array(N),pied:new Uint8Array(N),interdit:new Uint8Array(N),
       sol:new Uint8Array(N).fill(mBase.FLOOR),pieces:[],fixe:new Uint8Array(N),
       // modules à poser : au niveau 1 seulement, et pas dans la seconde moitié des essais (la carte doit pouvoir se faire sans eux)
-      aPoser:enf&&!cav&&essai<nEssais/2?mdlTirage(ET.GEN.recette):[]};
+      aPoser:enf&&!cav&&essai<nEssais/2?mdlTirage(mdlNivCarte()):[]};
     for(let i=0;i<N;i++){const x=i%ET.W,y=(i/ET.W)|0,v=t[i];
       // les gouffres naturels ne gênent plus : une pièce posée dessus les change en sol (19 novembre 2026)
       if(x<2||y<2||x>=ET.W-2||y>=ET.H-2)B.interdit[i]=1;
@@ -482,5 +485,5 @@ function chercheSecrets(arret){const r=ET.G.st.detec||3,p=arret?SECRET_P.arret:S
   const quoi=np?'une porte dérobée':'un piège';
   if(typeof mSouris.stopRest==='function'&&ET.REST)mSouris.stopRest('Repos interrompu : '+quoi+'.');
   if(typeof mSouris.stopTravel==='function'&&ET.TRAV)mSouris.stopTravel('Trajet interrompu : '+quoi+'.');}
-return {batiTuile,STYLES,D4,formePiece,MDL_SOL,mdlPrepare,mdlTirage,accretion,distBati,boucles,GOUFFRES_INT,amenager,entrees,cibles_cav,mdlMachines,mdlRemplit,boucher,siteAuFond,CLE_LOIN,CLE_MAX,verrous,petites,secrets,SECRET_P,chercheSecrets};
+return {batiTuile,STYLES,D4,formePiece,MDL_SOL,mdlPrepare,mdlNivCarte,mdlTirage,accretion,distBati,boucles,GOUFFRES_INT,amenager,entrees,cibles_cav,mdlMachines,mdlRemplit,boucher,siteAuFond,CLE_LOIN,CLE_MAX,verrous,petites,secrets,SECRET_P,chercheSecrets};
 });

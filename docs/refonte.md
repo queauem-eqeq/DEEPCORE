@@ -39,20 +39,19 @@ Interrupteurs du moteur pour les mesures, **tous déclarés dans `00-base.js`** 
 | **Tir, fin** : le tir se voit résolu avant que quiconque ne bouge — image figée pendant le vol du projectile, et le temps d'un trait ennemi vu (`vueGel`, 10-rendu) ; logique inchangée | `test-tir.js`, empreinte identique |
 | **Restes morts** : cri d'alerte, poison de la foreuse, commentaires de la purge, compteur `TIR_STATS` retirés (la glu de l'Englueur reste) ; interrupteurs d'essai réunis dans `00-base` ; partie enregistrée en version 3 | empreinte identique, tous les essais |
 | **Données à part du code** : cinq fichiers `d-*.js` ; réglages du joueur versionnés, un seul ordre de priorité, fin de `BEST_CODE_LE` | `test-reglages.js`, empreinte identique |
+| **Lab → Modules** : modules affectés aux niveaux 1 à 10 (au lieu des recettes), nombre par carte par niveau, banque d'avant convertie à la lecture ; filtre par niveau ; Supprimer en haut de la banque ; antenne d'un module d'extérieur sur le sol naturel (`G.antExt`) | `test-niveaux.js`, `test-astroport.js` |
 | **Lab** : LIFE par niveau avec **Briques**, **Mécaniques**, **Histoire** (case + chiffres réglables, déclarés avec l'élément, valeurs dans la ligne du niveau), rappel des modules ; réglages du joueur `NIV_REGL` (`np-niveaux`, champ `niveaux` de la base) ; fenêtre isolée dans `14o-lab.js`. FABLAB garanti et rapport de mission deviennent des **règles de tous les niveaux** (le rapport attend un texte propre au niveau) | `test-niveaux.js` |
 
 ## Reste à faire (une conversation par ligne, dans cet ordre)
 
-1. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
-   Décidé : ils restent affectés à un niveau depuis leur propre page ; LIFE n'en affiche que le nombre (déjà fait).
-2. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
-3. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
-4. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
+1. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
+2. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
+3. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
    vides. Chacun est une **brique** ou une **mécanique** nouvelle, citée dans la ligne du niveau 1.
-5. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
-6. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
+4. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
+5. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
    deviendront des `ACC.etape`).
-7. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
+6. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
 
 ## Les données à part du code (chantier 3)
 

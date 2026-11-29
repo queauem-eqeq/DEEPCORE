@@ -69,7 +69,7 @@ function epTuile(k){let c=ET.TL[k];if(c)return c;const p=k.split('_');
 
 /* ---------- Génération ---------- */
 // les modules d'extérieur du niveau 1 (Lab → Modules, case « Extérieur »)
-const mdlExt=()=>typeof ET.MODULES==='undefined'?[]:ET.MODULES.filter(o=>o.ext&&o.rec&&o.rec[mBase.RECETTE_NIV(1)]);
+const mdlExt=()=>typeof ET.MODULES==='undefined'?[]:ET.MODULES.filter(o=>o.ext&&o.niv&&o.niv[mBase.nivCourant()]);
 const MDL_SOL_EXT=()=>Object.assign({},mBatiments.MDL_SOL,{K:mBase.SHIP,U:mBase.RUBBLE,A:mBase.ANTENNA});
 function astroport(b){const t=ET.G.t,N=ET.W*ET.H;ET.G.fosses=[];ET.G.epaves=[];ET.G.epI={};ET.G.fosI={};ET.G.epT={};ET.G.epMod={};
   if(!ET.G.ship)return;
@@ -139,7 +139,7 @@ function astroModule(P,ox,oy,fi,SOL){const t=ET.G.t,n=Object.keys(ET.G.epMod).le
     if(ch==='?')continue;const v=ch==='X'?mBase.WALL:ch==='V'?mBase.VITRE:SOL[ch];if(v==null)continue;
     t[i]=v;
     if(ch==='K'){coque++;ET.G.epI[i]=kE;ET.G.epT[i]=`epm_${n}_${x}_${y}`;}
-    if(ch==='A')ET.G.art[i]=0;
+    if(ch==='A'){ET.G.art[i]=0;(ET.G.antExt=ET.G.antExt||{})[i]=1;}   // antenne d'extérieur : sur le sol naturel (10-rendu)
     if(mk==='m'&&mFaune.canWalk(t[i],true)){t[i]=mBase.MACHINE;ET.G.art[i]=mBase.rnd(0,9);}
     else if(mk==='b'||mk==='e')marq.push([i,mk]);}
     grille.push(l);}

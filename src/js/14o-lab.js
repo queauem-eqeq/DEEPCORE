@@ -58,7 +58,7 @@ function labSection(N,liste,titre){const L=mBase.labListe(N,liste),J=(ET.NIV_REG
         +(e.on?Object.entries(d.reglages||{}).map(([k,b])=>`<div class="g2"><label for="${k0}-${k}">${esc(b.nom)}</label><input type="number" id="${k0}-${k}" data-lbid="${e.id}" data-lbk="${k}" min="${b.min}" max="${b.max}" step="${b.pas||1}" value="${e[k]}"></div>`).join(''):'')
         +`</div>`;}).join('')+`</div>`;}
 // le nombre de modules dessinés que la recette du niveau peut poser (Lab → Modules)
-const labModules=N=>{const r=mBase.RECETTE_NIV(N),M=ET.MODULES||[];return M.filter(o=>o.rec&&o.rec[r]).length;};
+const labModules=N=>(ET.MODULES||[]).filter(o=>o.niv&&o.niv[N]).length;
 function labBase(){const T=mHistoire.RAPPORT_TEXTES||{},nv=Object.keys(T).filter(n=>{try{const t=T[n]();return t&&(t.rapport||[]).length;}catch(e){return false;}});
   return `<div class="sub">Tous les niveaux <span>règles de base, sans case</span></div>`
     +`<div class="sum">Un FABLAB au moins sur chaque carte (si l’artefact est actif). Rapport de mission à chaque descente, texte propre au niveau `
@@ -83,7 +83,7 @@ function buildLife(){const LS=document.querySelector('#life .lfscroll'),haut=LS?
     // chantier Lab (29 novembre 2026) : briques, mécaniques, histoire, chacune avec ses chiffres ; puis le rappel des modules
     +mBase.LAB_LISTES.map(([l,t])=>labSection(N,l,t)).join('')
     +`<div class="sum">Une brique change la génération : elle prend effet à la prochaine carte (REGEN).</div>`
-    +`<div class="sub">Modules <span>Lab → Modules</span></div><div class="sum">${nMod?`${nMod} module${nMod>1?'s':''} dessiné${nMod>1?'s':''} pour la recette de ce niveau`:'Aucun module dessiné pour la recette de ce niveau'} ; ils se choisissent dans Lab → Modules.</div>`
+    +`<div class="sub">Modules <span>Lab → Modules</span></div><div class="sum">${nMod?`${nMod} module${nMod>1?'s':''} affecté${nMod>1?'s':''} à ce niveau, ${(ET.MODULES_NB||{})[N]|0} posé${((ET.MODULES_NB||{})[N]|0)>1?'s':''} par carte dans les bâtiments`:'Aucun module affecté à ce niveau'} ; ils se choisissent dans Lab → Modules.</div>`
     +labBase()+`</div>`;
   {const s=document.querySelector('#life .lfscroll');if(s)s.scrollTop=haut;}}
 /* La ligne « Carte en cours » de LIFE pour le niveau N : budget de la carte (et sa taille), dépensé, groupes et créatures posés,

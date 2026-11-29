@@ -423,9 +423,9 @@ tunnels, complexe enfoui) et devient un **cimetière spatial** :
   scellés ou éventrés.
 - **Inspection** : nom, numéro, état et fosse, en relevé (« PORTEUR 0211 — STRUCTURE : VAISSEAU. HORS SERVICE. NON
   RÉPERTORIÉ. ÉTAT : ÉVENTRÉE. FOSSE 07. »). Une case de fosse donne son numéro et son occupant.
-- **Modules d'extérieur** : un module coché « Extérieur (fosse) » dans Lab → Modules est posé dans une fosse (environ
-  une sur quatre, quel que soit le nombre réglé pour la recette). Lettres ajoutées : **K** coque d'épave (son dessin est
-  tiré des cases K posées), **U** gravats, **A** antenne. Banque du thème : fosse vide, épave éventrée (capsule), épave
+- **Modules d'extérieur** : un module coché « Extérieur (sol naturel) » dans Lab → Modules, et affecté au niveau, est posé dans
+  une fosse (environ une sur quatre, quel que soit le nombre réglé pour le niveau). Lettres ajoutées : **K** coque d'épave (son
+  dessin est tiré des cases K posées), **U** gravats, **A** antenne (d'extérieur : sur le sol naturel, jamais sur le sol bâti). Banque du thème : fosse vide, épave éventrée (capsule), épave
   scellée (porteur), grand porteur dépecé, rangée de coques, tas de ferraille, mât-balise ; et pour le dépôt (bâtiment) :
   sas du dépôt, magasin de pièces, quai de tri. Au niveau 1, un module de bâtiment du thème est toujours du tirage, et le
   niveau en pose au moins quatre.
@@ -472,9 +472,10 @@ pièce ils deviennent du sol, sous un mur du mur) ; seuls le vaisseau et le bord
   éloignées les unes des autres, de préférence sur un dehors déjà praticable. **Si l'entrée donne sur de la roche,
   un couloir est percé** jusqu'au reste de la carte. Un terrain enfermé entre des murs devient du mur plein. Dans
   la recette `atterrissage`, le complexe n'a **qu'une porte**, du côté le plus enfoncé dans le massif.
-- **Modules** (24 novembre 2026, **niveau 1 seulement**) : les morceaux dessinés dans Lab → Modules deviennent des
-  **pièces du complexe**. La recette tire sans remise le nombre réglé (« Modules posés par carte ») parmi ceux qui la
-  cochent et qui ont au moins une entrée ; chacun est tourné ou retourné au hasard.
+- **Modules** (24 novembre 2026 ; **par niveau** depuis le 29 novembre) : les morceaux dessinés dans Lab → Modules deviennent des
+  **pièces du complexe**. La carte tire sans remise le nombre réglé pour son niveau (« Nombre de modules par carte ») parmi les
+  modules de bâtiment qui cochent ce niveau et ont au moins une entrée ; chacun est tourné ou retourné au hasard. Une carte
+  d'essai d'une autre recette (menu Monde) prend le niveau de cette recette ; la recette « classique » n'en pose aucun.
   - **Pose en priorité** : le premier module tient lieu de **première pièce** du complexe ; les suivants se collent aux
     pièces déjà posées, parfois au bout d'un couloir de 2 à 5 cases. Un module qui ne trouve pas sa place est
     **abandonné** (la carte en reçoit moins), et la seconde moitié des essais se fait sans modules : la carte se
