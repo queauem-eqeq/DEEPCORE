@@ -291,8 +291,6 @@ const OUVR_R=3,              // rayon du périmètre autour de l'emprise de l'é
   OUVR_DECOUPE_MIN=24,       // plancher de la découpe, pour une épave proche du quai
   OUVR_DECOUPE=[6,12],       // ancienne découpe : groupe sans quai (Lab, autres niveaux)
   OUVR_CONTOUR=6;            // le contour du périmètre se dessine quand la foreuse est à 6 cases ou moins de l'épave
-// espèces « de chantier » : au niveau 1, un groupe dehors sans rôle qui n'en compte que de celles-là devient ferrailleuse (ouvrRoleN1)
-const OUVR_CHANTIER=['crabos','drone','soudeur','cafar'];
 const OUVR_DEPART=()=>SZ(13,7);   // distance (centre de l'épave) à l'arrivée en dessous de laquelle on ne pose pas d'équipe
 // nombre de plaques de coque (cases bloquantes) de l'épave k
 const ouvrPlaques=k=>{let n=0;if(G.epI)for(const i in G.epI)if(G.epI[i]===k&&blocks(G.t[+i]))n++;return n;};
@@ -305,13 +303,6 @@ const ouvrEpave=P=>P&&P.epave!=null&&P.epave>=0&&G.epaves?G.epaves[P.epave]||nul
 // distance (en cases, Tchebychev) d'un point à l'emprise d'une épave : 0 dedans
 const ouvrDist=(e,x,y)=>Math.max(e.x-x,0,x-(e.x+e.w-1),e.y-y,y-(e.y+e.h-1));
 const ouvrBat=()=>Math.floor((G.time||0)/TICK);   // numéro du battement (sauvegardé avec la partie, contrairement à PAT_BT)
-/* Niveau 1 (28 novembre 2026) : un groupe posé dehors, sans rôle, qui n'est fait que d'espèces de chantier, prend le rôle 'ferraille'
-   (il naîtra au pied d'une épave). Dehors, à l'Astroport, une créature qui ressemble à une ferrailleuse en est donc une ; les hostiles
-   à vue sont les gardes, au sas et dans le dépôt. La banque de groupes du joueur n'est pas touchée : c'est la règle de pose. Un rôle
-   choisi dans le Lab (« aucun » compris) est respecté. */
-function ouvrRoleN1(g,lieu){
-  if(NIV_GEN!==1||lieu!=='ext'||g.role||!G.epaves||!G.epaves.length||!g.m||!g.m.length||!g.m.every(m=>OUVR_CHANTIER.includes(m.k)))return g;
-  return Object.assign({},g,{role:'ferraille',pats:['navette'],n1:1});}
 function ouvrProvoque(id,zone){const P=G.patr&&G.patr[id];if(!P||P.ouv==='hostile')return;P.ouv='hostile';P.al=0;P.dep=null;let vu=false;
   for(const o of [...(G.beasts||[]),...(G.animals||[])]){if(o.gi!==+id||o.role!=='ferraille')continue;
     if(G.beasts.includes(o)){if(!o.hunt)alerte(o);o.hunt=1;o.leurre=0;}else{if(!o.aware)alerte(o);o.aware=1;o.enraged=true;}
@@ -643,8 +634,8 @@ function spawnGroupes(){G.animals=[];G.fauna=[];G.pool=[0];G.beasts=[];G.beastSe
   // tire un groupe (pondéré par sa fréquence : − deux fois moins souvent, + deux fois plus) et le pose ; renvoie sa valeur si posé
   const achete=(ok,l)=>{const pds=ok.map(([g])=>[.5,1,2][g.f??1]);let tir=Math.random()*pds.reduce((a,b)=>a+b,0),ki=0;
     while(ki<ok.length-1&&(tir-=pds[ki])>0)ki++;
-    // niveau 1 : un groupe de chantier dehors devient ferrailleuse (ouvrRoleN1)
-    const [g0,gi]=ok[ki],g=ouvrRoleN1(g0,l),r=poseGroupe(g,gi,id,cases[l]);
+    // le rôle est celui du Lab, rien d'autre (29 novembre 2026 : plus d'attribution automatique au niveau 1)
+    const [g,gi]=ok[ki],r=poseGroupe(g,gi,id,cases[l]);
     if(r===true){const c=Math.max(1,g.cout);lieux[l].dep+=c;depense+=c;id++;pose[g.n]=(pose[g.n]||0)+1;return c;}
     if(r!=='vide')rate[gi+l]=(rate[gi+l]||0)+1;return 0;};
   // 1. chaque lieu dépense sa part, du plus grand au plus petit
@@ -742,7 +733,7 @@ function hurtRobot(b,sp,o){sp=sp||BEASTS[b.sp];o=o||{};const le=LeNom(sp),nom=''
   geste();
   // surrégime : toujours critique ; module de puissance : +25 % par module
   // coup critique de l'ennemi : selon sa stat CRIT
-  const cr=o.sur||b.bers>0||roll(sp.crit||0),dm=Math.round(dmgDe(sp)*(cr?CRIT_X:1)*(1+.25*(b.pow||0)));
+  const cr=o.sur||b.bers>0||roll(sp.crit||0),dm=Math.round(dmgDe(sp)*(cr?CRIT_X:1)*powFact(b));
   // foreuse touchée : secousse adoucie le 28 novembre 2026 (avant 5 / 9 px, 220 / 320 ms)
   addFx({kind:'shake',amp:cr?5:3,dur:cr?220:150});G.st.vie=Math.max(0,G.st.vie-dm);
     addFx({kind:'num',x:G.px,y:G.py,txt:'-'+dm+(cr?'!':''),col:PAL['4'],dur:cr?1000:750});if(!o.laser)SFX.bite();
@@ -792,16 +783,16 @@ function explose(b){const sp=BEASTS[b.sp],k=G.beasts.indexOf(b);if(k>=0)G.beasts
   const zone=zoneBoom(b.x,b.y),dans=o=>dansZone(zone,o.x,o.y),vu=vis[idx(b.x,b.y)];
   addFx({kind:'boom',x:b.x,y:b.y,cases:zone,dur:420});
     if(vu||dans({x:G.px,y:G.py})||cheb(b,G.px,G.py)<=10){addFx({kind:'shake',amp:9,dur:320});SFX.explode();}
-  for(const [liste,fiches] of [[G.beasts,BEASTS],[G.animals||[],SPECIES]])for(const o of [...liste])if(dans(o)){const dm=dmgDe(sp);
+  for(const [liste,fiches] of [[G.beasts,BEASTS],[G.animals||[],SPECIES]])for(const o of [...liste])if(dans(o)){const dm=Math.round(dmgDe(sp)*powFact(b));
     o.hp=(o.hp??pvDe(fiches[o.sp]))-dm;
     addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);bleed(o.x,o.y);
       if(liste===G.beasts)butinMort(o);else if(typeof jnDetruit==='function')jnDetruit(o,0);}}
-  if(dans({x:G.px,y:G.py})){const dm=dmgDe(sp);G.st.vie=Math.max(0,G.st.vie-dm);
+  if(dans({x:G.px,y:G.py})){const dm=Math.round(dmgDe(sp)*powFact(b));G.st.vie=Math.max(0,G.st.vie-dm);
     addFx({kind:'num',x:G.px,y:G.py,txt:'-'+dm,col:PAL['4'],dur:1000});
     sayMore(`La mine explose : −${dm} vie.`,'warn');mortForeuse();}
   else if(vu)sayMore('La mine explose.','warn');
   else if(cheb(b,G.px,G.py)<=10)sayMore('Une explosion, tout près.','warn');
-  for(const q of [...(G.balises||[])])if(dans(q))baliseCoup(q,dmgDe(sp));   // une balise posée dans la zone encaisse aussi
+  for(const q of [...(G.balises||[])])if(dans(q))baliseCoup(q,Math.round(dmgDe(sp)*powFact(b)));   // une balise posée dans la zone encaisse aussi
   // l'explosion brise la roche et la montagne tendre de sa zone (22 novembre 2026), et aussi les murs, les portes et les
   // machines (24 novembre 2026). Seule la roche dure tient : la charge sismique reste le seul moyen de l'entamer. Le métal
   // et la Matière que la roche cachait tombent au sol.
@@ -844,7 +835,7 @@ function beastsAct(){
     if(sp.mine&&b.fuse>0&&--b.fuse<=0)boom.push(b);
     // soudeur : répare l'allié le plus abîmé à portée
     if(sp.soin&&!b.stun){let c=null,m=0;for(const o of G.beasts){if(o===b||cheb(o,b.x,b.y)>(sp.portee||3))continue;
-      const q=pvDe(BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
+      const q=pvMax(o,BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
       if(c){const h=Math.min(sp.soin,m);c.hp+=h;if(beastVisible(c)){addFx({kind:'num',x:c.x,y:c.y,txt:'+'+h,col:PAL['2'],dur:750});
         addFx({kind:'laser',o:b,x:c.x,y:c.y,ox:0,oy:0,dur:260});}}}
   }

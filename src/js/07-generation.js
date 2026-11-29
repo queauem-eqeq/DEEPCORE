@@ -297,6 +297,9 @@ function genPlanet(){
 // dégâts d'une créature : tirés à chaque coup entre dmin et dmax (16 novembre 2026 ; une valeur fixe avant)
 const pvDe=sp=>sp.pv,dmgDe=sp=>sp.dmin+Math.floor(Math.random()*(Math.max(sp.dmin,sp.dmax)-sp.dmin+1)),
   dmgTxt=sp=>sp.dmin===sp.dmax?''+sp.dmin:sp.dmin+'-'+sp.dmax;
+/* Module de puissance appliqué par la foreuse à un ennemi (29 novembre 2026) : o.pow modules, chacun +25 % de vie maximale et
+   +25 % de dégâts (cumul additif). Aucune créature ne ramasse d'objet : o.pow ne vient que de là. */
+const POW_ENNEMI=.25,powFact=o=>1+POW_ENNEMI*(o&&o.pow||0),pvMax=(o,sp)=>Math.round(pvDe(sp)*powFact(o));
 // Gisements pour une carte de taille 2 ; les autres tailles en proportion de leur surface.
 const GISEMENTS={metal:3,mat:1};
 let SANS_VAISSEAU=false;

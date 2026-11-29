@@ -470,3 +470,13 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
 - Principe retenu (`conception.md`, règles à ne pas casser) : **aucune règle cachée ne modifie un chiffre que le joueur règle dans le
   Lab** (Bestiaire, Groupes, LIFE, Items). La difficulté d'un niveau passe par son budget, ses groupes et ses espèces.
 - Le niveau 1 devient plus facile (vie perdue −16 à −29 % au pilote) ; budget indicatif pour retrouver la tension : 44 (`mesures.md`).
+
+## 29 novembre 2026 — rôle des groupes, Module de puissance sur un ennemi
+- **Retiré à la demande du joueur** : l'attribution automatique du rôle Ferraille au niveau 1 (`ouvrRoleN1`, `OUVR_CHANTIER`,
+  28 novembre 2026), qui changeait en ferrailleuses les groupes sans rôle faits de crabots, drones, soudeurs ou relais posés
+  dehors. Elle contredisait le principe « aucune règle cachée ne modifie un choix fait au Lab ». Le rôle est celui du Lab ; le
+  joueur créera lui-même des groupes dédiés au rôle Ferraille. Lab → Groupes et LIFE affichent le rôle à côté du nom.
+- **Module de puissance sur un ennemi** : avant, `b.pow` (venu seulement d'un module visé par la foreuse ; aucune créature n'a
+  jamais ramassé d'objet) donnait +25 % de dégâts par module. Désormais aussi +25 % de vie maximale (vie courante relevée
+  d'autant), dégâts des explosions de mine compris, annoncé au journal en jargon et sur la fiche de survol.
+

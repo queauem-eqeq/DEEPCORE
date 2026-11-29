@@ -440,6 +440,9 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .grl .grnom{display:grid;text-align:left;padding:2px 0;border:0;background:none;color:var(--fg);font:inherit;min-width:0;text-transform:none;letter-spacing:0}
 .grl .grnom b,.grl .grnom span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grl .grnom span{font-size:11px;color:var(--dim)}
+.grl .grnom b:has(.grrole){display:flex;min-width:0}
+.grl .grnom b .grn{font-size:inherit;color:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grl .grnom .grrole{flex:none;white-space:pre;font-style:normal;font-weight:400;color:var(--dim)}
 .grl.inactif .grnom b{color:var(--dim);font-weight:400}
 .lfg{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:baseline;color:var(--fg);cursor:pointer}
 .lfg span{font-size:11px;color:var(--dim)}

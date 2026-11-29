@@ -121,7 +121,7 @@ function tirFeu(tx,ty){if(!G||G.over||PHASE)return false;const k=tirArme(),V=tir
     tirAlerte(o,isB);
     if(k==='lanceflamme'&&V.tbruleBat>0){o.brule=Math.max(o.brule||0,V.tbruleBat);o.bruleDm=V.tbrule||3;}
     if(k==='canonglu'&&V.tglu>0)o.glu=Math.max(o.glu||0,V.tglu);
-    msgs.push(`${leNom(sp)} ${tag}−${dm} PV (${o.hp}/${pvDe(sp)})${k==='lanceflamme'?', en feu':k==='canonglu'?', englué'+(sp.fem?'e':''):''}`);}
+    msgs.push(`${leNom(sp)} ${tag}−${dm} PV (${o.hp}/${pvMax(o,sp)})${k==='lanceflamme'?', en feu':k==='canonglu'?', englué'+(sp.fem?'e':''):''}`);}
   if(vict.length)addFx({kind:'shake',amp:3,dur:140});
   addFx({kind:'tir',arme:k,ax:G.px,ay:G.py,bx:fin[0],by:fin[1],mur:!!T.mur,cases:k==='laser'?C.slice():null,
     dur:k==='laser'?380:k==='lanceflamme'?480:vol+260,vol,g:Math.random()*1000});
