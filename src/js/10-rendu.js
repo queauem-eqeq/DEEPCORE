@@ -3,7 +3,7 @@ NP.module('rendu',function(NP,ET,ACC){
 ACC.explode=explode;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
 ACC.render=render;ACC.addFx=addFx;ACC.fxLoop=fxLoop;
-Object.assign(NP.m.rendu,{resize,drawVisCells,gore,smokeOn,smokeKick,smokeStep,tuileEtourdie,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,lungeOff,put,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,ensureSolOv,voile,sonarStart,sonarR,caseDecor,peintre,decorVue,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche});
+Object.assign(NP.m.rendu,{vueGel,vueReset,resize,drawVisCells,gore,smokeOn,smokeKick,smokeStep,tuileEtourdie,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,lungeOff,put,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,ensureSolOv,voile,sonarStart,sonarR,caseDecor,peintre,decorVue,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche});
 const mBase=NP.m.base,mGeneration=NP.m.generation,mFaune=NP.m.faune,mSons=NP.m.sons,mArtefacts=NP.m.artefacts,mReglages=NP.m.reglages,mPalette=NP.m.palette,mMachines=NP.m.machines,mBatiments=NP.m.batiments,mAstroport=NP.m.astroport,mSouris=NP.m.souris,mTir=NP.m.tir,mInterface=NP.m.interface,mInventaire=NP.m.inventaire,mVisionDeplacementForage=NP.m.visionDeplacementForage,mObjets=NP.m.objets,mTuilesEditables=NP.m.tuilesEditables,mTuiles=NP.m.tuiles,mHacks=NP.m.hacks;
 /* ---------- Rendu ---------- */
 const cv=mBase.$('view'),ctx=cv.getContext('2d'),fcv=mBase.$('fxv'),fctx=fcv.getContext('2d');ET.cols=20,ET.rows=15,ET.camX=0,ET.camY=0,ET.vw=0,ET.vh=0,ET.SELCAM=null;
@@ -164,7 +164,20 @@ function drawBoom(){const fl=1-(performance.now()-ET.BOOM.t0)/180;
 /* Combat lisible (28 novembre 2026) : l'élan d'un coup, la secousse et les chiffres de dégâts s'animent à 60 images/s
    (FX_VIF) ; tout le reste garde le pas de FPS. Les coups étalés puis groupés du même jour ont été retirés (historique.md). */
 const FX_VIF=new Set(['lunge','shake','num']);
-function addFx(f){if(ET.MUET)return;f.t0=performance.now();if(f.kind==='num')f.stack=ET.FX.filter(o=>o.kind==='num'&&o.x===f.x&&o.y===f.y&&fxP(o)<.5).length;
+/* Tir, fin (29 novembre 2026, refonte chantier 1) : un tir se voit résolu avant que quiconque ne bouge. La logique ne change pas
+   (le tir est réglé, puis le temps passe d'un coup) ; seul l'affichage est mis en attente : vueGel photographie la place des
+   créatures et la montre tant que le projectile vole (tir de la foreuse) ou que le trait luit (tir ennemi), puis les images
+   suivantes. Les effets ajoutés pendant ce temps (coups, chiffres, autres tirs) sont décalés d'autant (ET.FX_DEC). */
+ET.VUES=[];ET.FX_DEC=0;ET.nTirsVus=0;ET.VUE_GARDE=false;
+function vueReset(){ET.VUES=[];ET.FX_DEC=0;}
+function vueGel(dur){if(ET.MUET||!ET.G||!(dur>0))return;const now=performance.now();ET.VUES=ET.VUES.filter(v=>v.fin>now);
+  const debut=ET.VUES.length?ET.VUES[ET.VUES.length-1].fin:now,pos=[];
+  for(const l of [ET.G.beasts,ET.G.animals])for(const o of l||[])pos.push([o,o.x,o.y,o.dir]);
+  ET.VUES.push({pos,fin:debut+dur});ET.FX_DEC=debut+dur-now;if(!ET.fxRaf)ET.fxRaf=fxSuite();}
+// l'image en attente à montrer maintenant (null : l'état réel)
+function vueCourante(){if(!ET.VUES.length)return null;const now=performance.now();while(ET.VUES.length&&ET.VUES[0].fin<=now)ET.VUES.shift();
+  return ET.VUES[0]||null;}
+function addFx(f){if(ET.MUET)return;f.t0=performance.now()+(ET.FX_DEC||0);if(f.kind==='laser')ET.nTirsVus++;if(f.kind==='num')f.stack=ET.FX.filter(o=>o.kind==='num'&&o.x===f.x&&o.y===f.y&&fxP(o)<.5).length;
   ET.FX.push(f);if(!ET.fxRaf)ET.fxRaf=fxSuite();}
 // grains d'un effet de consommable : position dans la case et instant d'apparition, tirés une fois pour toutes
 // (perdue le 28 novembre 2026 avec la PR #58, rétablie : sans elle, éclats, réparobots et station levaient une erreur)
@@ -172,8 +185,9 @@ const fxGrains=n=>Array.from({length:n},()=>({x:mBase.rnd(0,13),y:mBase.rnd(3,14
 // prochaine image : à 60 images/s tant qu'un effet de combat bouge, sinon au pas de FPS
 const fxSuite=()=>ET.FX.some(f=>FX_VIF.has(f.kind))?requestAnimationFrame(ACC.fxLoop):mBase.raf20(ACC.fxLoop);
 function fxLoop(){const now=performance.now();ET.FX=ET.FX.filter(f=>now-f.t0<f.dur);if(mArtefacts.antAnime())mArtefacts.antVis();
-  if(fxSurface())fxRapide();else ACC.render();
-  ACC.fxLoop._img=now;ET.fxRaf=(ET.FX.length||mFaune.animVif())?fxSuite():0;}
+  const nv=ET.VUES.length;vueCourante();
+  if(fxSurface()&&nv===ET.VUES.length)fxRapide();else ACC.render();
+  ACC.fxLoop._img=now;ET.fxRaf=(ET.FX.length||ET.VUES.length||mFaune.animVif())?fxSuite():0;}
 const fxP=f=>Math.min(1,(performance.now()-f.t0)/f.dur);
 function lungeOff(match){if(mBase.reduced)return [0,0];const f=ET.FX.find(match);if(!f)return [0,0];const k=Math.sin(Math.PI*fxP(f))*.4*mBase.S;
   return [f.dx*k,f.dy*k];}
@@ -350,7 +364,11 @@ function decorVue(){
   g.globalAlpha=1;
   // la vue reçoit le décor tel quel, pixel pour pixel (la secousse décale seulement l'ensemble)
   const m=ctx.getTransform();ctx.save();ctx.setTransform(1,0,0,1,m.e,m.f);ctx.globalAlpha=1;ctx.drawImage(c,0,0);ctx.restore();}
-function render(){if(ET.MUET)return;
+function render(){if(ET.MUET)return;const v=vueCourante();if(!v)return renderVrai();
+  // image en attente : les créatures sont montrées à leur place photographiée, le temps du dessin
+  const vrai=v.pos.map(([o])=>[o,o.x,o.y,o.dir]);for(const [o,x,y,d] of v.pos){o.x=x;o.y=y;o.dir=d;}
+  try{return renderVrai();}finally{for(const [o,x,y,d] of vrai){o.x=x;o.y=y;o.dir=d;}}}
+function renderVrai(){
   // planches de pont dont l'instant est venu : elles cessent d'être cachées
   if(mMachines.PONT_AN.size){const now=performance.now();for(const [i,q] of mMachines.PONT_AN)if(q<=now)mMachines.PONT_AN.delete(i);}
   if(!ET.fxRaf&&mFaune.animVif())ET.fxRaf=mBase.raf20(ACC.fxLoop);

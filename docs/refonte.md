@@ -36,23 +36,23 @@ Interrupteurs du moteur pour les mesures : `ET.MUET` (ni dessin ni effets), `ET.
 | Banc et outils de mesure rebranchés sur des accroches déclarées ; `animation_cavernes.py` écoute `ACC.etape` au lieu de réécrire `07e` | outils relancés |
 | `verifier.py` : un essai qui plante compte comme un échec (il passait pour réussi ; `test-ennemis` plantait ainsi depuis avant la refonte) | |
 | **Tir** (modifs TODO) : canon portée 8, 1 Matière par tir, 10 Matière au départ, plafond de 300 appliqué | `test-tir.js` |
+| **Tir, fin** : le tir se voit résolu avant que quiconque ne bouge — image figée pendant le vol du projectile, et le temps d'un trait ennemi vu (`vueGel`, 10-rendu) ; logique inchangée | `test-tir.js`, empreinte identique |
 
 ## Reste à faire (une conversation par ligne, dans cet ordre)
 
-1. **Tir, fin** : le tir se résout avant le battement suivant (les robots ne bougent plus pendant le vol du projectile).
-2. **Restes morts** : cri d'alerte (`raiseAlarm`), poison et glu infligés par les ennemis, purge ; interrupteurs d'essai restants.
-3. **Données à part du code** : espèces, objets, recettes, archétypes, groupes dans des fichiers de données ; réglages du joueur
+1. **Restes morts** : cri d'alerte (`raiseAlarm`), poison et glu infligés par les ennemis, purge ; interrupteurs d'essai restants.
+2. **Données à part du code** : espèces, objets, recettes, archétypes, groupes dans des fichiers de données ; réglages du joueur
    versionnés, un seul ordre de priorité (fin de `BEST_CODE_LE` et des migrations au cas par cas).
-4. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
-5. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
-6. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
-7. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
-8. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
+3. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
+4. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
+5. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
+6. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
+7. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
    vides. Chacun est une **brique** ou une **mécanique** nouvelle, citée dans la ligne du niveau 1.
-9. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
-10. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
+8. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
+9. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
     deviendront des `ACC.etape`).
-11. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
+10. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
 
 ## Outils de la refonte (`outils/refonte/`)
 
