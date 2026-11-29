@@ -282,7 +282,7 @@ function ouvrQuai(x,y,eau){if(G.sas==null)return null;const sx=G.sas%W,sy=(G.sas
        tournent vers elle, un « ? » au-dessus, une ligne au journal) ; ressortie à temps, retour immédiat au travail ; encore dedans au
        bout du compte, chasse. Une nouvelle intrusion moins de OUVR_RECIDIVE battements après la sortie : chasse directe.
    Provoqué, le groupe chasse comme tout groupe (chasse, recherche, oubli) ; quand plus aucun membre ne chasse, il retourne à son
-   épave, indifférent de nouveau. Les gardes (rôle 'garde') sont des ennemis ordinaires. */
+   épave, indifférent de nouveau. */
 const OUVR_R=3,              // rayon du périmètre autour de l'emprise de l'épave
   OUVR_VUE=10,               // il faut qu'un membre du groupe voie la foreuse, à cette distance au plus
   OUVR_ALERTE=3,             // battements d'avertissement : le temps de ressortir
@@ -592,9 +592,6 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
     if(l.length){l.sort(premiere?(a,b)=>dA(a[0])-dA(b[0]):(a,b)=>a[0].groupes.length-b[0].groupes.length||Math.random()-.5);const [e,k]=l[0],pres=[];epv=k;
       for(let y=e.y-3;y<e.y+e.h+3;y++)for(let x=e.x-3;x<e.x+e.w+3;x++)if(x>2&&y>2&&x<W-3&&y<H-3&&canWalk(G.t[idx(x,y)],true)&&lieuDe(idx(x,y))==='ext')pres.push(idx(x,y));
       if(pres.length)cases=pres;else epv=-1;}}
-  else if(g.role==='garde'&&G.sas!=null&&lieu==='tunnel'){const sx=G.sas%W,sy=(G.sas/W)|0,pres=[];
-    for(let y=sy-4;y<=sy+4;y++)for(let x=sx-4;x<=sx+4;x++)if(x>2&&y>2&&x<W-3&&y<H-3&&canWalk(G.t[idx(x,y)],true))pres.push(idx(x,y));
-    if(pres.length)cases=pres;}
   // le groupe naît dans son lieu
   for(let t=0;t<80;t++){let cx=rnd(3,W-4),cy=rnd(3,H-4);if(cases&&cases.length){const c=cases[rnd(0,cases.length-1)];cx=c%W;cy=(c/W)|0;
     if(cx<3||cy<3||cx>W-4||cy>H-4)continue;}

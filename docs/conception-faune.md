@@ -44,8 +44,7 @@ ou au niveau 10. Il y en aura plus, ou il y aura d'autres ennemis plus puissants
   soudeur, 7), *Essaim de récupération* (3-4 drones, 4). Dehors. Chacune naît au pied d'une épave qui a une coque (voir
   ci-dessous), la retient (`G.patr[id].epave`, `o.epave` sur chaque membre, `G.epaves[k].groupes`) et fait la navette entre
   elle et le quai du dépôt. Au niveau 1, les groupes du joueur posés dehors et faits d'espèces de chantier le deviennent aussi.
-- **Gardes** (`role:'garde'`) : *Sentinelles du sas* (2-3 sentinelles, 4 ; tunnels et bâti, nées au sas quand elles
-  naissent dans les tunnels), *Poste de garde du dépôt* (gardien et 1-2 sentinelles, 10 ; bâti). Patrouille garde ou
+- **Gardes** (sans rôle depuis le 29 novembre 2026 : le rôle « garde » est supprimé) : *Sentinelles du sas* (2-3 sentinelles, 4 ; tunnels et bâti), *Poste de garde du dépôt* (gardien et 1-2 sentinelles, 10 ; bâti). Patrouille garde ou
   territoire.
 - **Écartés du niveau 1** : groupes à mines, Broyeur, artilleurs, englueur, puces en masse (`GR_ASTRO_HORS`).
 - **Densité** : budget 36 sur la carte de taille 4 : environ 7,5 groupes et 25 créatures (8 hostiles, 16 à 17 ferrailleuses), à peu près autant qu'une carte de
@@ -91,15 +90,16 @@ la voit. En route vers le quai, elle porte une pièce (petit bloc couleur bâti 
   proche de l'arrivée (à 13 cases au moins, `OUVR_DEPART`) et commence au travail ; les autres, la moins entourée, chacune à un
   moment tiré de son cycle (`ouvrDepart`) : à l'arrivée, on voit à la fois des équipes contre les coques et des navettes.
 - **Rôle = celui du Lab, rien d'autre** (29 novembre 2026, à la demande du joueur) : un groupe sans rôle posé dehors au niveau 1
-  est un ennemi ordinaire, même fait de crabots. Les groupes du code qui portent `role:'ferraille'` ou `'garde'` gardent leur rôle.
-  Le rôle se lit dans Lab → Groupes (« · ferraille », « · garde » à côté du nom) et dans LIFE (groupes du niveau).
+  est un ennemi ordinaire, même fait de crabots. Les groupes du code qui portent `role:'ferraille'` gardent leur rôle.
+  Le rôle se lit dans Lab → Groupes (« · ferraille » à côté du nom) et dans LIFE (groupes du niveau).
 - **Interface** : contour du périmètre au sol (voir `conception-interface.md`) ; « En vue » : menaces d'abord, puis l'intertitre
   « À L'OUVRAGE » et les ouvrières en couleur neutre ; fiche, première ligne : « INDIFFÉRENT TANT QUE : PAS D'ATTAQUE, PAS
   D'INTRUSION DANS SON PÉRIMÈTRE. » (alertée : « PÉRIMÈTRE FRANCHI. CHASSE DANS N BATTEMENTS. RECULER. »). Journal de bord :
   page de tutoriel « FERRAILLEUSES ». Exploration automatique, repos et trajets ne s'arrêtent pas pour une ferrailleuse à
   l'ouvrage.
 - Vaut pour **tout groupe** de rôle `ferraille` ; un groupe sans épave (hors du niveau 1, Lab) n'est provoqué que par l'attaque.
-  **Lab → Groupes → Rôle** : Aucun, Ferraille, Garde. Les gardes sont des ennemis ordinaires.
+  **Lab → Groupes → Rôle** : Aucun, Ferraille. Le rôle « Garde » a été supprimé le 29 novembre 2026 : il ne faisait que
+  poser le groupe près du sas quand il naissait dans les tunnels ; un rôle « garde » enregistré est oublié au chargement.
 - Réglages en tête de section dans `08-faune.js` : `OUVR_R` (3), `OUVR_VUE` (10), `OUVR_ALERTE` (3), `OUVR_RECIDIVE` (20),
   `OUVR_PART` (0,6), `OUVR_DECOUPE_MIN` (24), `OUVR_CONTOUR` (6). Code : `ouvrTick`, `ouvrJoue`, `ouvrAttaque`,
   `ouvrCycle`, `ouvrAffecte`, `ouvrDepart`, `ouvrQuai`, `aOuvrage`, `ouvrAlerte` ; état du groupe dans

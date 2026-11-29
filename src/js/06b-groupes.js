@@ -22,18 +22,18 @@ const LIEUX=[['ext','Extérieur'],['bati','Bâti'],['tunnel','Tunnels']];
    actif (Lab → Groupes) ET dans la liste du niveau. Départ : les groupes arrivent peu à peu, les plus durs au niveau 3.
    Un groupe créé par le joueur est permis partout tant qu'il ne l'a pas retiré d'un niveau. */
 /* Astroport (28 novembre 2026) : les groupes du niveau 1. Ferrailleuses (role 'ferraille') : elles naissent près d'une épave,
-   la gardent en mémoire (G.patr[id].epave) et font la navette entre elle et le sas du dépôt. Gardes (role 'garde') : au sas et
-   dans le dépôt. Le rôle se lit dans g.role (et sur chaque créature posée, o.role). Écartés du niveau 1 : les groupes à mines,
+   la gardent en mémoire (G.patr[id].epave) et font la navette entre elle et le sas du dépôt. Le rôle « garde »
+   a été supprimé le 29 novembre 2026 (il ne faisait que poser le groupe près du sas) ; un rôle enregistré « garde » est oublié. Le rôle se lit dans g.role (et sur chaque créature posée, o.role). Écartés du niveau 1 : les groupes à mines,
    Broyeur, artilleurs, englueur et les puces en masse (GR_ASTRO_HORS). */
-const GR_ROLES=['ferraille','garde'];
+const GR_ROLES=['ferraille'];
 // Lab → Groupes, réglage du rôle (28 novembre 2026). « aucun » : ennemi ordinaire, même pour un groupe de l'Astroport.
-const GR_ROLES_UI=[['aucun','Aucun'],['ferraille','Ferraille (à l’ouvrage)'],['garde','Garde']];
+const GR_ROLES_UI=[['aucun','Aucun'],['ferraille','Ferraille (à l’ouvrage)']];
 const GR_ASTRO=[
   {"cout":5,"f":1,"m":[{"k":"crabos","max":3,"min":2}],"n":"Ferrailleuses","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
   {"cout":7,"f":1,"m":[{"k":"crabos","max":2,"min":2},{"k":"soudeur","max":1,"min":1}],"n":"Équipe de découpe","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
   {"cout":4,"f":1,"m":[{"k":"drone","max":4,"min":3}],"n":"Essaim de récupération","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
-  {"cout":4,"f":1,"m":[{"k":"paralyzor","max":3,"min":2}],"n":"Sentinelles du sas","on":1,"pats":["garde"],"lieux":["tunnel","bati"],"role":"garde"},
-  {"cout":10,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde du dépôt","on":1,"pats":["garde","territoire"],"lieux":["bati"],"role":"garde"}];
+  {"cout":4,"f":1,"m":[{"k":"paralyzor","max":3,"min":2}],"n":"Sentinelles du sas","on":1,"pats":["garde"],"lieux":["tunnel","bati"]},
+  {"cout":10,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde du dépôt","on":1,"pats":["garde","territoire"],"lieux":["bati"]}];
 const GR_ASTRO_HORS=g=>g.m.some(m=>['mine','mastok','artilleur','englueur'].includes(m.k)||(m.k==='puce'&&m.max>=5));
 const GR_NIVS=NIVS,GR_NIV_DEF={"Ferrailleuses":[1],"Équipe de découpe":[1],"Essaim de récupération":[1],"Sentinelles du sas":[1],"Poste de garde du dépôt":[1],
   "1-2 Mines":[2,3],"Puces en groupes":[2,3],"Crabots":[2,3],"Bande de relais":[2,3],"Large crabot groupe":[2,3],"Family":[2,3],"3-5 puces + sentinelles":[2,3],"Mines & Sentinelles":[2,3],"2-3 sentinelles":[2,3],"Broyeur solitaire":[2,3],"Poste de garde":[3],"Batterie":[2,3],"Essaim de drones":[2,3],"Escouade de réparation":[3],"Embuscade gluante":[3],"Chasse à courre":[3],"Convoi":[3],"Tireurs embusqués":[2,3],"Ronde de drones":[2,3]};
@@ -140,8 +140,8 @@ const grCompo=g=>{const E=ESPECES();
 /* Fenêtre Groupes (refaite le 19 novembre 2026) : à gauche la fiche du groupe choisi, à droite la liste en colonne.
    Dans la liste, un clic choisit le groupe, la case l'active, et on le déplace à la souris (glisser) ou par ↑ ↓. */
 let GR_SEL=0;
-// le rôle donné dans le Lab, lu à côté du nom (29 novembre 2026) : « · ferraille », « · garde » ; rien sans rôle
-const grRole=g=>g&&(g.role==='ferraille'||g.role==='garde')?' · '+g.role:'';
+// le rôle donné dans le Lab, lu à côté du nom (29 novembre 2026) : « · ferraille » ; rien sans rôle
+const grRole=g=>g&&g.role==='ferraille'?' · '+g.role:'';
 function buildGroupes(){const E=ESPECES(),ic=k=>ICON[k==='puce'?'an0r':'bz'+BEASTS.findIndex(b=>b.key===k)+'r']||'',L=GROUPES.liste;
   GR_SEL=Math.max(0,Math.min(L.length-1,GR_SEL));
   $('grList').innerHTML=L.map((g,i)=>`<div class="grl${i===GR_SEL?' sel':''}${g.on?'':' inactif'}" data-g="${i}" draggable="true">
@@ -159,7 +159,7 @@ function buildGroupes(){const E=ESPECES(),ic=k=>ICON[k==='puce'?'an0r':'bz'+BEAS
       ${g.pats.length<PATS.length?`<select data-f="addp" aria-label="Ajouter une patrouille"><option value="">+ Ajouter…</option>${PATS.filter(([v])=>!g.pats.includes(v)).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:''}</div>
     <h3>Lieux <span>${(g.lieux||[]).length?'seulement là':'partout'}</span></h3>
     <div class="grow">${LIEUX.map(([v,l])=>`<label class="gon"><input type="checkbox" data-f="lieu" data-v="${v}"${(g.lieux||[]).includes(v)?' checked':''}>${l}</label>`).join('')}</div>
-    <h3>Rôle <span>${g.role==='ferraille'?'ignore la foreuse, sauf attaque ou approche':g.role==='garde'?'ennemi ordinaire, au sas':'ennemi ordinaire'}</span></h3>
+    <h3>Rôle <span>${g.role==='ferraille'?'ignore la foreuse, sauf attaque ou approche':'ennemi ordinaire'}</span></h3>
     <div class="grow"><select data-f="role" aria-label="Rôle du groupe">${GR_ROLES_UI.map(([v,l])=>`<option value="${v}"${(g.role&&g.role!=='aucun'?g.role:'aucun')===v?' selected':''}>${l}</option>`).join('')}</select></div>
     <h3>Composition <span>effectif : ${grEffectif(g)}</span></h3>
     <div class="gmb">${g.m.map((m,j)=>`<div class="gm" data-m="${j}"><img src="${ic(m.k)}" alt=""><select data-f="k" aria-label="Espèce">${E.map(([k,l])=>`<option value="${k}"${k===m.k?' selected':''}>${grEsc(l)}</option>`).join('')}</select>

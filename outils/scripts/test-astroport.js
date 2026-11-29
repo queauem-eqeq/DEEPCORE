@@ -60,7 +60,7 @@
     const siens=avant.liste.every(a=>{const x=g.liste.find(y=>y.n===a.n);return x&&x.cout===a.cout&&x.on===(a.on?1:0)&&JSON.stringify(x.m.map(m=>[m.k,m.min,m.max]))===JSON.stringify(a.m.map(m=>[m.k,m.min,m.max]));});
     ok(siens&&g.liste.length===Math.min(40,avant.liste.length+GR_ASTRO.filter(d=>!avant.liste.some(a=>a.n===d.n)).length),
       `groupes : les ${avant.liste.length} du joueur gardés tels quels, ${g.liste.length-avant.liste.length} ajoutés`);
-    ok(GR_ASTRO.every(d=>g.niv[1].gr.includes(d.n)&&g.liste.find(x=>x.n===d.n).role===d.role),'nouveaux groupes attribués au niveau 1, avec leur rôle');
+    ok(GR_ASTRO.every(d=>g.niv[1].gr.includes(d.n)&&(g.liste.find(x=>x.n===d.n).role||'')===(d.role||'')),'nouveaux groupes attribués au niveau 1, avec leur rôle');
     const hors=avant.niv[1].gr.filter(n=>!g.niv[1].gr.includes(n));
     ok(hors.every(n=>GR_ASTRO_HORS(avant.liste.find(x=>x.n===n))),`niveau 1 : écartés par le thème ${JSON.stringify(hors)} ; gardés ${JSON.stringify(avant.niv[1].gr.filter(n=>g.niv[1].gr.includes(n)))}`);
     ok([2,3].every(n=>JSON.stringify(g.niv[n].gr)===JSON.stringify(groupesSains(avant).niv[n].gr))&&g.niv[1].budget===groupesSains(avant).niv[1].budget,

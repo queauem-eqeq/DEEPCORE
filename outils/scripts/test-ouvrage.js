@@ -92,14 +92,14 @@
     const html=(()=>{G.patr[0].ouv='';m.forEach(b=>{b.hunt=0;forget(b);});return seenHTML();})();
     v('fenêtre « En vue » : « À L’OUVRAGE »',/À L’OUVRAGE/.test(html));}
 
-  // 8. les gardes chassent normalement
+  // 8. un groupe sans rôle (le rôle « garde » est supprimé le 29 novembre 2026), en patrouille garde, chasse normalement
   arene();{const m=groupe(0,'paralyzor',[[36,24],[36,26]],'garde',-1);let max=0;
     for(let k=0;k<30&&!max;k++){G.px=30;G.py=24;computeFOV();pass(100);max=Math.max(max,chasse(m));}
-    v('gardes : ennemis ordinaires, ils repèrent la foreuse',max>0,`${max} en chasse`);}
+    v('sentinelles en patrouille garde : ennemis ordinaires, elles repèrent la foreuse',max>0,`${max} en chasse`);}
 
-  // 9. réglages : le rôle « aucun » est gardé, un groupe de l'Astroport sans rôle reprend le sien
-  {const d=groupesSains({liste:[{n:'Ferrailleuses',role:'aucun',m:[{k:'crabos',min:1,max:2}]},{n:'Équipe de découpe',m:[{k:'crabos',min:1,max:2}]},{n:'Mien',role:'ferraille',m:[{k:'drone',min:1,max:1}]}],niv:{}});
-    v('réglages : rôle « aucun » gardé, rôle par défaut sinon, rôle du joueur gardé',d.liste[0].role==='aucun'&&d.liste[1].role==='ferraille'&&d.liste[2].role==='ferraille',d.liste.map(g=>g.role).join(','));}
+  // 9. réglages : le rôle « aucun » est gardé, un groupe de l'Astroport sans rôle reprend le sien, un rôle « garde » est oublié
+  {const d=groupesSains({liste:[{n:'Ferrailleuses',role:'aucun',m:[{k:'crabos',min:1,max:2}]},{n:'Équipe de découpe',m:[{k:'crabos',min:1,max:2}]},{n:'Mien',role:'ferraille',m:[{k:'drone',min:1,max:1}]},{n:'Poste de garde du dépôt',role:'garde',m:[{k:'gardien',min:1,max:1}]}],niv:{}});
+    v('réglages : rôle « aucun » gardé, rôle par défaut sinon, rôle du joueur gardé, « garde » oublié',d.liste[0].role==='aucun'&&d.liste[1].role==='ferraille'&&d.liste[2].role==='ferraille'&&!d.liste[3].role,d.liste.map(g=>g.role).join(','));}
 
 
   // 10. pas de propagation : on frappe une ferrailleuse du groupe A, on entre dans le périmètre de A, un groupe hostile sans rôle
