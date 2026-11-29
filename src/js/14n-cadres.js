@@ -1,6 +1,6 @@
 /* ---------- Fenêtres du bureau (29 novembre 2026) ----------
    Tout l'écran est un bureau noir où chaque fenêtre est un cadre : Vue, Journal, la foreuse (jauges, stats, boutons, statuts),
-   Créatures en vue, Carte, Inspection, Inventaire, Lab, Palette, Contrôles.
+   Créatures en vue, Carte, Inspection, Inventaire, Lab, Palette, Contrôles, Options (vide pour l'instant).
    - On déplace une fenêtre en la saisissant n'importe où sur sa barre de titre ; un simple clic sur le titre la replie ou la
      déplie (sauf la Vue). On la redimensionne par son coin bas droit. Un clic la passe au premier plan.
    - Disposition d'origine (dispOrigine) : calculée pour la taille de l'écran. Vue de 22 × 22 cases au centre, journal dessous,
@@ -8,9 +8,9 @@
      déplié, sauf Lab, Palette et Contrôles.
    - Tant que le joueur n'a rien bougé, la disposition d'origine suit la taille de la fenêtre du navigateur. Dès qu'il bouge,
      redimensionne, replie ou déplie une fenêtre, la disposition est retenue (np-fenetres).
-   - Lab → « Enregistrer ma disposition » la garde à part (np-fenetres-mienne) ; « La mienne » y revient ; « D'origine » revient
-     à la disposition calculée. Au chargement : la disposition en cours, sinon la mienne, sinon celle d'origine. */
-const FEN=['fen-vue','fen-log','fen-f467','cad-vue','fd-carte','cad-fiche','fd-sac','fd-lab','fd-pal','fd-ctrl'];
+   - Lab → Interface → SAVE HUD la garde à part (np-fenetres-mienne) ; LOAD HUD y revient ; ORIGIN HUD revient à la
+     disposition calculée. Au chargement : la disposition en cours, sinon la mienne, sinon celle d'origine. */
+const FEN=['fen-vue','fen-log','fen-opt','fen-f467','cad-vue','fd-carte','cad-fiche','fd-sac','fd-lab','fd-pal','fd-ctrl'];
 const FEN_FERMEES=['fd-lab','fd-pal','fd-ctrl'],FEN_GAP=8,FEN_VUE=22*S,FEN_SEUIL=4;
 let FEN_Z=10,FEN_PERSO=false;
 const fenLit=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
@@ -26,7 +26,8 @@ function fenPose(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.wid
 function fenEtat(){const d={};for(const id of FEN){const el=$(id);if(!el)continue;
   d[id]={x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0,w:parseFloat(el.style.width)||0,h:parseFloat(el.style.height)||0,o:fenOuverte(el)};}
   return d;}
-function fenApplique(d){for(const id of FEN){const el=$(id);if(el&&d[id])fenPose(el,d[id]);}}
+function fenApplique(d){for(const id of FEN){const el=$(id);if(!el)continue;
+  if(d[id])fenPose(el,d[id]);else if(id==='fen-opt')fenPose(el,{x:FEN_GAP,y:FEN_GAP,w:240,h:0});}}   // absente d'une disposition plus ancienne : en haut à gauche
 function fenRetient(){FEN_PERSO=true;fenEcrit('np-fenetres',fenEtat());}
 // disposition d'origine, calculée pour l'écran
 function dispOrigine(){const W0=innerWidth,H0=innerHeight,g=FEN_GAP,tb=28;
@@ -37,7 +38,8 @@ function dispOrigine(){const W0=innerWidth,H0=innerHeight,g=FEN_GAP,tb=28;
   pose('fen-vue',{x:xV,y:g,w:vueW,h:vueH});
   pose('fen-log',{x:xV,y:g+vueH+g,w:vueW,h:Math.max(120,H0-(g+vueH+g)-g)});
   // à gauche : la foreuse à sa hauteur naturelle, les créatures en vue jusqu'en bas
-  const f=pose('fen-f467',{x:xG,y:g,w:cote,h:0}),yV=g+f.offsetHeight+g;
+  const op=pose('fen-opt',{x:xG,y:g,w:cote,h:0}),yF=g+op.offsetHeight+g;
+  const f=pose('fen-f467',{x:xG,y:yF,w:cote,h:0}),yV=yF+f.offsetHeight+g;
   pose('cad-vue',{x:xG,y:yV,w:cote,h:Math.max(120,H0-yV-g)});
   // à droite, de haut en bas
   let y=g;for(const [id,h] of [['fd-carte',0],['cad-fiche',300],['fd-sac',0],['fd-lab',0],['fd-pal',0],['fd-ctrl',0]]){
@@ -67,8 +69,17 @@ for(const id of FEN){const el=$(id);if(el)fenInit(el);}
 {const cur=fenLit('np-fenetres'),mienne=fenLit('np-fenetres-mienne');
   if(cur){fenApplique(cur);FEN_PERSO=true;}else if(mienne){fenApplique(mienne);fenRetient();}else dispOrigine();}
 addEventListener('resize',()=>{if(!FEN_PERSO)dispOrigine();else for(const id of FEN){const el=$(id);if(el)fenBorne(el);}});
+/* La disposition du joueur part aussi dans la base de l'artefact (hud/joueur) : la session peut la relire pour en faire la
+   disposition d'origine du jeu publié. Envoyée au chargement et à chaque SAVE HUD. */
+let FEN_DB=null;
+function fenVersDb(){if(!FEN_DB)return;
+  const d={le:new Date().toISOString(),ecran:{w:innerWidth,h:innerHeight},mienne:fenLit('np-fenetres-mienne'),encours:fenLit('np-fenetres')};
+  try{Promise.resolve(FEN_DB.doc('hud/joueur').set(d)).catch(()=>{});}catch(e){}}
+(window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null)).then(d=>{FEN_DB=d;fenVersDb();}).catch(()=>{});
+// Lab → Interface : le sous-menu des boutons de disposition et du plein écran
+if($('uiBtn'))$('uiBtn').addEventListener('click',()=>{const u=$('labUI'),o=u.hidden;u.hidden=!o;$('uiBtn').setAttribute('aria-expanded',String(o));});
 {const msg=t=>{const m=$('dispMsg');if(m){m.textContent=t;clearTimeout(msg.tm);msg.tm=setTimeout(()=>{m.textContent='';},2500);}};
-  if($('dispSave'))$('dispSave').addEventListener('click',()=>{fenEcrit('np-fenetres-mienne',fenEtat());fenRetient();msg('Disposition enregistrée.');});
+  if($('dispSave'))$('dispSave').addEventListener('click',()=>{fenEcrit('np-fenetres-mienne',fenEtat());fenRetient();fenVersDb();msg('HUD enregistré.');});
   if($('dispMienne'))$('dispMienne').addEventListener('click',()=>{const m=fenLit('np-fenetres-mienne');
-    if(!m){msg('Aucune disposition enregistrée.');return;}fenApplique(m);fenRetient();msg('Disposition enregistrée rétablie.');});
-  if($('dispOrig'))$('dispOrig').addEventListener('click',()=>{dispOrigine();msg('Disposition d’origine.');});}
+    if(!m){msg('Aucun HUD enregistré.');return;}fenApplique(m);fenRetient();msg('HUD enregistré rétabli.');});
+  if($('dispOrig'))$('dispOrig').addEventListener('click',()=>{dispOrigine();msg('HUD d’origine.');});}

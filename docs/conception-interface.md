@@ -104,12 +104,13 @@ mise de côté pour l'instant.
 | **Journal** | |
 | **F467** | titre = numéro d’unité ; jauges, Stats (repliable), boutons, statuts |
 | **Créatures en vue** | |
-| **Carte** | niveau · profondeur · taille, la mini-carte, puis les deux archétypes sur une ligne |
-| **Inspection** | fiche de la case visée (X, phaseur, tir, capsule), sinon de la case survolée |
+| **Carte** | niveau · profondeur · taille, la mini-carte sur toute la largeur (sans cadre intérieur), puis les deux archétypes sur une ligne |
+| **Inspection** | fiche de la case visée (X, phaseur, tir, capsule), sinon de la case survolée, écrite directement dans la fenêtre |
 | **Inventaire** | |
-| **Lab** | contient aussi REGEN, MONDE, LIFE, Niv1-3, PLEIN ÉCRAN et les boutons de disposition |
+| **Lab** | tous les boutons de la même taille. REGEN, MONDE, LIFE et Niv1-3 en tête (petits, couleur accent). « Interface » ouvre un sous-menu : SAVE HUD, LOAD HUD, ORIGIN HUD, PLEIN ÉCRAN |
 | **Palette** | |
 | **Contrôles** | |
+| **Options** | vide pour l'instant |
 
 **Manipuler une fenêtre**
 - **Déplacer** : on la saisit n'importe où sur sa barre de titre.
@@ -126,8 +127,10 @@ mise de côté pour l'instant.
 
 **Mémoire**
 - **En cours** : dès qu'on déplace, redimensionne ou replie une fenêtre, la disposition est retenue (`np-fenetres`).
-- **Enregistrée** : Lab → « Enregistrer ma disposition » la garde à part (`np-fenetres-mienne`).
-- **Retour** : « La mienne » revient à la disposition enregistrée, « D'origine » à la disposition calculée.
+- **Enregistrée** : SAVE HUD la garde à part (`np-fenetres-mienne`).
+- **Retour** : LOAD HUD revient à la disposition enregistrée, ORIGIN HUD à la disposition calculée.
+- **Base de l'artefact** : la disposition en cours et l'enregistrée y partent aussi (`hud/joueur`), au chargement et à chaque
+  SAVE HUD, pour que la session puisse les relire.
 - **Au chargement** : la disposition en cours, sinon la mienne, sinon celle d'origine.
 
 **Contenu de F467**

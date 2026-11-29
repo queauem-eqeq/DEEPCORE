@@ -186,6 +186,8 @@
   <div class="fen" id="fen-log"><h2>Journal</h2>
   <section class="log" aria-label="Journal de bord"><ul id="log" aria-live="polite"></ul><button class="logplus" id="logPlus" type="button" title="Ouvrir le journal en grand (texte fixe, sélectionnable)" aria-label="Ouvrir le journal en grand">+</button></section>
   </div>
+  <!-- Options (29 novembre 2026) : fenêtre réservée, vide pour l'instant -->
+  <div class="fen" id="fen-opt"><h2>Options</h2><div class="optvide">Rien pour l’instant.</div></div>
   <div class="fen" id="fen-f467"><h2><span id="fenNom">F467</span></h2>
     <div class="jauges">
       <div class="rows">
@@ -232,12 +234,16 @@
     <details class="fold" id="fd-lab">
       <summary><h2>Lab</h2></summary>
       <div class="foldwrap">
-        <div class="btnrow disp"><button id="dispSave" title="Enregistrer la place, la taille et l’état ouvert ou fermé de chaque fenêtre">Enregistrer ma disposition</button><button id="dispMienne" title="Revenir à la disposition enregistrée">La mienne</button><button id="dispOrig" title="Revenir à la disposition d’origine, calculée pour la taille de l’écran">D’origine</button></div>
-        <div class="dispmsg" id="dispMsg" aria-live="polite"></div>
-        <div class="btnrow"><button class="go" id="restart" title="Relancer une carte avec les réglages en cours du menu Monde">REGEN</button><button id="mondeBtn" aria-haspopup="dialog" title="Relief, taille et archétypes de monde">MONDE</button><button id="lifeBtn" aria-haspopup="dialog" title="Faune : budget de menace et groupes d’ennemis">LIFE</button></div>
-        <div class="btnrow nivrow"><button id="niv1Btn" title="Rejouer la cinématique d’arrivée, puis un niveau 1 aux réglages tirés au hasard">Niv1</button><button id="niv2Btn" title="Jouer la cinématique de forage, puis un niveau 2 aux réglages tirés au hasard">Niv2</button><button id="niv3Btn" title="Jouer la seconde descente (le mini-jeu des mines), puis un niveau 3 aux réglages tirés au hasard">Niv3</button></div>
-        <div class="btnrow nivrow"><button id="pleinBtn" title="Plein écran : le jeu occupe tout l’écran (Échap pour en sortir)">PLEIN ÉCRAN</button></div>
+        <!-- Lab (29 novembre 2026) : tous les boutons de la même taille ; génération en tête, puis l'interface (sous-menu :
+             disposition des fenêtres et plein écran), puis les outils -->
         <div class="labbtns">
+          <button class="go gen" id="restart" title="Relancer une carte avec les réglages en cours du menu Monde">REGEN</button>
+          <button class="gen" id="mondeBtn" aria-haspopup="dialog" title="Relief, taille et archétypes de monde">MONDE</button>
+          <button class="gen" id="lifeBtn" aria-haspopup="dialog" title="Faune : budget de menace et groupes d’ennemis">LIFE</button>
+          <button class="gen" id="niv1Btn" title="Rejouer la cinématique d’arrivée, puis un niveau 1 aux réglages tirés au hasard">Niv1</button>
+          <button class="gen" id="niv2Btn" title="Jouer la cinématique de forage, puis un niveau 2 aux réglages tirés au hasard">Niv2</button>
+          <button class="gen" id="niv3Btn" title="Jouer la seconde descente (le mini-jeu des mines), puis un niveau 3 aux réglages tirés au hasard">Niv3</button>
+          <button id="uiBtn" aria-expanded="false" aria-controls="labUI" title="Disposition des fenêtres et plein écran">Interface</button>
           <button id="bestBtn">Bestiaire</button>
           <button id="grBtn" aria-haspopup="dialog" title="Créer et régler les groupes d’ennemis">Groupes</button>
           <button id="artBtn" aria-haspopup="dialog" title="Antennes, pièces d’herbe, machines, terminaux">Artefacts</button>
@@ -251,6 +257,13 @@
           <button id="curBtn">Tile editor</button>
           <a class="labbtn" id="combatBtn" href="https://claude.ai/artifact/9BKRaoB4hzgdWhzYFx5A6q" target="_blank" rel="noopener" title="Ouvrir le banc de combat (un autre onglet) : il rejoue des combats dans le moteur du jeu, republié à jour">Combat</a>
         </div>
+        <div class="labbtns labsous" id="labUI" hidden>
+          <button id="dispSave" title="Enregistrer la place, la taille et l’état ouvert ou fermé de chaque fenêtre">SAVE HUD</button>
+          <button id="dispMienne" title="Revenir à la disposition enregistrée">LOAD HUD</button>
+          <button id="dispOrig" title="Revenir à la disposition d’origine">ORIGIN HUD</button>
+          <button id="pleinBtn" title="Plein écran : le jeu occupe tout l’écran (Échap pour en sortir)">PLEIN ÉCRAN</button>
+        </div>
+        <div class="dispmsg" id="dispMsg" aria-live="polite"></div>
       </div>
     </details>
     <details class="fold" id="fd-pal">
