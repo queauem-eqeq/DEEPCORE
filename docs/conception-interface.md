@@ -130,12 +130,14 @@ Tout l'écran est un fond noir où chaque fenêtre est un cadre. La tablette est
 - **Premier plan** : un clic sur une fenêtre l'y passe, toujours sous les menus.
 
 **Disposition d'origine** (`FEN_DEFAUT`)
-- C'est celle que le joueur a enregistrée le 29 novembre 2026 (relue dans la base, `hud/joueur`), bords alignés sur 8 px.
+- C'est le HUD que le joueur a enregistré le 29 novembre 2026 à 3 h 46 (relu dans la base, `hud/joueur`), bords alignés sur 8 px.
 - Pour 1920 × 1200, mise à l'échelle sur un autre écran.
 - **À gauche** : F467, Créatures en vue.
-- **Au centre** : Vue (977 × 852), Journal dessous.
-- **Colonne de droite 1** : Contrôles (replié), Carte, Inspection, Lab.
-- **Colonne de droite 2** : Options (replié), Inventaire, Palette.
+- **Au centre** : Vue (977 × 840), Journal dessous.
+- **Colonne de droite 1** : Contrôles (replié), Carte, Inspection.
+- **Colonne de droite 2** : Options et Palette (repliés), Inventaire, Lab.
+
+**Menus** : jamais plus de 70 % de la hauteur de l'écran ; au-delà, leur contenu défile.
 
 **Mémoire**
 - **En cours** : dès qu'on déplace, redimensionne ou replie une fenêtre, la disposition est retenue (`np-fenetres`).

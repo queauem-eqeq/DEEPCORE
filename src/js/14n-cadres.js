@@ -30,12 +30,12 @@ function fenApplique(d){for(const id of FEN){const el=$(id);if(!el)continue;
 function fenRetient(){FEN_PERSO=true;fenEcrit('np-fenetres',fenEtat());}
 // Disposition d'origine : celle du joueur (SAVE HUD du 29 novembre 2026, relue dans la base de l'artefact), bords alignés sur
 // une grille de 8 px, pour un écran de 1920 × 1200 ; sur un autre écran, elle est mise à l'échelle.
-const FEN_REF={w:1920,h:1200},FEN_DEFAUT={
-  'fen-f467':{x:8,y:8,w:300,h:426,o:true},'cad-vue':{x:8,y:442,w:300,h:418,o:true},
-  'fen-vue':{x:316,y:8,w:977,h:852,o:true},'fen-log':{x:316,y:868,w:977,h:324,o:true},
-  'fd-ctrl':{x:1301,y:8,w:290,h:874,o:false},'fd-carte':{x:1301,y:46,w:290,h:284,o:true},
-  'cad-fiche':{x:1301,y:338,w:290,h:374,o:true},'fd-lab':{x:1301,y:720,w:290,h:472,o:true},
-  'fen-opt':{x:1599,y:8,w:313,h:128,o:false},'fd-sac':{x:1599,y:46,w:313,h:666,o:true},'fd-pal':{x:1599,y:720,w:313,h:472,o:true}};
+const FEN_REF={w:1920,h:1200},FEN_DEFAUT={   // HUD enregistré par le joueur le 29 novembre 2026 à 3 h 46, bords alignés
+  'fen-f467':{x:8,y:8,w:300,h:426,o:true},'cad-vue':{x:8,y:442,w:300,h:406,o:true},
+  'fen-vue':{x:316,y:8,w:977,h:840,o:true},'fen-log':{x:316,y:856,w:977,h:270,o:true},
+  'fd-ctrl':{x:1301,y:8,w:393,h:874,o:false},'fd-carte':{x:1301,y:46,w:290,h:284,o:true},'cad-fiche':{x:1301,y:338,w:290,h:429,o:true},
+  'fen-opt':{x:1703,y:8,w:209,h:128,o:false},'fd-pal':{x:1703,y:46,w:209,h:438,o:false},
+  'fd-sac':{x:1599,y:84,w:313,h:832,o:true},'fd-lab':{x:1599,y:924,w:313,h:212,o:true}};
 function dispOrigine(){const kx=innerWidth/FEN_REF.w,ky=innerHeight/FEN_REF.h,d={};
   for(const id in FEN_DEFAUT){const p=FEN_DEFAUT[id];d[id]={x:Math.round(p.x*kx),y:Math.round(p.y*ky),w:Math.round(p.w*kx),h:Math.round(p.h*ky),o:p.o};}
   fenApplique(d);FEN_PERSO=false;fenEcrit('np-fenetres',null);}

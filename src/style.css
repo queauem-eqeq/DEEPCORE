@@ -756,3 +756,6 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 /* Menus : tous de la largeur du menu Modules (Lab, Équipement, Journal de bord, terminal : hacks et blueprints) */
 #bestiary .mcard,#discretion .mcard,#viseurs .mcard,#monde .mcard,#items .mcard,#modules .mcard,#artefacts .mcard,#groupes .mcard,
 #faune .mcard,#uiMenu .mcard,#inventaire .mcard,#inventaire .mcard.wide,#jdb .mcard,#terminal .mcard{width:min(945px,100%)}
+/* Menus : jamais plus de 70 % de la hauteur de l'écran ; au-delà, leur contenu défile (29 novembre 2026) */
+.modal>.mcard{max-height:70vh!important;max-height:70dvh!important;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
+#logBig .mcard{height:70vh;height:70dvh}
