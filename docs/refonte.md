@@ -22,8 +22,8 @@ Décision du joueur : repartir sur un moteur neuf, sur une branche à part, en y
 
 **Mode d'essai** : dans un navigateur piloté par les outils (ou avec `?essai` dans l'adresse), `NP.exposer()` rend les noms lisibles
 dans la page, pour que `outils/scripts/*.js` et le banc marchent comme avant. En jeu, rien n'est exposé.
-Interrupteurs du moteur pour les mesures : `ET.MUET` (ni dessin ni effets), `ET.SANS_FIN` (pas d'écran de fin),
-`ET.DECOR_OFF`, `ET.FG_ROCHE_OFF` (dessin direct, sans cache).
+Interrupteurs du moteur pour les mesures, **tous déclarés dans `00-base.js`** (une phrase chacun) : `ET.MUET` (ni dessin ni effets), `ET.SANS_FIN`
+(pas d'écran de fin), `ET.SANS_VAISSEAU`, `ET.DECOR_OFF`, `ET.FG_ROCHE_OFF` (dessin direct, sans cache). Un nouvel interrupteur s'ajoute là.
 
 ## Fait
 
@@ -37,22 +37,22 @@ Interrupteurs du moteur pour les mesures : `ET.MUET` (ni dessin ni effets), `ET.
 | `verifier.py` : un essai qui plante compte comme un échec (il passait pour réussi ; `test-ennemis` plantait ainsi depuis avant la refonte) | |
 | **Tir** (modifs TODO) : canon portée 8, 1 Matière par tir, 10 Matière au départ, plafond de 300 appliqué | `test-tir.js` |
 | **Tir, fin** : le tir se voit résolu avant que quiconque ne bouge — image figée pendant le vol du projectile, et le temps d'un trait ennemi vu (`vueGel`, 10-rendu) ; logique inchangée | `test-tir.js`, empreinte identique |
+| **Restes morts** : cri d'alerte, poison de la foreuse, commentaires de la purge, compteur `TIR_STATS` retirés (la glu de l'Englueur reste) ; interrupteurs d'essai réunis dans `00-base` ; partie enregistrée en version 3 | empreinte identique, tous les essais |
 
 ## Reste à faire (une conversation par ligne, dans cet ordre)
 
-1. **Restes morts** : cri d'alerte (`raiseAlarm`), poison et glu infligés par les ennemis, purge ; interrupteurs d'essai restants.
-2. **Données à part du code** : espèces, objets, recettes, archétypes, groupes dans des fichiers de données ; réglages du joueur
+1. **Données à part du code** : espèces, objets, recettes, archétypes, groupes dans des fichiers de données ; réglages du joueur
    versionnés, un seul ordre de priorité (fin de `BEST_CODE_LE` et des migrations au cas par cas).
-3. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
-4. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
-5. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
-6. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
-7. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
+2. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
+3. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
+4. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
+5. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
+6. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
    vides. Chacun est une **brique** ou une **mécanique** nouvelle, citée dans la ligne du niveau 1.
-8. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
-9. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
+7. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
+8. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
     deviendront des `ACC.etape`).
-10. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
+9. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
 
 ## Outils de la refonte (`outils/refonte/`)
 

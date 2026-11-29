@@ -108,7 +108,7 @@ const SFX={
       // claquement de mâchoires : deux temps
       default:tone(100*r,.1,'square',.13*k,46*r);noiz(.06,.19*k,3000*r,'highpass');noiz(.07,.16*k,2200*r,'highpass',.07);
         tone(700*r,.06,'square',.045*k,240*r,.07);}},
-  // Consommables (16 novembre 2026) : réparobots (petits servos et soudure), batterie (décharge qui monte), purge (vidange sous pression)
+  // Consommables (16 novembre 2026) : réparobots (petits servos et soudure), batterie (décharge qui monte)
   repair(){tone(520,.1,'triangle',.05,780);tone(780,.12,'triangle',.05,1040,.09);
     noiz(.3,.05,2800,'bandpass',0,1400);tone(1180,.22,'sine',.045,1560,.2);},
   battery(){tone(180,.3,'sawtooth',.05,900);tone(360,.3,'square',.025,1800,.02);
@@ -143,7 +143,6 @@ const SFX={
     tone(1760,.12,'square',.03,2640,.3);
     noiz(.1,.14,2400,'bandpass',.5,600);tone(1320,.3,'triangle',.05,330,.52);tone(110,.4,'square',.06,74,.52);},
   squish(){noiz(.18,.25,900,'lowpass',0,250);tone(160,.12,'square',.07,60);},
-  screech(){tone(2600,.09,'sawtooth',.06,3800);tone(3400,.12,'square',.04,2200,.08);noiz(.15,.08,5000,'highpass',.02);},
   // alarme de la balise (22 novembre 2026) : sirène à deux tons, six alternances en un peu moins d'une seconde et demie
   alarme(){for(let i=0;i<6;i++){const f=i%2?740:988;tone(f,.22,'square',.05,null,i*.24);tone(f*2,.2,'sawtooth',.014,null,i*.24);}},
   chirp(){tone(1900,.05,'square',.035,2700);tone(2300,.05,'square',.03,1600,.07);},

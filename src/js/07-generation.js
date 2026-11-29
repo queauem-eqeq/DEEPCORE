@@ -308,7 +308,6 @@ const pvDe=sp=>sp.pv,dmgDe=sp=>sp.dmin+Math.floor(Math.random()*(Math.max(sp.dmi
 const POW_ENNEMI=.25,powFact=o=>1+POW_ENNEMI*(o&&o.pow||0),pvMax=(o,sp)=>Math.round(pvDe(sp)*powFact(o));
 // Gisements pour une carte de taille 2 ; les autres tailles en proportion de leur surface.
 const GISEMENTS={metal:3,mat:1};
-ET.SANS_VAISSEAU=false;
 // Génère la carte à partir des réglages en cours du menu Monde (relief, taille, faune), avec le vaisseau.
 // la carte telle qu'elle est, pour qu'une brique ratée reparte d'avant elle (briquesJoue, 00-base)
 const carteePhoto=()=>{try{return structuredClone(ET.G);}catch(e){return null;}},carteRemet=p=>{if(p)ET.G=structuredClone(p);};

@@ -30,6 +30,8 @@
   {const g=structuredClone(G);delete g.ver;g.st.matiere=0;start({G:g,started:true});
     v('partie d’avant la refonte : convertie une fois, puis numérotée',G===g&&G.ver===SAUVE_VERSION&&G.st.matiere===REGLES.MATIERE_DEPART,`ver ${G.ver}, Matière ${G.st.matiere}`);
     g.st.matiere=1;start({G:g,started:true});v('…et la conversion ne se rejoue pas',G.st.matiere===1,G.st.matiere);}
+  {const g=structuredClone(G);g.ver=2;g.eff={poison:3,pdmg:2,glu:4};start({G:g,started:true});   // poison retiré (29 novembre 2026, version 3)
+    v('partie en version 2 : le poison disparaît, la glu reste',G===g&&G.ver===SAUVE_VERSION&&G.eff.poison===undefined&&G.eff.pdmg===undefined&&G.eff.glu===4,JSON.stringify(G.eff));}
   {const g=structuredClone(G),t=G.turn;g.ver=SAUVE_VERSION+1;g.marque=1;start({G:g,started:true});
     v('partie plus récente que le code : non reprise, nouvelle partie',G!==g&&!G.marque&&G.ver===SAUVE_VERSION);}
   window.requestAnimationFrame=raf;Object.assign(GEN,sauve);

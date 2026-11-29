@@ -78,11 +78,17 @@ const NIVEAUX=[null,
    n'a déclaré, est une erreur (niveauxControle, appelé au démarrage et par l'essai). */
 /* Version de la partie enregistrée (G.ver). À avancer d'un cran quand la forme de G change, en ajoutant la conversion
    correspondante dans SAUVE_CONV (15-intro.js). */
-const SAUVE_VERSION=2;
-/* MODE D'ESSAI SANS AFFICHAGE (refonte du 29 novembre 2026). Le banc de combat et les séries de mesures remplaçaient à la main
-   render, addFx, say et dead : ce sont maintenant deux interrupteurs de l'état, lus par ces fonctions.
-   ET.MUET : ni dessin, ni effets, ni journal (le dernier message reste dans G.msg). ET.SANS_FIN : pas d'explosion ni d'écran de fin. */
-ET.MUET=false;ET.SANS_FIN=false;
+const SAUVE_VERSION=3;
+/* INTERRUPTEURS D'ESSAI (refonte du 29 novembre 2026, rassemblés ici le même jour) : le banc de combat, les séries de mesures et les
+   contrôles remplaçaient à la main render, addFx, say, dead ; ce sont des interrupteurs de l'état, lus par ces fonctions. Tous à
+   false en jeu ; les outils les posent à true (noms lisibles en mode d'essai, voir NP.exposer). Aucun autre ne doit exister : un
+   nouvel interrupteur se déclare ici, avec sa phrase.
+   ET.MUET : ni dessin, ni effets, ni journal (le dernier message reste dans G.msg).
+   ET.SANS_FIN : pas d'explosion ni d'écran de fin.
+   ET.SANS_VAISSEAU : une carte générée sans vaisseau ni site d'atterrissage (niveaux 2 et suivants, cartes d'essai de la recette « base »).
+   ET.DECOR_OFF : le décor du niveau est dessiné directement, sans cache (outils/scripts/test-decor-cache.js).
+   ET.FG_ROCHE_OFF : la roche des descentes est dessinée case par case, sans cache (outils/scripts/test-forage-cache.js). */
+ET.MUET=false;ET.SANS_FIN=false;ET.SANS_VAISSEAU=false;ET.DECOR_OFF=false;ET.FG_ROCHE_OFF=false;
 /* ÉTAPES OBSERVABLES DE LA GÉNÉRATION : la génération appelle ACC.etape(nom, carte, détail) à ses étapes ; en jeu, personne
    n'écoute. Les outils qui filment une génération (outils/animation_cavernes.py) y branchent leur capture, sans réécrire le moteur. */
 ACC.etape=function(){};

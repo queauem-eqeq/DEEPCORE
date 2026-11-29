@@ -286,7 +286,7 @@ const FOND='#020605',FOG_K=.28;   // couleur de fond, et ce qui reste d'une case
    Contrôles : empreinte-image.js et test-decor-cache.js (cache contre dessin direct, au pixel près). */
 const DECOR={cv:document.createElement('canvas'),cv2:document.createElement('canvas'),sig:[],cam:null,k:0,ids:new WeakMap(),n:0};
 const decorId=o=>{if(!o)return 'u';let v=DECOR.ids.get(o);if(v==null){v=++DECOR.n;DECOR.ids.set(o,v);}return v;};
-ET.DECOR_OFF=false;   // true : dessin direct, sans cache (pour les contrôles)
+// ET.DECOR_OFF (00-base) = true : dessin direct, sans cache (pour les contrôles)
 // ce que dessine une case du décor, par trois gestes : une tuile entière, un morceau 16×16 d'une grande image, une couleur
 function caseDecor(x,y,P){
   /* Brouillard (26 novembre 2026) : la case est dessinée **en entier, à pleine opacité**, puis assombrie d'un
@@ -544,7 +544,7 @@ function fxCouche(){
     const tx=(f.x-ET.camX)*mBase.S+mBase.S/2,ty=(f.y-ET.camY)*mBase.S-2-rise-(f.stack||0)*14;ctx.fillStyle='#000';ctx.fillText(f.txt,tx+1,ty+1);ctx.fillStyle=f.col;
       ctx.fillText(f.txt,tx,ty);}
   ctx.globalAlpha=1;
-  // Consommables : + rouges (réparobots) et flèches bio (batterie) qui montent, filet pulsé autour de la foreuse (purge).
+  // Consommables : + rouges (réparobots) et flèches bio (batterie) qui montent.
   // Pixel art strict : taille fixe, opaques, calés sur la grille des pixels de tuile ; chaque grain apparaît à son heure et s'efface d'un coup.
   {const u=mBase.S/16;
    for(const f of ET.FX){if(f.kind!=='soin'&&f.kind!=='ener')continue;const p=fxP(f),bx=(f.x-ET.camX)*16,by=(f.y-ET.camY)*16;

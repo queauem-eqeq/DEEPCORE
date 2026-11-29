@@ -483,6 +483,17 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
 
 - **29 novembre 2026** : une carte sans roche tendre (certaines ambiances de la recette classique, 1 carte sur 25) n'avait aucun gisement de métal, donc aucun fuel à miner. À la demande du joueur, le fuel manquant est désormais posé en cellules de fuel au sol (`fuelGaranti`).
 
+## 29 novembre 2026 — refonte, chantier « restes morts »
+
+Retirés parce que plus rien ne s'en servait (le jeu ne change pas, empreinte identique) :
+- **Cri d'alerte des cafars** (`raiseAlarm`, `ALARM_R`, `sp.alarm`, le son `screech`) : désactivé depuis le 13 novembre, aucune espèce ne
+  l'avait plus.
+- **Poison sur la foreuse** (`eff.poison`, `eff.pdmg`, l'affichage, le calcul dans le banc et `simul.py`) : plus aucun ennemi ne
+  l'infligeait depuis le 17 novembre. Les parties enregistrées passent par `SAUVE_CONV[2]` (version 3).
+- Restes de la **purge** dans des commentaires. Le compteur `window.TIR_STATS`, que plus aucun outil ne posait.
+- **Gardée** : la glu de l'Englueur (21 novembre), qui sert encore.
+Les interrupteurs d'essai (`MUET`, `SANS_FIN`, `SANS_VAISSEAU`, `DECOR_OFF`, `FG_ROCHE_OFF`) sont déclarés au même endroit, `00-base.js`.
+
 ## 29 novembre 2026 — refonte du moteur, première étape
 
 Le joueur trouvait le code fragile et a choisi un moteur neuf sur une branche à part (`docs/refonte.md`). Les 39 scripts à portée

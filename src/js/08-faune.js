@@ -1,6 +1,6 @@
 NP.module('faune',function(NP,ET,ACC){
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
-ACC.voitForeuse=voitForeuse;ACC.ouvrProvoque=ouvrProvoque;ACC.raiseAlarm=raiseAlarm;ACC.hurtRobot=hurtRobot;ACC.stepAway=stepAway;
+ACC.voitForeuse=voitForeuse;ACC.ouvrProvoque=ouvrProvoque;ACC.hurtRobot=hurtRobot;ACC.stepAway=stepAway;
 Object.assign(NP.m.faune,{distReset,distCarte,prochaineCreature,creatureJoue,spawnAnimals,stepToward,robotDistAvoid,chaseStep,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,fumPose,fumTick,patBfs,distTerre,sortEau,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,patSwap,patMove,patPas,errStep,animalsAct,animalJoue,salleOk,beastFits,lacForeuse,spawnBeasts,poseGroupe,spawnGroupes,robotDist,distFromVol,distFrom,mortForeuse,effTick,glue,zoneBoom,minePartie,explose,beastsAct,beastJoue,regen,fuelInit,fuelPose,survieTick,fuelDescente,spend,packBfs,packTarget,packTick,packMove,packOk,packStep,bleed});
 const mBase=NP.m.base,mGeneration=NP.m.generation,mTuiles=NP.m.tuiles,mVisionDeplacementForage=NP.m.visionDeplacementForage,mGroupes=NP.m.groupes,mHacks=NP.m.hacks,mRendu=NP.m.rendu,mSons=NP.m.sons,mHistoire=NP.m.histoire,mObjets=NP.m.objets,mInventaire=NP.m.inventaire,mMachines=NP.m.machines;
 /* ---------- Faune ---------- */
@@ -745,10 +745,6 @@ function hurtRobot(b,sp,o){sp=sp||mTuiles.BEASTS[b.sp];o=o||{};const le=LeNom(sp
   mortForeuse();}
 // Une fois par battement : effets durables sur la foreuse
 function effTick(){const E=ET.G.eff;if(!E||ET.G.over)return;
-  if(E.poison>0){E.poison--;const dm=Math.min(ET.G.st.vie,E.pdmg||2);ET.G.st.vie-=dm;
-    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm,col:ET.PAL['4'],dur:750});
-    if(ET.G.st.vie<=0&&mortForeuse()){mGeneration.sayMore('Le poison achève '+ET.NOM_FOREUSE+'.','warn');return;}
-    if(!E.poison)mGeneration.sayMore('Le poison est éliminé.','good');}
   // réparation et recharge réparties sur plusieurs battements (28 novembre 2026) : une part égale du reste à chaque battement
   for(const [k,champ,mx] of [['repar','vie','vieMax'],['recharge','energie','energieMax']]){const r=E[k];if(!r)continue;
     if(r.t>0){const p=r.v/r.t;r.v-=p;r.t--;ET.G.st[champ]=Math.min(ET.G.st[mx],ET.G.st[champ]+p);}if(!(r.t>0))delete E[k];}
@@ -821,12 +817,12 @@ const animVif=()=>!!(ET.G&&(ET.PHASE||(ET.G.beasts&&ET.G.beasts.some(b=>b.fuse>0
 function beastsAct(){
   mVisionDeplacementForage.turnStealth();distReset();
   if(!ET.G.beasts||!ET.G.beasts.length||ET.G.over)return;mObjets.baliseTick();
-    let charged=null;const alarms=[],boom=[];packTick();
+    let charged=null;const boom=[];packTick();
   for(const b of ET.G.beasts){if(ET.G.over)break;const sp=mTuiles.BEASTS[b.sp];
     if(b.bers>0)b.bers--;if(b.camo>0)b.camo--;if(b.tient&&!nearRobot(b))b.tient=0;
     if(b.stun>0){b.stun--;continue;}                                                 // étourdi par une batterie : il ne fait rien
     const sees=aOuvrage(b)?false:ACC.voitForeuse(b,b.hunt>0);   // à l'ouvrage, elle ne voit pas la foreuse (ouvrTick)
-    if(sees){if(!b.hunt&&sp.alarm)alarms.push(b);if(!b.hunt&&beastVisible(b))charged=charged||sp;if(!b.hunt)alerte(b);b.hunt=1;spot(b);
+    if(sees){if(!b.hunt&&beastVisible(b))charged=charged||sp;if(!b.hunt)alerte(b);b.hunt=1;spot(b);
       if(ET.G.px!==b.x)b.dir=Math.sign(ET.G.px-b.x);
       // seuls les relais partagent ce qu'un des leurs voit — pas les autres espèces de leur groupe (20 novembre 2026)
       if(sp.pack)for(const o of mates(b))if(mTuiles.BEASTS[o.sp].pack){if(!o.hunt)alerte(o);o.hunt=1;spot(o);}}
@@ -834,7 +830,6 @@ function beastsAct(){
     else if(b.hunt&&!b.mem)b.hunt=0;
     b.sees=sees;
     if(b.salle!=null&&b.hunt>0)b.libre=1;   // ennemi de module alerté : il peut désormais sortir de sa salle
-    if(alarms.length&&alarms[alarms.length-1]===b)ACC.raiseAlarm(b);
     // mine armée : la mèche brûle en battements, comme avant (2 à 3)
     if(sp.mine&&b.fuse>0&&--b.fuse<=0)boom.push(b);
     // soudeur : répare l'allié le plus abîmé à portée
@@ -960,14 +955,6 @@ function packStep(b){const m=mates(b);if(!m.length)return false;const [cx,cy]=pa
   for(const[dx,dy]of mBase.DIRS){const nx=b.x+dx,ny=b.y+dy;if(!mGeneration.diagOk(b.x,b.y,dx,dy)||!beastFits(b,nx,ny))continue;
     const d=Math.hypot(nx-cx,ny-cy);if(d<bd){bd=d;best=[nx,ny,dx];}}
   if(best){b.x=best[0];b.y=best[1];if(best[2])b.dir=best[2];return true;}return false;}
-// Cri d'alerte (désactivé le 13 novembre 2026 : sp.alarm=false pour tous) : tous les ennemis à 5 cases ou moins du cafar se mettent en chasse
-const ALARM_R=5;
-function raiseAlarm(b){const sp=mTuiles.BEASTS[b.sp];let n=0;
-  // le cri transmet la position de la foreuse
-  for(const o of ET.G.beasts)if(o!==b&&Math.max(Math.abs(o.x-b.x),Math.abs(o.y-b.y))<=ALARM_R){if(!o.hunt){n++;alerte(o);}o.hunt=1;spot(o);}
-  for(const a of (ET.G.animals||[]))if(Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))<=ALARM_R){if(!a.aware){n++;alerte(a);}a.aware=1;spot(a);}
-  if(beastVisible(b)||n){ACC.addFx({kind:'num',x:b.x,y:b.y,txt:'!',col:ET.PAL['3'],dur:900});mSons.SFX.screech();
-    mGeneration.sayMore(`Un cafar pousse un cri d’alerte${n?` : ${n} ennemi${n>1?'s':''} alerté${n>1?'s':''}`:''} !`,'warn');}}
 function bleed(x,y){mRendu.gore(x,y);}   // plus de tache de sang : étincelles et débris (10-rendu)
-return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,OUVR_ALERTE,OUVR_RECIDIVE,OUVR_PART,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrAlerte,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,ALARM_R,bleed};
+return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,OUVR_ALERTE,OUVR_RECIDIVE,OUVR_PART,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrAlerte,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,bleed};
 });

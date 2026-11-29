@@ -580,8 +580,7 @@ function fgDrill(F,t){const th=F.th*Math.PI/180,co=Math.cos(th),si=Math.sin(th),
    caméra passe d'une rangée ou d'une colonne à la suivante, l'image est décalée d'autant. Le canevas est ensuite posé d'un
    bloc, à la place exacte des cases (largeur et hauteur de case entières : même position au pixel près). Le scintillement
    des filons, le tunnel creusé et le plancher passent par fgCell : ils sont suivis sans les énumérer.
-   ET.FG_ROCHE_OFF = true : dessin direct, case par case (contrôle : outils/scripts/test-forage-cache.js). */
-ET.FG_ROCHE_OFF=false;
+   ET.FG_ROCHE_OFF (déclaré dans 00-base) = true : dessin direct, case par case (contrôle : outils/scripts/test-forage-cache.js). */
 // le caractère sur fond noir, d'une pièce : même image que « fond noir puis caractère », en un seul dessin
 function fgGlyphNoir(F,ch,col){const A=F.atlN||(F.atlN={}),k=ch+'\u0001'+col;let g=A[k];
   if(!g){g=document.createElement('canvas');g.width=F.cw;g.height=F.chh;const x=g.getContext('2d');x.fillStyle='#000';
