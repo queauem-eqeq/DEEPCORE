@@ -5,7 +5,7 @@
   const carte=(amb)=>{GEN.taille=3;recRange();recPrend('base');ambiance(amb||'citadelle','base');SANS_VAISSEAU=true;NIV_GEN=3;niveau();G.niv=3;SANS_VAISSEAU=false;G.beasts=[];G.animals=[];};   // niveau 3 : toutes les machines y sont permises
   const sauve=JSON.parse(JSON.stringify(GEN));
   // Les essais portent sur toutes les machines, quels que soient les réglages de départ (la croix laser est désactivée par défaut depuis le 21 novembre 2026).
-  const artSauve=JSON.parse(JSON.stringify(ARTEFACTS));for(const k in ARTEFACTS)ARTEFACTS[k].on=1;
+  const artSauve=JSON.parse(JSON.stringify(ARTEFACTS));for(const k in ARTEFACTS){ARTEFACTS[k].on=1;ARTEFACTS[k].niv=NIVS.slice();}   // tous les niveaux : le réglage du joueur n'en garde que le 1er
   // A. génération
   {const tot={},ambs=Object.keys(AMBIANCES.base);let acc=0,ms=0,ser=0,dep=0;
     for(let k=0;k<K;k++){const t0=performance.now();carte(ambs[k%ambs.length]);ms+=performance.now()-t0;if(accesSite()>=0)acc++;for(const m in G.machN)tot[m]=(tot[m]||0)+G.machN[m];

@@ -97,15 +97,15 @@
     for(let k=0;k<30&&!max;k++){G.px=30;G.py=24;computeFOV();pass(100);max=Math.max(max,chasse(m));}
     v('sentinelles en patrouille garde : ennemis ordinaires, elles repèrent la foreuse',max>0,`${max} en chasse`);}
 
-  // 9. réglages : le rôle « aucun » est gardé, un groupe de l'Astroport sans rôle reprend le sien, un rôle « garde » est oublié
+  // 9. réglages : le rôle « aucun » est gardé ; plus de rôle par défaut (groupes de l'Astroport supprimés le 29 novembre 2026), un rôle « garde » est oublié
   {const d=groupesSains({liste:[{n:'Ferrailleuses',role:'aucun',m:[{k:'crabos',min:1,max:2}]},{n:'Équipe de découpe',m:[{k:'crabos',min:1,max:2}]},{n:'Mien',role:'ferraille',m:[{k:'drone',min:1,max:1}]},{n:'Poste de garde du dépôt',role:'garde',m:[{k:'gardien',min:1,max:1}]}],niv:{}});
-    v('réglages : rôle « aucun » gardé, rôle par défaut sinon, rôle du joueur gardé, « garde » oublié',d.liste[0].role==='aucun'&&d.liste[1].role==='ferraille'&&d.liste[2].role==='ferraille'&&!d.liste[3].role,d.liste.map(g=>g.role).join(','));}
+    v('réglages : rôle « aucun » gardé, aucun rôle par défaut (groupes de l’Astroport supprimés), rôle du joueur gardé, « garde » oublié',d.liste[0].role==='aucun'&&!d.liste[1].role&&d.liste[2].role==='ferraille'&&!d.liste[3].role,d.liste.map(g=>g.role).join(','));}
 
 
   // 10. pas de propagation : on frappe une ferrailleuse du groupe A, on entre dans le périmètre de A, un groupe hostile sans rôle
   //     se bat à côté : le groupe B (autre épave, en vue) continue son travail
   arene();{const ea=epave(40,23),eb=epave(52,23),A=groupe(0,'crabos',[[33,24],[44,26]],'ferraille',ea),B=groupe(1,'crabos',[[56,24],[51,27]],'ferraille',eb),
-      X=groupe(2,'crabos',[[36,28]],'',-1);A.concat(B).forEach(b=>b.hp=999);
+      X=groupe(12,'crabos',[[36,28]],'',-1);A.concat(B).forEach(b=>b.hp=999);
     G.px=32;G.py=24;computeFOV();tryMove(1,0);const pa=G.patr[0].ouv;let maxB=0,etB='';
     for(let k=0;k<8;k++){G.px=38;G.py=24;computeFOV();pass(100);maxB=Math.max(maxB,chasse(B));etB+=(G.patr[1].ouv||'-')+' ';}
     v('pas de propagation : A frappé et envahi chasse, B (autre épave, en vue) reste à l’ouvrage',pa==='hostile'&&chasse(A)>0&&chasse(X)>0&&maxB===0&&!/hostile|alerte/.test(etB),

@@ -82,7 +82,7 @@
     const n0=MODULES.length;modulesApplique(modulesEtat());
     ok(MODULES.length===n0,'modules : rejouée sur la banque enregistrée, la fusion ne change rien');
     const b=bilan();
-    ok(b.ext>=K/2&&b.int>=K*.75&&GR_ASTRO.some(d=>b.pose[d.n]),`avec ces réglages, en jeu : modules dehors ${b.ext}, dépôt ${b.int}/${K}, groupes ${JSON.stringify(b.pose)}`);}
+    ok(b.ext>=K/2&&b.int>=K*.75&&Object.keys(b.pose).length>0,`avec ces réglages, en jeu : modules dehors ${b.ext}, dépôt ${b.int}/${K}, groupes ${JSON.stringify(b.pose)}`);}
   window.requestAnimationFrame=raf;genRemet(sauve);
   return out.join('\n');
 })()

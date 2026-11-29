@@ -8,6 +8,8 @@
 (() => {
   const K=(window.TT||{}).k||6,out=[],sauve=JSON.parse(JSON.stringify(GEN)),raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
   const ok=(b,t)=>out.push(`${b?'ok':'ÉCHEC'} : ${t}`);
+  // tous les artefacts à tous les niveaux pendant l'essai (le réglage du joueur ne les garde qu'au niveau 1, 29 novembre 2026)
+  const artSauve=JSON.parse(JSON.stringify(ARTEFACTS));for(const k in ARTEFACTS){ARTEFACTS[k].on=k==='croix'?ARTEFACTS[k].on:1;ARTEFACTS[k].niv=NIVS.slice();}
   const carte=rec=>{recRange();recPrend(rec);hasardReglages();enJeu(newGame,NIV_RECETTE(rec));};
   const terms=()=>Object.values(G.term||{}).filter(m=>m.s==='terminal');
   const pieces=()=>BATI_DER?BATI_DER.strs.flatMap(S=>S.pieces).filter(p=>p.g!=='couloir'&&p.c.length>=9):[];
@@ -100,5 +102,6 @@
     stopExplore();ok(!ouvert&&pas>=10,`exploration automatique : ${pas} pas, menu jamais ouvert`);
     const m=terms()[0];termOuvre(m.i);ferme();startExplore();const a=!!EXPL||G.turn>0;stopExplore();ok(a,'exploration relancée après le menu');}
   window.requestAnimationFrame=raf;genRemet(sauve);
+  for(const k in artSauve)ARTEFACTS[k]=artSauve[k];
   return out.join('\n');
 })()

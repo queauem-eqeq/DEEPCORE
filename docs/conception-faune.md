@@ -1,5 +1,10 @@
 # Noyau Profond — conception : Faune et bestiaire
 
+> **29 novembre 2026** : tous les anciens groupes de départ (dont ceux de l'Astroport) sont supprimés à la demande du joueur. Les
+> groupes de départ sont désormais les siens (`GROUPES_DEF`, `06b-groupes.js`) : *Ferailleurs* (3 relais, ferraille, dehors),
+> *Crabots* (2-4 crabots et une sentinelle, bâti et tunnels, garde ou voyage) et *Ferrail-soud* (3 relais et un soudeur, ferraille,
+> dehors), aux trois niveaux ; budgets 40, 38, 45. Il refait les autres au fur et à mesure.
+
 Partie du document de conception (sommaire et règles à ne pas casser : `conception.md`). Les règles telles qu'elles sont aujourd'hui ; l'historique est dans `historique.md`, les chiffres dans `mesures.md`.
 
 ### Faune : groupes et budget de menace
