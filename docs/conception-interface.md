@@ -137,6 +137,8 @@ Tout l'écran est un fond noir où chaque fenêtre est un cadre. La tablette est
 - **Colonne de droite 1** : Contrôles (replié), Carte, Inspection.
 - **Colonne de droite 2** : Options et Palette (repliés), Inventaire, Lab.
 
+**Journal** : bouton « Ouvrir » (le journal en grand) en haut à droite, à 8 px du haut et du bord droit.
+
 **Menus** : jamais plus de 70 % de la hauteur de l'écran ; au-delà, leur contenu défile.
 
 **Mémoire**
