@@ -127,7 +127,7 @@ function tirFeu(tx,ty){if(!G||G.over||PHASE)return false;const k=tirArme(),V=tir
     dur:k==='laser'?380:k==='lanceflamme'?480:vol+260,vol,g:Math.random()*1000});
   (SFX[TIR_SON[k]]||SFX.coup)();
   say(`${TIR_NOM[k]} : ${msgs.length?msgs.join(' ; '):T.mur&&!vict.length?'le tir s’écrase sur l’obstacle':'aucune cible touchée'}.`,abat?'good':msgs.length?'warn':'');
-  if(window.TIR_STATS){TIR_STATS.tirs++;TIR_STATS.energie+=cout;}
+  if(window.TIR_STATS){window.TIR_STATS.tirs++;window.TIR_STATS.energie+=cout;}
   pass(DUR.coup);computeFOV();render();if(G.over&&G.over.dead)dead();return true;}
 // à chaque battement : la brûlure ronge, la glu sèche (appelée par battement, 09)
 function tirTick(){if(!G||G.over)return;

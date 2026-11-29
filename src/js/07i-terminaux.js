@@ -201,18 +201,7 @@ function termReseau(m){if(m.s!=='antenne'||antEnService(m.i))return false;const 
 function termLiaison(m){if(m.liaison)return false;G.st.liaisons=(G.st.liaisons||0)+1;m.liaison=G.st.liaisons;
   const l=liaisonTexte(G.niv||1,m.liaison);SFX.liaison();termSortie('LIAISON AU NOYAU',l);
   sayMore(`${l[0]} : ${l[l.length-1].replace(/\.$/,'')}.`,'info');return true;}
-function termData(m){if(m.data)return false;const d=dataTirer(m);m.data=1;m.lu=d;SFX.analyse();termSortie(d.titre,d.lignes);
-  sayMore(`DATA : ${d.titre}.`,'info');return true;}
-/* La donnée d'une machine : {type, id, titre, lignes}. Tirée sans choix ; l'étape du journal de bord la remplacera
-   (fiches de robots, journaux, documents, tutoriel). Ici : le texte du terminal, celui de l'enregistreur, ou le relevé du site. */
-function dataTirer(m){
-  if(m.s==='boite_noire'){const k=G.art[m.i].boite,[ti,x]=epaveBoite(k);return {type:'boite_noire',id:'epave-'+k,titre:ti,lignes:x.split('\n')};}
-  if(m.s==='antenne'){const b=(G.beasts||[]).filter(o=>!BEASTS[o.sp].mine),gr=new Set(b.map(o=>o.gi).filter(g=>g!=null)),s=G.sites&&G.sites[0];
-    const l=[`SIGNATURES MOBILES : ${b.length}.`,`FORMATIONS : ${gr.size}.`];
-    if(G.epaves&&G.epaves.length)l.push(`ÉPAVES SUR SITE : ${G.epaves.filter(e=>e.etat!=='v'&&!e.notre).length}.`);
-    if(s)l.push(`SITE DE FORAGE : ${termCap(m.i,idx(s.x,s.y))}.`);
-    return {type:'releve',id:'releve-'+(G.niv||1),titre:'RELEVÉ DU SITE',lignes:l};}
-  const k=(+G.art[m.i]||0)%TERM_TXT.length,[ti,x]=TERM_TXT[k];return {type:'journal',id:'term-'+k,titre:ti,lignes:[x]};}
+// termData et dataTirer : dans 14k-journal.js (les premières versions, mortes, ont été retirées à la refonte du 29 novembre 2026)
 // ENCODAGE : encodageHack(m, el) / encodageBlueprint(m, el) (étapes suivantes) dessinent leur choix dans el (le panneau de droite)
 // et appellent termEncodeFait(m, 'hack' | 'bp', lignes) une fois le choix fait. Absentes ou renvoyant false : indisponible.
 function termEncode(m,quoi){if(m.s!=='terminal')return false;if(m[quoi]){termSortie(TERM_UI.encodage[0],[TERM_UI.deja+'.']);return false;}

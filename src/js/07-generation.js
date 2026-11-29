@@ -256,7 +256,8 @@ function genPlanet(){
       gc.sort((a,b)=>gn[a]-gn[b]);for(const i of gc.slice(0,Math.round(gc.length*(.35+Math.random()*.3))))t[i]=FLAT;}
     for(let i=0;i<N;i++)if(t[i]===GROUND&&Math.random()<(rec.cavernes?(GEN.cvRoc??2)/100:.035))t[i]=ROCK;
     tidyChasms(t);connect(t);tidyChasms(t);separateWater(t);
-    // on atterrit loin du massiflet sx,sy;
+    // on atterrit loin du massif
+    let sx,sy;
     const ship=(SANS_VAISSEAU||rec.sansVaisseau)?null:placeShip(t,ZONE&&((x,y)=>ZINFO.f(x,y)>ZINFO.cut+(1-ZINFO.cut)*.4));
     if(ship){sx=ship.x+2;sy=ship.y+2;}
     else{let ok=false;                                             // niveaux suivants : arrivée par le puits, sur un carré de sol dégagé
