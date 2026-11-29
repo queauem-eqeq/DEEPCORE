@@ -90,11 +90,9 @@ la voit. En route vers le quai, elle porte une pièce (petit bloc couleur bâti 
 - **Épaves de travail** : jamais une fosse vide ni une épave sans plaque. La première équipe posée prend l'épave éligible la plus
   proche de l'arrivée (à 13 cases au moins, `OUVR_DEPART`) et commence au travail ; les autres, la moins entourée, chacune à un
   moment tiré de son cycle (`ouvrDepart`) : à l'arrivée, on voit à la fois des équipes contre les coques et des navettes.
-- **Niveau 1, groupes dehors** (`ouvrRoleN1`) : un groupe posé dehors, **sans rôle**, fait seulement d'espèces de chantier
-  (crabot, drone, soudeur, relais : `OUVR_CHANTIER`) devient une équipe de ferrailleuses (épave, navette, règle ci-dessus). Dehors,
-  une créature qui ressemble à une ferrailleuse en est une ; les hostiles à vue sont les gardes, au sas et dans le dépôt. La banque
-  de groupes du joueur n'est pas modifiée (c'est la règle de pose), un rôle choisi au Lab (« aucun » compris) est respecté, et ces
-  groupes sont achetés sur le budget comme les autres.
+- **Rôle = celui du Lab, rien d'autre** (29 novembre 2026, à la demande du joueur) : un groupe sans rôle posé dehors au niveau 1
+  est un ennemi ordinaire, même fait de crabots. Les groupes du code qui portent `role:'ferraille'` ou `'garde'` gardent leur rôle.
+  Le rôle se lit dans Lab → Groupes (« · ferraille », « · garde » à côté du nom) et dans LIFE (groupes du niveau).
 - **Interface** : contour du périmètre au sol (voir `conception-interface.md`) ; « En vue » : menaces d'abord, puis l'intertitre
   « À L'OUVRAGE » et les ouvrières en couleur neutre ; fiche, première ligne : « INDIFFÉRENT TANT QUE : PAS D'ATTAQUE, PAS
   D'INTRUSION DANS SON PÉRIMÈTRE. » (alertée : « PÉRIMÈTRE FRANCHI. CHASSE DANS N BATTEMENTS. RECULER. »). Journal de bord :
@@ -103,8 +101,8 @@ la voit. En route vers le quai, elle porte une pièce (petit bloc couleur bâti 
 - Vaut pour **tout groupe** de rôle `ferraille` ; un groupe sans épave (hors du niveau 1, Lab) n'est provoqué que par l'attaque.
   **Lab → Groupes → Rôle** : Aucun, Ferraille, Garde. Les gardes sont des ennemis ordinaires.
 - Réglages en tête de section dans `08-faune.js` : `OUVR_R` (3), `OUVR_VUE` (10), `OUVR_ALERTE` (3), `OUVR_RECIDIVE` (20),
-  `OUVR_PART` (0,6), `OUVR_DECOUPE_MIN` (24), `OUVR_CONTOUR` (6), `OUVR_CHANTIER`. Code : `ouvrTick`, `ouvrJoue`, `ouvrAttaque`,
-  `ouvrCycle`, `ouvrAffecte`, `ouvrDepart`, `ouvrQuai`, `ouvrRoleN1`, `aOuvrage`, `ouvrAlerte` ; état du groupe dans
+  `OUVR_PART` (0,6), `OUVR_DECOUPE_MIN` (24), `OUVR_CONTOUR` (6). Code : `ouvrTick`, `ouvrJoue`, `ouvrAttaque`,
+  `ouvrCycle`, `ouvrAffecte`, `ouvrDepart`, `ouvrQuai`, `aOuvrage`, `ouvrAlerte` ; état du groupe dans
   `G.patr[id].ouv` ('' | 'alerte' | 'hostile'), `P.rec` (battement de la dernière sortie), `P.trajet`, `P.decoupe`, `P.arm`.
   Essai : `outils/scripts/test-ouvrage.js` ; diagnostic : `outils/scripts/diag-ferrailleuses.js` ; mesure du cycle :
   `outils/scripts/mesure-ouvrage.js`.

@@ -2,6 +2,8 @@
    Lancé par outils/jeu.py (SANS_ANIM=1 conseillé). Réglages du joueur simulés : les groupes enregistrés dans la base de l'artefact
    (reglages/courant, lus le 28 novembre 2026), passés par applySaved comme au chargement de l'artefact. Hasard semé, N cartes.
    window.DIAG = {n: 6, scenes: 'abc', defaut: false} ; defaut : true joue les groupes du code au lieu de ceux du joueur.
+   Depuis le 29 novembre 2026, le rôle est celui du Lab : les groupes du joueur sans rôle ne sont plus des ferrailleuses ; avec
+   ses réglages, il n'y en a que s'il donne le rôle Ferraille à un groupe (defaut : true pour ceux du code).
    Scènes, pour chaque carte :
      a) la foreuse sort du vaisseau, marche vers l'épave la plus proche où travaille un groupe, entre dans son périmètre, y reste
         3 battements, ressort et s'éloigne de 10 cases, puis attend 40 battements ;

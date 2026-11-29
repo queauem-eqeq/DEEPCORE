@@ -140,11 +140,13 @@ const grCompo=g=>{const E=ESPECES();
 /* Fenêtre Groupes (refaite le 19 novembre 2026) : à gauche la fiche du groupe choisi, à droite la liste en colonne.
    Dans la liste, un clic choisit le groupe, la case l'active, et on le déplace à la souris (glisser) ou par ↑ ↓. */
 let GR_SEL=0;
+// le rôle donné dans le Lab, lu à côté du nom (29 novembre 2026) : « · ferraille », « · garde » ; rien sans rôle
+const grRole=g=>g&&(g.role==='ferraille'||g.role==='garde')?' · '+g.role:'';
 function buildGroupes(){const E=ESPECES(),ic=k=>ICON[k==='puce'?'an0r':'bz'+BEASTS.findIndex(b=>b.key===k)+'r']||'',L=GROUPES.liste;
   GR_SEL=Math.max(0,Math.min(L.length-1,GR_SEL));
   $('grList').innerHTML=L.map((g,i)=>`<div class="grl${i===GR_SEL?' sel':''}${g.on?'':' inactif'}" data-g="${i}" draggable="true">
       <span class="grip" aria-hidden="true">⠿</span><input type="checkbox" data-f="on"${g.on?' checked':''} aria-label="Activer le groupe ${grEsc(g.n)}" title="Actif">
-      <button class="grnom" data-a="sel" aria-pressed="${i===GR_SEL}"><b>${grEsc(g.n)}</b><span>${['− ','','+ '][g.f??1]}valeur ${g.cout} · ${grEsc(grCompo(g))}</span></button>
+      <button class="grnom" data-a="sel" aria-pressed="${i===GR_SEL}"><b>${grRole(g)?`<span class="grn">${grEsc(g.n)}</span><i class="grrole">${grRole(g)}</i>`:grEsc(g.n)}</b><span>${['− ','','+ '][g.f??1]}valeur ${g.cout} · ${grEsc(grCompo(g))}</span></button>
       <button class="gx" data-a="up"${i?'':' disabled'} aria-label="Monter le groupe ${grEsc(g.n)}" title="Monter">↑</button><button class="gx" data-a="down"${i<L.length-1?'':' disabled'} aria-label="Descendre le groupe ${grEsc(g.n)}" title="Descendre">↓</button></div>`).join('')
     ||'<p class="mnote">Aucun groupe : la carte sera vide.</p>';
   const g=L[GR_SEL];
@@ -176,7 +178,7 @@ function buildLife(){const LS=document.querySelector('#life .lfscroll'),haut=LS?
     // ce que la carte en cours a reçu (28 novembre 2026 au soir), juste sous le budget : toujours visible
     +`<div class="sum lfcarte">${lifeCarte(N)}</div>`
     +`<div class="lfscroll"><div class="sub">Groupes possibles au niveau ${N} <span>${L.gr.length} sur ${GROUPES.liste.length}</span></div>`
-    +`<div class="gpats">${L.gr.map(x=>{const g=GROUPES.liste.find(g=>g.n===x);return puce('delgn',x,x+(g&&!g.on?' (inactif)':''),g&&!g.on);}).join('')||'<span class="mnote">Aucun : ce niveau sera vide.</span>'}
+    +`<div class="gpats">${L.gr.map(x=>{const g=GROUPES.liste.find(g=>g.n===x);return puce('delgn',x,x+grRole(g)+(g&&!g.on?' (inactif)':''),g&&!g.on);}).join('')||'<span class="mnote">Aucun : ce niveau sera vide.</span>'}
       ${grHors.length?`<select data-f="addgn" aria-label="Ajouter un groupe au niveau ${N}"><option value="">+ Ajouter…</option>${grHors.map(g=>`<option value="${grEsc(g.n)}">${grEsc(g.n)} (valeur ${g.cout})</option>`).join('')}</select>`:''}</div>`
     +`<div class="sub">Artefacts et machines possibles au niveau ${N} <span>${arts.length} sur ${ART_LISTE.length}</span></div>`
     +`<div class="gpats">${arts.map(([k,l])=>puce('delan',k,l+(ARTEFACTS[k].on?'':' (inactif)'),!ARTEFACTS[k].on)).join('')||'<span class="mnote">Aucun.</span>'}

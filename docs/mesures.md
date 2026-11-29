@@ -1447,3 +1447,19 @@ niveau 1 seulement (`pilote.py tout 30 2 --niveaux 1`, graines 1000 à 1029). «
   les premiers tueurs au niveau 1).
 - `simul.py tout` (arènes, qui frappaient avec le multiplicateur du niveau 1) : revenu aux chiffres de « Survie B » : 1 Broyeur 96 % / 51,
   Mastok + 2 Crabos 82 à 84 % / 36 à 38 (50 % / 33 avec le multiplicateur), 2 Crabos 100 % / 84.
+
+## 29 novembre 2026 — rôle des groupes : celui du Lab (fin de `ouvrRoleN1`)
+Pilote, niveau 1 seulement, 30 parties par profil (`pilote.py tout 30 2 --niveaux 1`), avant / après le retrait.
+« Affrontés » = groupes qui ont pris la foreuse en chasse et l'ont touchée (moyenne par partie).
+
+| Groupes | Profil | Morts (/30) | Vie perdue (moy) | Groupes affrontés | Crabot + Relais (vie perdue) |
+|---|---|---|---|---|---|
+| du code | prudent | 3 → 5 | 73,6 → 75,4 | 4,7 → 4,3 | 27,0 → 24,1 |
+| du code | fonceur | 3 → 2 | 47,0 → 40,5 | 3,1 → 2,8 | 20,7 → 17,4 |
+| du joueur (`reglages/courant`) | prudent | 3 → 3 | 62,4 → 64,4 | 4,6 → **6,7** | 32,0 → **46,5** |
+| du joueur | fonceur | 0 → 1 | 43,8 → 34,9 | 3,7 → 3,7 | 29,9 → 25,9 |
+
+Groupes du code : au niveau 1 ils portent tous leur rôle (ou ne sont pas de chantier) ; rien ne change dans les règles, les écarts
+sont le bruit du pilote. Groupes du joueur : « Crabots » et « Bande de relais » (ses groupes du niveau 1), sans rôle, redeviennent
+des ennemis ordinaires dehors : le prudent, qui explore tout, en affronte deux de plus par partie (crabots et relais : +14,5 de
+vie perdue), sans plus de morts ; le fonceur les croise peu. Aucun réglage n'a été changé pour compenser.

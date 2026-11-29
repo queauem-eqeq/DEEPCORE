@@ -5,7 +5,8 @@
    4. Descente : +30 de fuel, qui suit la foreuse.
    5. Vie : +1 / 20 battements en marche, +1 / 4 au repos (attente à la main comprise) ; statut « Repos », « À SEC ».
    6. Bouton REPOS : refusé si un ennemi chasse ; s'arrête vie et énergie pleines ; s'arrête quand le fuel passe sous l'alerte.
-   7. Module de puissance : POW +1 et vie max +10 (vie courante +10). Forage : 5 d'énergie.
+   7. Module de puissance : POW +1 et vie max +10 (vie courante +10). Forage : 5 d'énergie. Sur un ennemi (29 novembre 2026) :
+      vie max et dégâts +25 % par module ; aucune créature ne ramasse un module.
    8. Ancienne partie sans fuel : relue, jauge pleine. Réglages d'objets enregistrés sans cellule : la cellule est là, les leurs gardés.
    9. fxGrains : réparobots, station et éclats ramassés blessé vont au bout du geste, sans erreur.
    10. Budget de menace lisible (28 novembre 2026 au soir) : tout groupe acheté est posé ; budget LIFE = budget de la carte en taille
@@ -87,6 +88,26 @@
     if(!r){const [dx,dy]=D4[0];G.t[idx(G.px+dx,G.py+dy)]=ROCK;r=[dx,dy];}
     G.st.energie=50;G.st.regen=0;const e0=G.st.energie,t0=G.turn;tryMove(r[0],r[1]);const dep=e0-(G.st.energie-G.st.power/POW_BASE);
     ok(G.st.cout===5&&Math.abs(dep-5)<.01,`coup de foreuse sur la roche : ${Math.round(dep*100)/100} d’énergie (règle ${REGLES.FORAGE_ENERGIE})`);}
+  // 7b. Module de puissance et ennemis (29 novembre 2026) : aucune créature ne ramasse un module ; appliqué par la foreuse à un
+  //     ennemi, vie max et dégâts +25 % par module (cumul), annoncé au journal et sur la fiche ; la foreuse n'en reçoit rien
+  {neuf();const v=voisin();
+    if(!v)ok(false,'module et ennemis : aucune case libre à côté de la foreuse');
+    else{const sp=BEASTS.findIndex(b=>b.key==='crabos'),F=BEASTS[sp],pv=pvDe(F),x=G.px+v[0],y=G.py+v[1],i=idx(x,y);
+      G.items=G.items||{};G.items[i]=['puissance'];G.st.vie=G.st.vieMax=999;
+      G.beasts=[newBeast(sp,x,y,null,null)];G.beasts[0].hunt=1;G.beasts[0].sees=true;computeFOV();bats(12);
+      ok((G.items[i]||[]).includes('puissance')&&!G.beasts.some(b=>b.pow),`une créature sur un module ne le ramasse pas : au sol ${JSON.stringify(G.items[i]||[])}, pow ${G.beasts.map(b=>b.pow||0).join(',')}`);
+      delete G.items[i];G.beasts=[newBeast(sp,x,y,null,null)];const b=G.beasts[0];b.hp=pv-3;b.stun=9999;computeFOV();   // immobile : la capsule passe un battement
+      const p0=G.st.power,vm0=G.st.vieMax;G.log=[];G.inv.push({k:'puissance',n:1});consoCible(G.inv.findIndex(o=>o.k==='puissance'),x,y);
+      const m1=Math.round(pv*1.25),j=(G.log||[]).map(l=>l.m).join(' | ');
+      ok(b.pow===1&&pvMax(b,F)===m1&&b.hp===pv-3+(m1-pv),`module appliqué à un ${F.n} : PV max ${pv} → ${pvMax(b,F)}, PV ${pv-3} → ${b.hp}`);
+      ok(/ALIMENTÉE?, MODULE ×1 : VIE MAX/.test(j)&&/MODULE ×1/.test(j)&&/DÉGÂTS \+25 %/.test(j)&&!/touche|appuy|\[/i.test(j),`journal : « ${j.slice(-110)} »`);
+      const f=inspectHTML({x,y});ok(/MODULE ×1 : VIE ET DÉGÂTS \+25 %/.test(f)&&f.includes(`/${m1}</b>`),'fiche de survol : « MODULE ×1 : VIE ET DÉGÂTS +25 % » et PV max relevés');
+      ok(G.st.power===p0&&G.st.vieMax===vm0,`la foreuse n’en reçoit rien : POW ${p0} → ${G.st.power}, vie max ${vm0} → ${G.st.vieMax}`);
+      const fixe=Object.assign({},F,{dmin:8,dmax:8}),coup=()=>{const a=G.st.vie;hurtRobot(b,fixe,{sur:1});return a-G.st.vie;};
+      const d1=coup();G.inv.push({k:'puissance',n:1});consoCible(G.inv.findIndex(o=>o.k==='puissance'),x,y);const d2=coup(),m2=Math.round(pv*1.5);
+      ok(d1===Math.round(8*CRIT_X*1.25)&&d2===Math.round(8*CRIT_X*1.5),`dégâts (coup de 8, critique) : ×1,25 → ${d1}, deux modules ×1,5 → ${d2}`);
+      ok(b.pow===2&&pvMax(b,F)===m2&&b.hp===pv-3+(m2-pv)&&/MODULE ×2 : VIE ET DÉGÂTS \+50 %/.test(inspectHTML({x,y})),`deux modules : PV max ${pvMax(b,F)} (attendu ${m2}), PV ${b.hp}`);
+      G.beasts=[];}}
   // 8. anciennes données
   {neuf();const g=JSON.parse(JSON.stringify(G));delete g.st.fuel;delete g.st.fuelMax;delete g.st.fuelT;
     start({G:g,started:true});side();ok(G.st.fuel===100&&G.st.fuelMax===100&&$('fuN').textContent==='100/100',`ancienne partie sans fuel : relue, fuel ${G.st.fuel}/${G.st.fuelMax}`);
