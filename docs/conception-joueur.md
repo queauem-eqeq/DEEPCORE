@@ -367,7 +367,9 @@ plug-ins, quatre armes à part entière qui **remplacent le canon** ; une seule 
   Viseur habituel couleur accent et pointillé du trajet ; case impossible (hors de vue, hors de portée, ligne obstruée, la foreuse
   elle-même) : le viseur rouge barré du phaseur, et le tir est refusé sans rien coûter. La fiche de survol d'une créature ajoute
   « Tir (arme) NN % » et ses états (« En feu N », « Englué N »).
-- **Un tir = un coup** (durée 100). **Énergie** : 20 pour le canon ; refusé s'il n'y en a pas assez. Pas de munitions.
+- **Un tir = un coup** (durée 100). **Énergie** : 20 pour le canon ; refusé s'il n'y en a pas assez. **Matière** : chaque tir en brûle 1
+  (`REGLES.TIR_MATIERE`), refusé à 0 ; la foreuse commence avec 10 Matière, réserve plafonnée à 300 (refonte du 29 novembre 2026).
+  **Portée du canon : 8 cases** (la vue avant).
 - **Dégâts** : un jet du coup de forage (dés de l'arme de forage, DEG, POW, FORCE) × le pourcentage de l'arme × les hacks Tir.
   **Précision** : celle de la foreuse moins le malus de l'arme. **Critique** (CRIT + PERFORANT) et **coup par surprise** (cible
   qui n'a pas repéré la foreuse : touche toujours, × 3) comme au contact.

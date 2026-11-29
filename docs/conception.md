@@ -28,6 +28,7 @@ Ne jamais lire un fichier en entier : y chercher la section utile (mot-clé).
 - `conception-joueur.md` : machines, butin, fabricateur, foreuse, horloge, combat, équipement, inventaire, capsules.
 - `conception-descente.md` : objectifs, cinématique d'intro, cinématique de forage, seconde descente (mini-jeu des mines).
 - `conception-interface.md` : direction visuelle, interface, souris, éditeur de tuiles, touches, sauvegarde des réglages.
+- `refonte.md` : la refonte du moteur (modules, état unique, niveaux en lignes de données) : règles, ce qui est fait, ce qui reste.
 - `boucle-amelioration.md` : la boucle d'amélioration (ordre des chantiers, tableau des cibles : survie, vie par niveau, coût d'un groupe).
 - `arbitrage-survie.md` : les arbitrages du chantier survie (fuel, vie qui remonte, ennemis moins nombreux et plus dangereux).
 
@@ -55,8 +56,12 @@ Documents d'histoire (recopiés du projet claude.ai le 28 novembre 2026 ; **ils 
   retouches faites dessus : le signaler.
 - **Pas de dépendance externe ni d'étape de compilation** : ce qui est dans `src/` est ce qui est publié. Une
   bibliothèque ne peut venir que d'un hôte autorisé par l'artefact (cdnjs, jsdelivr, unpkg) ou être copiée dans `src/`.
-- **Scripts classiques, portée globale partagée** : attention aux `const` redéclarées et aux noms déjà dans
-  `window`. Un nouveau fichier doit être ajouté en balise `<script>` dans `index.html`.
+- **Modules fermés, un seul nom global (`NP`)** (refonte du 29 novembre 2026, `docs/refonte.md`) : un nom d'un autre fichier se lit
+  par son module (`mBase.idx`), ce qui change vit dans `ET`, une fonction remplaçable est une accroche `ACC`. Un nouveau fichier
+  s'écrit `NP.module('nom', function(NP, ET, ACC){ … return {…}; })` et s'ajoute en balise `<script>` dans `index.html`, avant `99-fin.js`.
+- **Le moteur ne demande jamais « est-on au niveau N ? »** : ce qui est propre à un niveau est une brique ou une mécanique citée dans
+  sa ligne de `NIVEAUX` (`00-base.js`).
+- **Quand la forme de la partie (`G`) change** : avancer `SAUVE_VERSION` et ajouter la conversion dans `SAUVE_CONV` (`15-intro.js`).
 - Avant de reproposer une idée, vérifier dans `historique.md` qu'elle n'a pas déjà été essayée et écartée.
 
 ## 12. Pistes ouvertes
