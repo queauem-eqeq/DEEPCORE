@@ -480,3 +480,5 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
   jamais ramassé d'objet) donnait +25 % de dégâts par module. Désormais aussi +25 % de vie maximale (vie courante relevée
   d'autant), dégâts des explosions de mine compris, annoncé au journal en jargon et sur la fiche de survol.
 
+
+- **29 novembre 2026** : une carte sans roche tendre (certaines ambiances de la recette classique, 1 carte sur 25) n'avait aucun gisement de métal, donc aucun fuel à miner. À la demande du joueur, le fuel manquant est désormais posé en cellules de fuel au sol (`fuelGaranti`).
