@@ -45,7 +45,18 @@
       const v2=voisin();if(v2){const j=idx(G.px+v2[0],G.py+v2[1]);G.ore[j]='sol1';G.st.fuel=95;tryMove(v2[0],v2[1]);
         ok(G.st.fuel===100,`éclats petits avec 95 de fuel : ${G.st.fuel} (plafonné)`);}}
     const nb=[];for(const r of ['atterrissage','classique','cavernes']){carte(r);nb.push(Object.values(G.ore).filter(o=>!oreMat(o)).length);}
-    ok(nb.every(n=>n===4),`gisements de métal par carte (atterrissage, classique, cavernes) : ${nb.join(', ')}`);}
+    ok(nb[0]===4&&nb[2]===4,`gisements de métal par carte (atterrissage, cavernes) : ${nb[0]}, ${nb[2]} ; classique : ${nb[1]} (une carte sans roche en a moins : voir le fuel garanti)`);
+    // fuel garanti : une carte sans roche tendre reçoit en cellules de fuel au sol ce qui lui manque de gisements
+    {let pire=9,cas='';const fuelSol=()=>Object.values(G.items).reduce((a,l)=>a+l.filter(k=>k==='fuel').length,0);
+      for(let k=0;k<25;k++){carte('classique');const m=Object.values(G.ore).filter(o=>!oreMat(o)).length;if(m<pire){pire=m;cas=`${m} gisements`;}}
+      carte('atterrissage');const av=fuelSol();
+      for(const i in G.ore)if(!oreMat(G.ore[i]))delete G.ore[i];   // carte privée de tous ses gisements de métal
+      const posees=fuelGaranti(),ap=fuelSol(),d=coutForage(0);
+      const ou=Object.entries(G.items).filter(([i,l])=>l.includes('fuel')).map(([i])=>+i);
+      ok(posees===REGLES.FUEL_GISEMENTS&&ap-av===posees,`fuel garanti : carte sans gisement → ${posees} cellules de fuel posées (au sol : ${av} → ${ap})`);
+      ok(ou.every(i=>d[i]===0),'fuel garanti : chaque cellule est sur une case atteinte à pied depuis l’arrivée');
+      carte('atterrissage');const g=Object.values(G.ore).filter(o=>!oreMat(o)).length;
+      ok(g===4&&fuelGaranti()===0,`fuel garanti : rien d’ajouté quand les 4 gisements sont là (pire carte classique vue : ${cas})`);}}
   // 3. cellule de fuel
   {neuf();const d=ITEMS.fuel;
     ok(d&&d.vrai.art.length&&d.vrai.art.every(l=>l.length===15)&&TL.o_fuel&&typeof SFX.fuel==='function'&&ITEMS.fuel.son==='fuel'&&CONSO.fuel,

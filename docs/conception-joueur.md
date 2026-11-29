@@ -253,6 +253,7 @@ applique dans `survieTick` (`08-faune.js`), appelé par `regen`.
   **1 tous les 12 battements**, en marche comme au repos. **À sec : −1 de vie tous les 5 battements**, et plus aucune
   réparation automatique (ni en marche ni au repos) ; le dernier point perdu détruit la foreuse.
 - **Où en trouver** : les **éclats de métal** (+15 / +20 / +25 selon la densité ; **4 gisements de métal par carte**, quelle que
+- **Fuel garanti** (29 novembre 2026) : quand une carte n'a pas assez de roche tendre pour cacher ses 4 gisements de métal, chaque gisement manquant est remplacé par une **cellule de fuel posée au sol**, sur une case atteinte à pied depuis l'arrivée, loin d'elle et des autres cellules (`fuelGaranti`, `07-generation.js`).
   soit sa taille), la **cellule de fuel** (+30, consommable), et **chaque descente rend +30** (« FUEL : +30 RÉCUPÉRÉ DANS LE PUITS »).
 - **Vie** : **+1 tous les 20 battements en marche**, en permanence, même en combat ; **+1 tous les 4 battements au repos**
   (= la foreuse est à l'arrêt et passe son tour : attente, bouton REPOS). Rien quand le fuel est à sec. Statut **« Repos »**
