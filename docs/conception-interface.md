@@ -120,7 +120,8 @@ Tout l'écran est un fond noir où chaque fenêtre est un cadre. La tablette est
 - **F11** fait le même plein écran que le bouton.
 - **Débloquer** et **Effacer** (journal de bord, essais) sont dans la fenêtre du Journal de bord, à gauche de Fermer.
 - **Largeur commune** : les menus du Lab (Bestiaire, Discrétion, Tile editor, Monde, LIFE, Items, Modules, Artefacts,
-  Groupes, Interface) ont tous la largeur du menu Modules, 945 px.
+  Groupes, Interface), l'Équipement, le Journal de bord et le terminal (donc Hacks et Blueprints) ont tous la largeur du
+  menu Modules, 945 px.
 
 **Manipuler une fenêtre**
 - **Déplacer** : on la saisit n'importe où sur sa barre de titre.

@@ -753,6 +753,6 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 /* Journal de bord : Débloquer et Effacer à gauche de Fermer */
 .jdbbtns{display:flex;gap:8px;align-items:center}
 .jdbbtns #jnLabTout,.jdbbtns #jnLabEff{padding:6px 10px;font-size:11px;letter-spacing:.1em;border-color:var(--c3);color:var(--c3)}
-/* Menus du Lab : tous de la largeur du menu Modules */
+/* Menus : tous de la largeur du menu Modules (Lab, Équipement, Journal de bord, terminal : hacks et blueprints) */
 #bestiary .mcard,#discretion .mcard,#viseurs .mcard,#monde .mcard,#items .mcard,#modules .mcard,#artefacts .mcard,#groupes .mcard,
-#faune .mcard,#uiMenu .mcard{width:min(945px,100%)}
+#faune .mcard,#uiMenu .mcard,#inventaire .mcard,#inventaire .mcard.wide,#jdb .mcard,#terminal .mcard{width:min(945px,100%)}
