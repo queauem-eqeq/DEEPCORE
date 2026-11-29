@@ -1,4 +1,5 @@
 NP.module('tuiles',function(NP,ET,ACC){
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.tuiles,{seeded,trackPixels,critter});
 const mBase=NP.m.base;
 /* ---------- Tuiles 16×16 (motifs) ---------- */
@@ -121,27 +122,6 @@ PAT.crackH=(x,y)=>{const c=(a,b)=>PAT.crack2[b]&&PAT.crack2[b][a]==='0';
   if(x>=11&&y<=4&&x-y>=10)return '0';if(x<=4&&y>=11&&y-x>=10)return '0';
   if((x-6)**2+(y-10)**2<=2||(x-11)**2+(y-8)**2<=1)return '0';return '.';};
 PAT.rubble=["................","..33.......3....","..3.....33......","........3...33..","....3.......3...",".33......3......","..........33....","...3..3.........","..33.......3....","........33......",".3...3......33..","...........3....","....33..........","..........3..3..",".3..3...........","................"];
-// Petits animaux : dpas et dcoup = durées d'un pas et d'un coup (100 = l'allure de base), d = portée de détection en cases
-const SPECIES=[
-  {n:'Puce',fem:true,dpas:75,dcoup:100,pv:10,dmin:1,dmax:2,pre:80,def:20,crit:2,b:'2',a:'3',rx:4,ry:2,hr:1.6,legs:3,ears:'antennes',tail:'',pat:'rayures',
-   // dessin robotique adopté comme norme le 17 novembre 2026
-   rows:["................",
-     "................",
-     "................",
-     "................",
-     "................",
-     ".....wwwwww.....",
-     "....w222222w....",
-     "....w221122w....",
-     "....w222222w....",
-     ".....wwwwww.....",
-     "....2.2..2.2....",
-     "...1..1..1..1...",
-     "................",
-     "................",
-     "................",
-     "................"]}
-];
 function critter(p){const cx=7,cy=9,hx=cx+p.rx+1,hy=cy-p.ry+1,top=hy-Math.ceil(p.hr)-1,by=cy+p.ry,tx=cx-p.rx;
   return (x,y)=>{
     if(x===hx+1&&y===hy)return '0';
@@ -158,203 +138,15 @@ function critter(p){const cx=7,cy=9,hx=cx+p.rx+1,hy=cy-p.ry+1,top=hy-Math.ceil(p
     if(p.tail==='pompon'&&x===tx-1&&(y===cy-1||y===cy))return p.b;
     if(p.tail==='boucle'&&((x===tx-1&&y===cy)||(x===tx-2&&y===cy-1)||(x===tx-2&&y===cy-2)||(x===tx-1&&y===cy-3)))return p.b;
     return '.';};}
-// Animal agressif (1 case) : dpas et dcoup = durées d'un pas et d'un coup, d = détection, pv = points de vie
-const BEASTS=[
-  {n:'Crabot',key:'crabos',nb:15,role:'Chasse le robot',dpas:100,dcoup:100,pv:22,dmin:3,dmax:6,pre:65,def:0,crit:2,swim:true,nage:true,
-    rows:["................",
-     "................",
-     "................",
-     "................",
-     "1.1..........1.1",
-     "111..........111",
-     ".1..22222222..1.",
-     ".2.2222112222.2.",
-     ".2.2222112222.2.",
-     ".22222222222222.",
-     "...2w2w2w2w2w...",
-     "...w2w2w2w2w2...",
-     "...w.w....w.w...",
-     "...1.1....1.1...",
-     "................",
-     "................"]},
-  {n:'Relais',key:'cafar',nb:12,role:'En bande de 2 à 4 ; ce qu’un membre voit, la bande le sait',dpas:75,dcoup:100,pv:10,dmin:2,dmax:4,pre:50,def:10,
-    crit:2,pack:true,
-   // dessin robotique adopté comme norme le 17 novembre 2026
-   sec:true,rows:["................",
-     "................",
-     "....11.....11...",
-     "......1...1.....",
-     ".......1.1......",
-     "...11.21212.....",
-     "....12222221111.",
-     "....222323221...",
-     "....222323221...",
-     "....12222221111.",
-     "...11.21212.....",
-     ".......1.1......",
-     "......1...1.....",
-     "....11.....11...",
-     "................",
-     "................"]},
-  {n:'Broyeur',key:'mastok',nb:1,role:'Colosse lent, ennemi de rang 2 : très résistant, frappe très fort',dpas:150,dcoup:150,pv:60,dmin:18,dmax:30,pre:60,def:0,crit:0,
-   rows:["................",
-     "......2222......",
-     "....22211222....",
-     "..222111111222..",
-     ".22221111112222.",
-     ".22222222222222.",
-     ".12223233232221.",
-     ".11.22322322.11.",
-     ".11.23233232.11.",
-     ".11.22322322.11.",
-     ".11.23233232.11.",
-     "111.22322322.111",
-     "111.23233232.111",
-     "1.1.22222222.1.1",
-     "....22....22....",
-     "...2222..2222..."]},
-  // Brochon (16 novembre 2026) : le poisson. Il ne quitte jamais l'eau (aqua) et disparaît dès qu'il plonge en eau profonde (cache).
-  {n:'Torpille',fem:true,key:'brochon',nb:5,role:'Ne quitte jamais l’eau ; invisible dès qu’il plonge en eau profonde',dpas:75,dcoup:100,pv:14,dmin:4,
-    dmax:5,pre:80,def:20,crit:2,nage:true,aqua:true,cache:true,
-   rows:["................",
-     "................",
-     "................",
-     "....1...........",
-     "....11..........",
-     "....111.........",
-     "..1w2w2w2w21....",
-     ".12232w2w2w21...",
-     "1123232w2w22111.",
-     ".122w2w2w2w21...",
-     "..1w2w2w2w21....",
-     "....111.........",
-     "....11..........",
-     "....1...........",
-     "................",
-     "................"]},
-  {n:'Mine',fem:true,key:'mine',nb:4,role:'Fonce sur '+ET.NOM_FOREUSE+', s’arme à une case, puis explose 2 à 3 battements plus tard sur un carré de 3 × 3 et 5 cases autour',dpas:50,dcoup:100,pv:18,dmin:20,dmax:30,pre:110,def:0,crit:0,mine:true,rows:["................",
-     "................",
-     "................",
-     ".......11.......",
-     "...1...11...1...",
-     "....1.2222.1....",
-     ".....222222.....",
-     "....22w22222....",
-     ".11.22222r22.11.",
-     ".11.2222rr22.11.",
-     "....22222222....",
-     ".....222222.....",
-     "....1.2222.1....",
-     "...1...11...1...",
-     ".......11.......",
-     "................"]},
-  {n:'Sentinelle',fem:true,key:'paralyzor',nb:3,role:'Tire un laser jusqu’à 2 cases, en ligne de vue',dpas:75,dcoup:100,pv:18,dmin:1,dmax:1,pre:70,def:10,
-    crit:0,laser:2,rows:["................",
-     "................",
-     "......1111......",
-     ".....122221.....",
-     "....12222221....",
-     "....12w22w21....",
-     "....12222221....",
-     ".....122221.....",
-     "......1111......",
-     ".....1.11.1.....",
-     "....1..11..1....",
-     "....1.1..1.1....",
-     "...1..1..1..1...",
-     "...1.1....1.1...",
-     ".....1....1.....",
-     "................"]},
-  /* Cinq espèces ajoutées le 21 novembre 2026, à la FIN de la liste (les tuiles sont numérotées par rang). Capacités nouvelles, lues par
-     08-faune : vol (franchit gouffres et eau), cadence (un tir tous les N battements), recul (s'écarte quand la foreuse est à cette
-     distance), soin + portee (répare un allié blessé), glu (portée du jet de glu). Dessins de départ, à retoucher dans le Tile editor. */
-  // l'ancien Gardien (22 novembre 2026) ; la clé reste « gardien » pour les groupes déjà réglés, ses stats sont enregistrées sous « bloqueur »
-  {n:'Bloqueur',key:'gardien',bk:'bloqueur',bloque:true,nb:2,
-    role:'Rapide : il agrippe '+ET.NOM_FOREUSE+', qui ne peut plus se déplacer tant qu’il vit. Frappe peu fort',dpas:50,dcoup:100,pv:30,dmin:2,dmax:4,
-    pre:100,def:15,crit:0,
-  
-   rows:["................", "................", ".....1....1.....", ".....1....1.....", "...1111111111...", "..112222222211..", ".31123322332113.", ".33122222222133.", "..312223322213..", "..312233332213..", "...1122222211...", "...1111111111...", "...11......11...", "..111......111..", "................", "................"]},
-  {n:'Artilleur',key:'artilleur',nb:2,role:'Tire un laser jusqu’à 5 cases, un battement sur deux, et recule quand on l’approche',dpas:75,dcoup:200,pv:14,
-    dmin:4,dmax:7,pre:65,def:5,crit:0,laser:5,cadence:2,recul:2,
-   rows:["................",
-     "................",
-     "....1111........",
-     "...122221.......",
-     "..12222221......",
-     "..12w22221111111",
-     "..12222221wwwww1",
-     "..12222221111111",
-     "...122221.......",
-     "....1111........",
-     "....1..1........",
-     "...11..11.......",
-     "...1....1.......",
-     "..11....11......",
-     "................",
-     "................"]},
-  {n:'Drone',key:'drone',nb:4,role:'Vole : ni gouffre ni eau ne l’arrêtent. Fragile, rapide, en essaim',dpas:50,dcoup:100,pv:6,dmin:2,dmax:3,pre:80,
-    def:30,crit:0,vol:true,swim:true,nage:true,pack:true,
-   rows:["................",
-     "................",
-     ".11111....11111.",
-     "...1........1...",
-     "...1..1111..1...",
-     "....11222211....",
-     "....12w22w21....",
-     "....12222221....",
-     "....11222211....",
-     ".....111111.....",
-     "......1..1......",
-     "................",
-     "................",
-     "................",
-     "................",
-     "................"]},
-  {n:'Soudeur',key:'soudeur',nb:1,role:'Répare ses alliés à 4 cases, 5 PV par battement, et fuit le contact',dpas:150,dcoup:100,pv:16,dmin:1,dmax:2,pre:60,
-    def:10,crit:0,soin:5,portee:4,recul:1,
-   rows:["................",
-     "................",
-     "....11111111....",
-     "...1333333331...",
-     "..133332233331..",
-     "..133332233331..",
-     "..132222222231..",
-     "..132222222231..",
-     "..133332233331..",
-     "..133332233331..",
-     "...1333333331...",
-     "....11111111....",
-     "...1........1...",
-     "..11........11..",
-     "................",
-     "................"]},
-  {n:'Englueur',key:'englueur',nb:2,role:'Crache de la glu jusqu’à 4 cases et garde ses distances : '+ET.NOM_FOREUSE+' avance deux fois moins vite pendant 6 battements',dpas:100,dcoup:100,pv:18,dmin:2,dmax:2,pre:75,def:10,crit:0,glu:4,cadence:3,recul:2,
-   rows:["................",
-     "................",
-     "................",
-     ".....22222......",
-     "...222222222....",
-     "..22222222222...",
-     "..222w222222211.",
-     "..22222222222r11",
-     "..222222222221..",
-     "..2222222222....",
-     "...22222222.....",
-     "..2.2..2..2.....",
-     ".2..2..2...2....",
-     ".2.2....2..2....",
-     "................",
-     "................"]},
-];
 /* Capacités lues par 08-faune : pack = vit en bande et partage ce qu'elle voit · aqua = ne quitte jamais l'eau · cache = invisible en eau profonde
    mine = s'arme à une case de la foreuse puis explose · laser = tire à cette portée, en cases. nb = effectif de référence (banc de combat).
    Les capacités des six espèces retirées le 17 novembre 2026 (tir, poison, glu, vol d'énergie, embuscade, forage) ont été supprimées le 19. */
-BEASTS.forEach((bp,i)=>{const f=bp.fn||((x,y)=>bp.rows[y][x]);PAT['bz'+i+'r']=f;PAT['bz'+i+'l']=(x,y)=>f(15-x,y);});
-const MINE_I=BEASTS.findIndex(b=>b.mine);
+mDEspeces.BEASTS.forEach((bp,i)=>{const f=bp.fn||((x,y)=>bp.rows[y][x]);PAT['bz'+i+'r']=f;PAT['bz'+i+'l']=(x,y)=>f(15-x,y);});
+const MINE_I=mDEspeces.BEASTS.findIndex(b=>b.mine);
 // Traces de sang (deux variantes)
 PAT.blood0=["................","................","..........r.....","......rr........",".....rrrr..r....","....rrrrrr......","...r.rrrrrr.....","....rrrrrrr.r...",".....rrrrr......","..r...rrr.......","......r....r....","...........r....","................","................","................","................"];
 PAT.blood1=["................","................","...r............","............r...",".......rr.......","..r..rrrrr......","....rrrrrrr..r..","....rrr.rrrr....","...rrrrrrrr.....","....rrrrrr......","......rr...r....","..r.............","...........r....","................","................","................"];
-SPECIES.forEach((sp,i)=>{const f=sp.rows?((x,y)=>sp.rows[y][x]):critter(sp);PAT['an'+i+'r']=f;PAT['an'+i+'l']=(x,y)=>f(15-x,y);});
+mDEspeces.SPECIES.forEach((sp,i)=>{const f=sp.rows?((x,y)=>sp.rows[y][x]):critter(sp);PAT['an'+i+'r']=f;PAT['an'+i+'l']=(x,y)=>f(15-x,y);});
 // Herbes : 6 styles, un seul tiré au hasard par planète (haute / basse)
 {const rows=a=>(x,y)=>(a[y]||'')[x]||'.';
 const norm=a=>a.map(l=>(l+'................').slice(0,16));
@@ -485,5 +277,5 @@ const TUILES_JOUEUR={
   vitre:["wwwwwwwwwwwwwwww", "w......ww......w", "w...w..ww...w..w", "w..w...ww..w...w", "w.w....ww.w....w", "w......ww......w", "w......ww......w", "w......ww......w", "w......ww......w", "w......ww......w", "w......ww......w", "w....w.ww....w.w", "w...w..ww...w..w", "w......ww......w", "w......ww......w", "wwwwwwwwwwwwwwww"]
 };
 for(const k in TUILES_JOUEUR)PAT[k]=TUILES_JOUEUR[k];
-return {RING,DIGITS,PAT,seeded,DRILL,drillUp,trackPixels,SPECIES,critter,BEASTS,MINE_I,TUILES_JOUEUR};
+return {RING,DIGITS,PAT,seeded,DRILL,drillUp,trackPixels,critter,MINE_I,TUILES_JOUEUR};
 });

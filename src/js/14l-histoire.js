@@ -1,4 +1,7 @@
 NP.module('histoire',function(NP,ET,ACC){
+const mDObjets=NP.m.dObjets;
+const mDRecettes=NP.m.dRecettes;
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.histoire,{n1Texte,uniteEcrit,uniteParcourt,uniteTextes,uniteApplique,uniteMort,uniteBase,regEcrit,regNote,registreLignes,regTermChoisit,registreData,n1Dit,n1Debut,n1Vue,n1Fin,n1FinVue,rapportMission,rapportEnvoye});
 const mTextes=NP.m.textes,mJournal=NP.m.journal,mTuiles=NP.m.tuiles,mInventaire=NP.m.inventaire,mReglages=NP.m.reglages,mArtefacts=NP.m.artefacts,mAstroport=NP.m.astroport,mBase=NP.m.base,mTerminaux=NP.m.terminaux,mGeneration=NP.m.generation,mFaune=NP.m.faune,mVaisseau=NP.m.vaisseau;
 /* ---------- Le niveau 1 raconté (28 novembre 2026) ----------
@@ -35,8 +38,8 @@ function uniteParcourt(o,vu){if(!o||typeof o!=='object'||vu.has(o)||ArrayBuffer.
     if(typeof v==='string'){if(d.writable&&/\bF\d{3}/.test(v)){const r=v.replace(UNITE_RX,ET.NOM_FOREUSE);if(r!==v)o[k]=r;}}
     else if(v&&typeof v==='object')uniteParcourt(v,vu);}}
 function uniteTextes(){const vu=new Set();
-  for(const r of [typeof mTuiles.BEASTS!=='undefined'&&mTuiles.BEASTS,typeof mTuiles.SPECIES!=='undefined'&&mTuiles.SPECIES,typeof mInventaire.ITEMS!=='undefined'&&mInventaire.ITEMS,
-    typeof mInventaire.ST_DEF!=='undefined'&&mInventaire.ST_DEF,typeof mReglages.RECETTES!=='undefined'&&mReglages.RECETTES,typeof mArtefacts.TERM_TXT!=='undefined'&&mArtefacts.TERM_TXT,
+  for(const r of [typeof mDEspeces.BEASTS!=='undefined'&&mDEspeces.BEASTS,typeof mDEspeces.SPECIES!=='undefined'&&mDEspeces.SPECIES,typeof mDObjets.ITEMS!=='undefined'&&mDObjets.ITEMS,
+    typeof mInventaire.ST_DEF!=='undefined'&&mInventaire.ST_DEF,typeof mDRecettes.RECETTES!=='undefined'&&mDRecettes.RECETTES,typeof mArtefacts.TERM_TXT!=='undefined'&&mArtefacts.TERM_TXT,
     typeof mArtefacts.ART_LISTE!=='undefined'&&mArtefacts.ART_LISTE])if(r)uniteParcourt(r,vu);}
 // au début d'une partie : le numéro rangé (navigateur, journal de bord) devient celui de l'unité en service
 function uniteApplique(){const n=Math.max(467,uniteLue(),ET.JN.u||0);ET.UNITE_NUM=n;ET.NOM_FOREUSE='F'+n;ET.EPV_UNITE=n;uniteEcrit(n);uniteTextes();}
@@ -87,7 +90,7 @@ const N1_ETAT={s:'epave_scellee',e:'epave_eventree',q:'epave_squelette',v:'fosse
 const n1EpVue=e=>{for(let y=e.y;y<e.y+e.h;y++)for(let x=e.x;x<e.x+e.w;x++)if(ET.vis[mBase.idx(x,y)])return true;return false;};
 function n1Vue(){if(!n1Actif())return;const Q=ET.G.h1||(ET.G.h1={q:[],ep:{},nEp:0,et:{},vu:{},qt:-1});
   // premier contact : tous les mobiles en vue, une fois
-  if(!Q.contact){const b=(ET.G.beasts||[]).filter(o=>!mTuiles.BEASTS[o.sp].mine&&ET.vis[mBase.idx(o.x,o.y)]&&!(typeof mFaune.beastCache==='function'&&mFaune.beastCache(o)));
+  if(!Q.contact){const b=(ET.G.beasts||[]).filter(o=>!mDEspeces.BEASTS[o.sp].mine&&ET.vis[mBase.idx(o.x,o.y)]&&!(typeof mFaune.beastCache==='function'&&mFaune.beastCache(o)));
     if(b.length){Q.contact=1;n1Dit(b.length>1?n1Texte('premier_contact',0,{N:b.length}):n1Texte('premier_contact',1),1);}}
   // épaves : la 1re, la 5e et la 14e vues ; chaque état, la première fois
   (ET.G.epaves||[]).forEach((e,k)=>{if(e.notre||Q.ep[k]||!n1EpVue(e))return;Q.ep[k]=1;

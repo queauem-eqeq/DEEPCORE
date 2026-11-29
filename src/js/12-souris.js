@@ -1,4 +1,7 @@
 NP.module('souris',function(NP,ET,ACC){
+const mDNiveaux=NP.m.dNiveaux;
+const mDObjets=NP.m.dObjets;
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.souris,{occupant,findPath,getPath,drawPath,goTo,stopTravel,attaquee,travelEvent,travelStep,exploreScan,exploreEvent,stopExplore,startExplore,exploreStep,restEvent,startRest,stopRest,restStep,setInspect,moveInspect,selStop,selTick,selSouris,inspectHTML});
 const mReglages=NP.m.reglages,mBase=NP.m.base,mRendu=NP.m.rendu,mFaune=NP.m.faune,mGeneration=NP.m.generation,mObjets=NP.m.objets,mVisionDeplacementForage=NP.m.visionDeplacementForage,mSons=NP.m.sons,mTuiles=NP.m.tuiles,mInterface=NP.m.interface,mInventaire=NP.m.inventaire,mTir=NP.m.tir,mAstroport=NP.m.astroport;
 // icône d'œil (pixel art) de la fiche de survol : risque d'être repéré par un ennemi calme
@@ -52,8 +55,8 @@ function attaquee(T){const s=ET.G.st.secN||0,v=ET.G.st.vie,r=v<T.vie-(T.sec==nul
 // Un pas par tour ; le trajet s'arrête au moindre imprévu
 function travelEvent(T){
   if(attaquee(T))return 'Trajet interrompu : '+ET.NOM_FOREUSE+' est attaquée.';
-  for(const b of ET.G.beasts||[])if(ET.vis[mBase.idx(b.x,b.y)]&&!T.seen.has(b)&&!mFaune.aOuvrage(b))return `Trajet interrompu : ${mTuiles.BEASTS[b.sp].n.toLowerCase()} en vue.`;
-  for(const a of ET.G.animals||[])if(ET.vis[mBase.idx(a.x,a.y)]&&!T.seen.has(a)&&!mFaune.aOuvrage(a))return `Trajet interrompu : ${mTuiles.SPECIES[a.sp].n.toLowerCase()} en vue.`;
+  for(const b of ET.G.beasts||[])if(ET.vis[mBase.idx(b.x,b.y)]&&!T.seen.has(b)&&!mFaune.aOuvrage(b))return `Trajet interrompu : ${mDEspeces.BEASTS[b.sp].n.toLowerCase()} en vue.`;
+  for(const a of ET.G.animals||[])if(ET.vis[mBase.idx(a.x,a.y)]&&!T.seen.has(a)&&!mFaune.aOuvrage(a))return `Trajet interrompu : ${mDEspeces.SPECIES[a.sp].n.toLowerCase()} en vue.`;
   if(ET.G.sites.filter(s=>s.seen).length>T.sites)return 'Trajet interrompu : site de forage repéré.';
   if(T.i<T.path.length&&mVisionDeplacementForage.siteAt(ET.G.px,ET.G.py))return 'Trajet interrompu : site de forage atteint.';
   return null;}
@@ -106,7 +109,7 @@ function exploreScan(E,deep){const N=ET.W*ET.H,prev=new Int32Array(N).fill(-2),q
 function exploreEvent(E){
   if(attaquee(E))return ''+ET.NOM_FOREUSE+' est attaquée';
   let nv=null;for(const e of [...(ET.G.beasts||[]),...(ET.G.animals||[])])if(ET.vis[mBase.idx(e.x,e.y)]&&!EXPL_VUS.has(e)&&!mFaune.aOuvrage(e)){EXPL_VUS.add(e);nv=nv||e;}
-  if(nv)return `${(ET.G.beasts.includes(nv)?mTuiles.BEASTS:mTuiles.SPECIES)[nv.sp].n.toLowerCase()} en vue`;
+  if(nv)return `${(ET.G.beasts.includes(nv)?mDEspeces.BEASTS:mDEspeces.SPECIES)[nv.sp].n.toLowerCase()} en vue`;
   if((ET.G.beasts||[]).some(b=>b.hunt>0&&ET.vis[mBase.idx(b.x,b.y)]))return 'un ennemi vous chasse';
   // des vitrines en vue : on s'arrête, le choix revient au joueur
   if(ET.G.choix)for(const g of ET.G.choix)if(g.on&&!EXPL_VIT.has(g)&&g.c.some(i=>ET.vis[i])){EXPL_VIT.add(g);
@@ -146,17 +149,17 @@ function exploreStep(){const E=ET.EXPL;if(!E)return;if(busy()){stopExplore();ret
    l'alerte (ou tombe à sec), qu'une créature entre dans le champ de vision, qu'un ennemi vous repère ou vous chasse, que la
    foreuse est touchée, ou au moindre geste du joueur. Attendre à la main soigne de même, chasseur ou pas. */
 ET.REST=null;
-const REST_MAX=mBase.REGLES.REPOS_MAX;                      // garde-fou : jamais plus de 600 battements d'affilée (un plein de vie : 400)
+const REST_MAX=mDNiveaux.REGLES.REPOS_MAX;                      // garde-fou : jamais plus de 600 battements d'affilée (un plein de vie : 400)
 const restPlein=()=>ET.G.st.vie>=ET.G.st.vieMax&&ET.G.st.energie>=ET.G.st.energieMax;
 const visibles=()=>{const s=new Set();for(const e of [...(ET.G.beasts||[]),...(ET.G.animals||[])])if(ET.vis[mBase.idx(e.x,e.y)])s.add(e);return s;};
 function restEvent(T){
   if(attaquee(T))return ''+ET.NOM_FOREUSE+' est attaquée';
-  for(const b of ET.G.beasts||[])if(ET.vis[mBase.idx(b.x,b.y)]&&!T.seen.has(b)&&!mFaune.aOuvrage(b))return `${mTuiles.BEASTS[b.sp].n.toLowerCase()} en vue`;
-  for(const a of ET.G.animals||[])if(ET.vis[mBase.idx(a.x,a.y)]&&!T.seen.has(a)&&!mFaune.aOuvrage(a))return `${mTuiles.SPECIES[a.sp].n.toLowerCase()} en vue`;
-  for(const b of ET.G.beasts||[])if(b.hunt>0&&ET.vis[mBase.idx(b.x,b.y)])return `${mTuiles.BEASTS[b.sp].n.toLowerCase()} vous a repéré`;
-  for(const a of ET.G.animals||[])if(a.aware&&ET.vis[mBase.idx(a.x,a.y)])return `${mTuiles.SPECIES[a.sp].n.toLowerCase()} vous a repéré`;
+  for(const b of ET.G.beasts||[])if(ET.vis[mBase.idx(b.x,b.y)]&&!T.seen.has(b)&&!mFaune.aOuvrage(b))return `${mDEspeces.BEASTS[b.sp].n.toLowerCase()} en vue`;
+  for(const a of ET.G.animals||[])if(ET.vis[mBase.idx(a.x,a.y)]&&!T.seen.has(a)&&!mFaune.aOuvrage(a))return `${mDEspeces.SPECIES[a.sp].n.toLowerCase()} en vue`;
+  for(const b of ET.G.beasts||[])if(b.hunt>0&&ET.vis[mBase.idx(b.x,b.y)])return `${mDEspeces.BEASTS[b.sp].n.toLowerCase()} vous a repéré`;
+  for(const a of ET.G.animals||[])if(a.aware&&ET.vis[mBase.idx(a.x,a.y)])return `${mDEspeces.SPECIES[a.sp].n.toLowerCase()} vous a repéré`;
   // un ennemi qui chasse la foreuse, même hors de vue (28 novembre 2026)
-  for(const b of ET.G.beasts||[])if(b.hunt>0&&b.sees&&!mFaune.aOuvrage(b))return `${mTuiles.BEASTS[b.sp].n.toLowerCase()} vous chasse`;
+  for(const b of ET.G.beasts||[])if(b.hunt>0&&b.sees&&!mFaune.aOuvrage(b))return `${mDEspeces.BEASTS[b.sp].n.toLowerCase()} vous chasse`;
   if(ET.G.st.fuel<=0)return 'fuel à sec, plus de réparation';
   if(mFaune.fuelAlerte(ET.G.st)&&!T.bas)return 'fuel sous le seuil d’alerte';
   return null;}
@@ -283,7 +286,7 @@ function inspectHTML(c){const {x,y}=c||ET.HOV;if(x<0||y<0||x>=ET.W||y>=ET.H)retu
   if(d===0){const st=ET.G.st;out.push(head(ET.ICON.robot_r,ET.NOM_FOREUSE,dt),
     `<div class="kv"><span>Vie <b>${Math.ceil(st.vie)}/${st.vieMax}</b></span><span>Énergie <b>${Math.floor(st.energie)}/${st.energieMax}</b></span><span>DEF <b>${mFaune.robotDef()}</b></span></div>`,
     '<p>Unité de forage autonome. Mission en cours.</p>');}
-  else if(occ){const isB=(ET.G.beasts||[]).includes(occ),sp=isB?mTuiles.BEASTS[occ.sp]:mTuiles.SPECIES[occ.sp],key=isB?sp.key:'puce',
+  else if(occ){const isB=(ET.G.beasts||[]).includes(occ),sp=isB?mDEspeces.BEASTS[occ.sp]:mDEspeces.SPECIES[occ.sp],key=isB?sp.key:'puce',
     hp=Math.max(0,occ.hp??mGeneration.pvDe(sp));
     const P=isB&&sp.pack&&ET.G.packs?ET.G.packs[occ.pack]:null;
     const ouv=mFaune.aOuvrage(occ)?(mFaune.ouvrAlerte(occ)?'alertée':'à l’ouvrage'):'';
@@ -308,11 +311,11 @@ function inspectHTML(c){const {x,y}=c||ET.HOV;if(x<0||y<0||x>=ET.W||y>=ET.H)retu
   const om=ET.G.ore&&ET.G.ore[i];
   if(om&&mGeneration.oreMat(om))out.push(mGeneration.oreSol(om)?'<p><b>Matière {µ}</b> · au sol. Récupérable au passage.</p>':'<p><b>Matière {µ}</b> · prise dans la paroi. Forer pour la libérer.</p>');
   // éclats de métal : du fuel depuis le 28 novembre 2026
-  else if(om&&mGeneration.oreSol(om))out.push(`<p><b>Éclats de métal ${mGeneration.ORE_NOM[mGeneration.oreLv(om)]}</b> · au sol. Fuel +${mBase.REGLES.FUEL_ECLATS[mGeneration.oreLv(om)]}, récupérable au passage.</p>`);
-  else if(om)out.push(`<p><b>Éclats de métal ${mGeneration.ORE_NOM[mGeneration.oreLv(om)]}</b> · pris dans la paroi : fuel +${mBase.REGLES.FUEL_ECLATS[mGeneration.oreLv(om)]}. Forer pour les libérer.</p>`);
+  else if(om&&mGeneration.oreSol(om))out.push(`<p><b>Éclats de métal ${mGeneration.ORE_NOM[mGeneration.oreLv(om)]}</b> · au sol. Fuel +${mDNiveaux.REGLES.FUEL_ECLATS[mGeneration.oreLv(om)]}, récupérable au passage.</p>`);
+  else if(om)out.push(`<p><b>Éclats de métal ${mGeneration.ORE_NOM[mGeneration.oreLv(om)]}</b> · pris dans la paroi : fuel +${mDNiveaux.REGLES.FUEL_ECLATS[mGeneration.oreLv(om)]}. Forer pour les libérer.</p>`);
   if(ET.G.cles&&ET.G.cles[i])out.push('<p><b>Clé</b> · codée pour une serrure du secteur.</p>');
   const sol=ET.G.items&&ET.G.items[i];
-  if(sol&&sol.length)out.push(`<p><b>${sol.length>1?'Objets au sol':'Objet au sol'}</b> · ${sol.map(k=>mInventaire.ITEMS[k].n).join(', ')}. Récupérable au passage.</p>`);
+  if(sol&&sol.length)out.push(`<p><b>${sol.length>1?'Objets au sol':'Objet au sol'}</b> · ${sol.map(k=>mDObjets.ITEMS[k].n).join(', ')}. Récupérable au passage.</p>`);
   if(d!==0&&occ||d===0)out.push(`<p><b>${tn}</b> · ${td}</p>`);else out.push(`<p>${td}</p>`);
   const dm=ET.G.dmg&&ET.G.dmg[i];if(dm&&(t===mBase.ROCK||t===mBase.MOUNT))out.push('<p>Structure fissurée : sur le point de céder.</p>');
   if(border&&(t===mBase.ROCK||t===mBase.MOUNT))out.push('<p>Paroi d’ancrage du secteur. Insensible à la foreuse.</p>');

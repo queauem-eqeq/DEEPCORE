@@ -1,4 +1,5 @@
 NP.module('rendu',function(NP,ET,ACC){
+const mDEspeces=NP.m.dEspeces;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
 ACC.explode=explode;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
@@ -442,7 +443,7 @@ function renderVrai(){
   if(ET.G.animals)for(const a of ET.G.animals)if(!ET.fog||ET.vis[mBase.idx(a.x,a.y)]){const [lx,ly]=lungeOff(f=>f.kind==='lunge'&&f.beast===a);
     const px=(a.x-ET.camX)*mBase.S+lx,py=(a.y-ET.camY)*mBase.S+ly;ctx.globalAlpha=1;{const t=ET.TL['an'+a.sp+(a.dir<0?'l':'r')];
       ctx.drawImage(a.stun>0?tuileEtourdie(t):t,px,py,mBase.S,mBase.S);}
-    const sp=mTuiles.SPECIES[a.sp];remous(sp,a.x,a.y);barreVie(px,py,a.hp??mGeneration.pvDe(sp),mGeneration.pvDe(sp));}
+    const sp=mDEspeces.SPECIES[a.sp];remous(sp,a.x,a.y);barreVie(px,py,a.hp??mGeneration.pvDe(sp),mGeneration.pvDe(sp));}
   if(ET.G.beasts)for(const b of ET.G.beasts){if(!mFaune.beastVisible(b)||mFaune.beastCache(b))continue;const [lx,ly]=lungeOff(f=>f.kind==='lunge'&&f.beast===b);
     // mine armée : elle clignote ; étourdie : damier bio / bâti
     const px=(b.x-ET.camX)*mBase.S+lx,py=(b.y-ET.camY)*mBase.S+ly,img0=b.fuse>0&&Math.floor(performance.now()/130)%2?ET.TL.mineA:ET.TL['bz'+b.sp+(b.dir<0?'l':'r')],
@@ -450,7 +451,7 @@ function renderVrai(){
     ctx.globalAlpha=1;ctx.drawImage(img,px,py,mBase.S,mBase.S);
     const fl=ET.FX.find(f=>f.kind==='flash'&&f.beast===b);if(fl){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-fxP(fl);
       ctx.drawImage(img,px,py,mBase.S,mBase.S);ctx.drawImage(img,px,py,mBase.S,mBase.S);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
-    remous(mTuiles.BEASTS[b.sp],b.x,b.y);barreVie(px,py,b.hp,mGeneration.pvMax(b,mTuiles.BEASTS[b.sp]));}
+    remous(mDEspeces.BEASTS[b.sp],b.x,b.y);barreVie(px,py,b.hp,mGeneration.pvMax(b,mDEspeces.BEASTS[b.sp]));}
   // objet sous une créature : la créature le cache ; un petit + blanc de 3 × 3 pixels de tuile dans le coin bas droit de la case
   // (23 novembre 2026 ; avant : la tuile de l'objet en petit)
   {for(const i of SOUS){const l=ET.G.items&&ET.G.items[i];if(!(l&&l.length)&&!(ET.G.cles&&ET.G.cles[i]))continue;const q=mBase.S/16,px=(i%ET.W-ET.camX)*mBase.S+12*q,py=(((i/ET.W)|0)-ET.camY)*mBase.S+12*q;

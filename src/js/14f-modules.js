@@ -1,4 +1,5 @@
 NP.module('modules',function(NP,ET,ACC){
+const mDRecettes=NP.m.dRecettes;
 Object.assign(NP.m.modules,{mdlNeuf,mdlValide,modulesEtat,modulesApplique,saveModules,mdlVariante,mdlVariantes,mdlAvis,mdlDessine,mdlImage,mdlListe,mdlNombre,mdlPinceaux,mdlFiche,mdlTout,mdlChange,mdlPose,mdlDeplace,mdlTaille,openModules,closeModules});
 const mBase=NP.m.base,mReglages=NP.m.reglages,mSouris=NP.m.souris,mRendu=NP.m.rendu,mInterface=NP.m.interface;
 /* ---------- Éditeur de modules (Lab → Modules, 24 novembre 2026) ----------
@@ -18,7 +19,7 @@ const MDL_TERR=[['?','Libre',''],['.','Sol','ground0'],['R','Rocher','rock'],['M
 const MDL_MARQ=[['x','Entrée','1','E'],['m','Machine','5','M'],['b','Butin','2','B'],['e','Ennemi','4','!']];
 const MDL_PRAT='.GFSDBU',MDL_MIN=3,MDL_MAX=16,MDL_NB_MAX=6,MDL_C=32;
 ET.MODULES=[],ET.MODULES_NB={},ET.MDL_ED={i:0,couche:'t',code:'X',suppr:false,nbRec:''};
-const mdlRecs=()=>Object.keys(mReglages.RECETTES).map(k=>[k,String(mReglages.RECETTES[k].n||k).split(' :')[0]]);
+const mdlRecs=()=>Object.keys(mDRecettes.RECETTES).map(k=>[k,String(mDRecettes.RECETTES[k].n||k).split(' :')[0]]);
 const mdlLigne=(n,c)=>c.repeat(n);
 function mdlNeuf(){const w=9,h=7,t=[],m=[];for(let y=0;y<h;y++){t.push(mdlLigne(w,y===0||y===h-1?'X':'S').replace(/^.|.$/g,'X'));
     m.push(mdlLigne(w,'.'));}

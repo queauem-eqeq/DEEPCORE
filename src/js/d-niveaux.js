@@ -1,0 +1,34 @@
+/* DONNÉES — d-niveaux.js (module dNiveaux). Rien que des tables : aucune règle du jeu ici, aucun appel au moteur. */
+NP.module('dNiveaux',function(NP,ET,ACC){
+const REGLES={
+  FUEL_MAX:100,            // jauge de fuel : maximum, et plein au départ
+  FUEL_BAISSE_BAT:12,      // −1 de fuel tous les 12 battements, en permanence
+  SEC_PERTE_BAT:5,         // à sec : −1 de vie tous les 5 battements
+  FUEL_ALERTE:.25,         // alerte (jauge, journal, fin du repos) sous 25 % du maximum
+  FUEL_ECLATS:[0,15,20,25],// éclats de métal ramassés : fuel selon la densité (petits, moyens, gros)
+  FUEL_GISEMENTS:4,        // gisements d'éclats de métal par carte, quelle que soit sa taille
+  FUEL_CELLULE:30,         // cellule de fuel (consommable)
+  FUEL_DESCENTE:30,        // chaque descente rend du fuel
+  VIE_MARCHE_BAT:20,       // +1 de vie tous les 20 battements en marche (même en combat)
+  VIE_REPOS_BAT:4,         // +1 de vie tous les 4 battements au repos (à l'arrêt, un tour passé)
+  REPOS_MAX:600,           // bouton REPOS : garde-fou, battements d'affilée au plus
+  REPARO_POIDS:2,          // réparobots dans le butin (poids parmi les capsules ; 5 jusqu'au 28 novembre 2026)
+  FORAGE_ENERGIE:5,        // énergie d'un coup de foreuse sur la roche (10 jusqu'au 28 novembre 2026)
+  COURSE_ENERGIE:5,        // énergie d'un pas de course
+  MODULE_VIE_MAX:10,       // Module de puissance : vie maximale en plus (la vie courante monte d'autant)
+  SYMB_VIE:2,              // hack SYMBIOSE : récupération de vie multipliée
+  SYMB_FUEL:1.5,           // hack SYMBIOSE : baisse du fuel multipliée
+  MATIERE_MAX:300,         // plafond de la réserve de Matière (affiché depuis le 29 novembre 2026, appliqué à la refonte)
+  MATIERE_DEPART:10,       // Matière au début d'une partie
+  TIR_MATIERE:1,           // Matière brûlée par un tir, en plus de l'énergie
+};
+// Taille de la carte : réglage « Taille » de Génération, de 1 à 5 ; 4 = la taille d'origine (96 × 64)
+const SIZES=[null,[32,22],[48,32],[72,48],[96,64],[144,96]];
+const NIVEAUX=[null,
+  {recette:'atterrissage',part:{ext:75,bati:20,tunnel:5},taille:4,nom:'Astroport',
+   briques:[{id:'fosses-epaves'},{id:'butin-epaves'},{id:'fablab-garanti'}],
+   mecaniques:['ferrailleurs','recit-astroport','registre-port','rapport-mission']},
+  {recette:'cavernes',part:{ext:80,bati:18,tunnel:2},taille:3,nom:'Cavernes',briques:[],mecaniques:[]},
+  {recette:'base',part:{ext:35,bati:60,tunnel:5},taille:3,nom:'Base',briques:[],mecaniques:[]}];
+return {REGLES,SIZES,NIVEAUX};
+});
