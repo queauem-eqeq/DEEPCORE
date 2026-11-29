@@ -105,7 +105,7 @@ let ICON={};
    bien que 70 % de vie remplissait presque toute la largeur visible. La longueur est maintenant un pourcentage, donc
    juste à toute largeur de colonne et à toute taille de police. Le nombre de caractères n'est plus qu'un remplissage :
    il en faut assez pour déborder, le trop-plein est masqué. */
-const ABAR_CH=48;
+const ABAR_CH=48,MAT_MAX=300;
 function asciiBar(v,max){const p=max>0?Math.max(0,Math.min(100,v/max*100)):0;
   return `<span class="ae">${'░'.repeat(ABAR_CH)}</span><span class="af" style="width:${p.toFixed(2)}%">${'█'.repeat(ABAR_CH)}</span>`;}
 /* Repère de cadence (25 novembre 2026) : d'un coup d'œil, la vitesse de ce que la créature est en train de faire —
@@ -137,8 +137,8 @@ function seenHTML(){
       +(ouv.length?`<div class="ouvhd" title="Ferrailleuses : indifférentes tant qu’on ne les attaque pas et qu’on n’entre pas dans le périmètre de leur épave">À L’OUVRAGE</div>`
         +ouv.slice(0,no).map(e=>ligne(e).replace('<div class="an','<div class="an ouvr')).join('')+plus(ouv.length-no):'')+'</div>');
   }
-  const ins=HOV&&!busy()&&!viseCible()?inspectHTML(HOV):'';   // en mode viseur, la fiche est dans la colonne
-  return ins+(out.join('')||'<div class="none">Rien en vue.</div>');
+  // la fiche de la case survolée n'est plus en tête de la liste : elle a son cadre, sous la mini-carte (29 novembre 2026)
+  return out.join('')||'<div class="none">Rien en vue.</div>';
 }
 let FICHE_H='';
 function side(){
@@ -175,20 +175,26 @@ function side(){
   {const n=G.niv||1,p=profNiv(n),[am,ab]=G.archM?[G.archM,G.archB]:typeof G.amb==='string'?G.amb.split(' · '):[];
     $('cProf').textContent=`Niveau ${n} · ${p?'−'+p:0} m · ${W}×${H}`;$('cMonde').textContent=am||'Personnalisé';
       $('cBati').textContent=ab||'Personnalisé';}
-  $('matN').textContent=G.st.matiere||0;
+  // Matière sur 300 (29 novembre 2026) : jauge en couleur accent, chiffre « réserve/300 » ; le plafond n'est qu'affiché pour l'instant
+  {const m=G.st.matiere||0;$('matT').innerHTML=asciiBar(m,MAT_MAX);$('matN').textContent=m+'/'+MAT_MAX;
+    $('matT').setAttribute('aria-valuenow',m);$('matT').setAttribute('aria-valuemax',MAT_MAX);}
   // statistiques de la foreuse dans le sous-menu « Stats » (25 novembre 2026) : les mêmes valeurs que la fenêtre Équipement, terrain compris
   if(typeof INV_STATS!=='undefined'&&G.inv){const A=eqDe('arme')||null,B=eqDe('armure')||null;
     // sans VIE ni ÉNER : les deux barres du haut les donnent déjà (retirées le 25 novembre 2026)
     // ordre demandé le 26 novembre 2026, indépendant de celui de la fenêtre Équipement
     const lib=Object.fromEntries(INV_STATS);
-    const h=HSTATS_ORDRE.filter(k=>lib[k]).map(k=>{const l=lib[k],c=statVal(k,G.st,A,B,0);
+    let h=HSTATS_ORDRE.filter(k=>lib[k]).map(k=>{const l=lib[k],c=statVal(k,G.st,A,B,0);
       return `<span tabindex="0" data-k="${k}" aria-describedby="stip"><i>${l}</i> <b>${c[1]??c[0]}${k==='crit'?' %':''}</b></span>`;}).join('');
     // réécrit seulement s'il change : sinon l'encadré survolé serait remplacé à chaque battement et l'infobulle sauterait
+    // TIR (29 novembre 2026) : les dégâts de l'arme de tir, à la place de la ligne CANON qui était sous les boutons
+    if(typeof tirDegs==='function'){const [a,b]=tirDegs(tirArme());h+=`<span title="Dégâts de l’arme de tir en cours"><i>TIR</i> <b>${a}-${b}</b></span>`;}
     if(h!==HSTATS_H&&$('hstats')){HSTATS_H=h;$('hstats').innerHTML=h;}if(typeof stipMaj==='function')stipMaj();}   // avalée par le commentaire depuis le 16 novembre 2026 : la matière ne s'affichait plus
   if(!$('inventaire').hidden)invDraw();
   $('msg').innerHTML=seenHTML();
   // fiche de la case visée (28 novembre 2026) : inspection, phaseur, visée d'une capsule ; réécrite seulement si elle change
-  {const vc=viseCible(),f=$('fiche');f.closest('.col').classList.toggle('vise',!!vc);f.hidden=!vc;
+  // Cadre « Inspection » sous la mini-carte (29 novembre 2026) : la case visée (inspection, phaseur, tir, capsule), sinon la
+  // case survolée ; rien ne disparaît plus de la colonne pendant la visée.
+  {const vc=viseCible()||(HOV&&!busy()?HOV:null),f=$('fiche');f.hidden=!vc;$('ficheVide').hidden=!!vc;
     const h=vc?inspectHTML(vc):'';if(h!==FICHE_H){FICHE_H=h;f.innerHTML=h;}}
   logDraw();
 }

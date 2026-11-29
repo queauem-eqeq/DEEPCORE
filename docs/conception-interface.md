@@ -92,6 +92,45 @@ Partie du document de conception (sommaire et règles à ne pas casser : `concep
 
 ## 9. Interface
 
+### Disposition de l'écran et cadres (29 novembre 2026)
+Pensée pour 1920 × 1200 ; la tablette est mise de côté pour l'instant.
+
+**Zones de l'écran**
+
+| Zone | Place | Contenu, de haut en bas |
+|---|---|---|
+| Vue | en haut à gauche, **22 × 22 cases de 32 px (704 × 704), taille fixe** | |
+| Colonne du milieu | à droite de la vue | carte du niveau (niveau, profondeur, taille) ; jauges ; **Stats** ; boutons ; **Statuts** ; **Créatures en vue** |
+| HUD | tout à droite, sur toute la hauteur | **Carte** (mini-carte) ; **Inspection** ; **Inventaire** ; **Lab** ; **Palette** ; **Contrôles** |
+| Journal | sous la vue et la colonne du milieu | |
+
+**Quand la fenêtre change de taille**
+- Les deux colonnes se partagent la largeur restante à parts égales.
+- Réduire la largeur réduit les colonnes et le journal ; réduire la hauteur réduit le journal.
+- La vue ne bouge pas.
+
+**Colonne du milieu**
+- **Jauges** : Vie (bio), Énergie (blanc), Fuel (monde), Matière (accent, sur 300). Le plafond de 300 n'est qu'affiché : la
+  règle n'est pas encore codée.
+- **Alignement** : le chiffre suit la barre, fer à gauche. Stats et boutons tiennent sur la même largeur que les jauges
+  (480 px au plus).
+- **Ligne CANON** : retirée. « TIR a-b » (dégâts de l'arme de tir) s'ajoute aux stats.
+- **Créatures en vue** : colonnes ramenées à gauche.
+
+**HUD**
+- **Inspection** : la fiche de la case visée (inspection X, phaseur, tir, capsule), sinon de la case survolée. Plus rien ne
+  disparaît de la colonne pendant la visée.
+- **Lab** : contient aussi REGEN, MONDE, LIFE, Niv1-3 et PLEIN ÉCRAN.
+
+**Cadres** (`14n-cadres.js`, clé `np-cadres`)
+- **Lesquels** : chaque sous-menu (Stats, Inventaire, Carte, Lab, Palette, Contrôles) et chaque cadre (Statuts, Créatures en
+  vue, Inspection).
+- **Replier** : clic sur le titre.
+- **Détacher** : par la poignée ⠿ du titre. Le cadre flotte alors sur fond noir, où on le pose, et se redimensionne par son
+  coin bas droit.
+- **Remettre en place** : double-clic sur la poignée, ou Lab → « Cadres : remettre en place » pour tous.
+- **Mémoire** : position, taille et repli sont retenus dans le navigateur.
+
 - **« Matière {µ} »** : partout où le jeu parle de la ressource (colonne, fabricateur, journal, objets,
   inspection, sonar, Lab → Items, descente), elle s'écrit « Matière {µ} ». Le « MATIÈRE » du tableau de bord des descentes
   désigne la roche traversée (argile, filon…) et garde son nom.
