@@ -1,4 +1,8 @@
 NP.module('faune',function(NP,ET,ACC){
+const mDNiveaux=NP.m.dNiveaux;
+const mDObjets=NP.m.dObjets;
+const mDGroupes=NP.m.dGroupes;
+const mDEspeces=NP.m.dEspeces;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
 ACC.voitForeuse=voitForeuse;ACC.ouvrProvoque=ouvrProvoque;ACC.hurtRobot=hurtRobot;ACC.stepAway=stepAway;
 Object.assign(NP.m.faune,{distReset,distCarte,prochaineCreature,creatureJoue,spawnAnimals,stepToward,robotDistAvoid,chaseStep,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,fumPose,fumTick,patBfs,distTerre,sortEau,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,patSwap,patMove,patPas,errStep,animalsAct,animalJoue,salleOk,beastFits,lacForeuse,spawnBeasts,poseGroupe,spawnGroupes,robotDist,distFromVol,distFrom,mortForeuse,effTick,glue,zoneBoom,minePartie,explose,beastsAct,beastJoue,regen,fuelInit,fuelPose,survieTick,fuelDescente,spend,packBfs,packTarget,packTick,packMove,packOk,packStep,bleed});
@@ -30,7 +34,7 @@ const terrestre=sp=>!sp.nage&&!sp.aqua&&!sp.vol;
    ×2, eau profonde ×2 : toute eau ×2 depuis le 28 novembre 2026) et jamais le coup ; les nageurs n'en souffrent pas. Avant, une seule VIT servait aux deux et
    un coup prenait toujours un battement : une créature rapide ne pouvait ni frapper en arrivant, ni frapper deux fois.
    Les tirs sur cadence (laser, glu) deviennent des coups : l'intervalle est dcoup, multiplié par sp.cadence pour la glu. */
-const ficheDe=o=>(ET.G.beasts&&ET.G.beasts.includes(o))?mTuiles.BEASTS[o.sp]:mTuiles.SPECIES[o.sp];
+const ficheDe=o=>(ET.G.beasts&&ET.G.beasts.includes(o))?mDEspeces.BEASTS[o.sp]:mDEspeces.SPECIES[o.sp];
 // englué par le canon à glu (o.glu, 14m-tir) : pas et coups deux fois plus longs
 const dpasDe=(o,sp)=>{sp=sp||ficheDe(o);
   return Math.max(10,(sp.dpas||100)*mVisionDeplacementForage.slowOf(ET.G.t[mBase.idx(o.x,o.y)],eauLibre(sp))*(o.glu>0?TIR_GLU_X:1));};
@@ -70,8 +74,8 @@ const animalOk=(x,y,m)=>{if(x<1||y<1||x>=ET.W-1||y>=ET.H-1)return false;const v=
    - spawnAnimals / spawnBeasts : effectifs par espèce lus dans LIFE. Ne sert plus qu'au banc de combat et aux mesures. */
 /* ph : la phase de l'horloge de la créature, tirée au hasard, pour que des bêtes de la même espèce n'agissent pas
    toutes au même instant (prochaineCreature la convertit en o.pret au premier réveil). */
-const newPuce=(x,y,gr)=>({sp:0,x,y,hp:mGeneration.pvDe(mTuiles.SPECIES[0]),ph:Math.random(),flee:0,dir:Math.random()<.5?1:-1,gr});
-const newBeast=(sp,x,y,pack,gr)=>({sp,x,y,hp:mGeneration.pvDe(mTuiles.BEASTS[sp]),ph:Math.random(),hunt:0,dir:-1,pack,gr});
+const newPuce=(x,y,gr)=>({sp:0,x,y,hp:mGeneration.pvDe(mDEspeces.SPECIES[0]),ph:Math.random(),flee:0,dir:Math.random()<.5?1:-1,gr});
+const newBeast=(sp,x,y,pack,gr)=>({sp,x,y,hp:mGeneration.pvDe(mDEspeces.BEASTS[sp]),ph:Math.random(),hunt:0,dir:-1,pack,gr});
 const puceSol=(x,y)=>{const v=ET.G.t[mBase.idx(x,y)];
   return (v===mBase.GROUND||v===mBase.GRASS||v===mBase.FLAT)&&!animalAt(x,y)&&!beastAt(x,y)&&!(x===ET.G.px&&y===ET.G.py);};
 function spawnAnimals(){ET.G.animals=[];ET.G.fauna=[];ET.G.pool=[0];const n=mGroupes.LIFE.puce||0;
@@ -96,7 +100,7 @@ const DETOUR_MAX=10;
 function chaseStep(o,dist,fits,tx=ET.G.px,ty=ET.G.py){const h=dist[mBase.idx(o.x,o.y)],cur=h<0?9999:h;let best=null,bv=cur;
   for(const[dx,dy]of mBase.DIRS){const nx=o.x+dx,ny=o.y+dy;if(!fits(nx,ny)||!mGeneration.diagOk(o.x,o.y,dx,dy))continue;const v=dist[mBase.idx(nx,ny)];
     if(v>=0&&v<bv){bv=v;best=[nx,ny,dx];}}
-  if(!best&&cur>1){const d2=robotDistAvoid(o,tx,ty,mouilleOk(ET.G.beasts&&ET.G.beasts.includes(o)?mTuiles.BEASTS[o.sp]:mTuiles.SPECIES[o.sp],o)),
+  if(!best&&cur>1){const d2=robotDistAvoid(o,tx,ty,mouilleOk(ET.G.beasts&&ET.G.beasts.includes(o)?mDEspeces.BEASTS[o.sp]:mDEspeces.SPECIES[o.sp],o)),
     h2=d2[mBase.idx(o.x,o.y)];
     if(h2>0&&h2<=cur+DETOUR_MAX){let b2=h2;
       for(const[dx,dy]of mBase.DIRS){const nx=o.x+dx,ny=o.y+dy;if(!fits(nx,ny)||!mGeneration.diagOk(o.x,o.y,dx,dy))continue;const v=d2[mBase.idx(nx,ny)];
@@ -249,7 +253,7 @@ function patInteret(hx,hy){const c=[];for(const s of ET.G.sites||[])c.push([s.x,
       if(h>=0&&h<40&&ET.G.t[mBase.idx(a,b)]!==mBase.DOOR){best=[a,b];bv=dd;break;}}}
   return best||[hx,hy];}
 function patInit(g,id,mb){const o=mb[0],P={pat:g.pat,hx:o.x,hy:o.y,k:0,pause:0,age:0,sp:mb.length<=1?0:mb.length<=4?1:2,
-    eau:mb.every(m=>ET.G.beasts.includes(m)&&mTuiles.BEASTS[m.sp].aqua)?1:mb.every(m=>ET.G.beasts.includes(m)&&mTuiles.BEASTS[m.sp].nage)?2:0};
+    eau:mb.every(m=>ET.G.beasts.includes(m)&&mDEspeces.BEASTS[m.sp].aqua)?1:mb.every(m=>ET.G.beasts.includes(m)&&mDEspeces.BEASTS[m.sp].nage)?2:0};
   if(g.pat==='ronde'){P.pts=patPoints(P,mBase.rnd(3,4),7,13);if(P.pts.length<2)P.pts=patPoints(P,3,3,7);}
   else if(g.pat==='sentinelle')P.pts=[[P.hx,P.hy],...patPoints(P,mBase.rnd(1,2),5,10)];
   else if(g.pat==='territoire')P.pts=patPoints(P,1,2,6);
@@ -456,7 +460,7 @@ function patTick(){ET.PATD={};ET.PAT_BT++;if(!ET.G.patr||ET.G.over)return;const 
    étroit se traversent donc au lieu de se bloquer. Jamais avec un ennemi qui chasse ou qui a repéré la foreuse, ni avec une
    mine armée ; chaque créature ne change de place qu'une fois par battement ; chacune doit pouvoir tenir sur la case de
    l'autre (une torpille ne sort pas de l'eau). En chasse, rien ne change : les ennemis se gênent et se contournent. */
-const terrOk=(o,x,y)=>{const sp=ET.G.beasts.includes(o)?mTuiles.BEASTS[o.sp]:mTuiles.SPECIES[o.sp],v=ET.G.t[mBase.idx(x,y)];
+const terrOk=(o,x,y)=>{const sp=ET.G.beasts.includes(o)?mDEspeces.BEASTS[o.sp]:mDEspeces.SPECIES[o.sp],v=ET.G.t[mBase.idx(x,y)];
   return !(sp.aqua&&!isWater(v))&&canWalk(v,mouilleOk(sp,o));};
 function patSwap(o,d){if(o.sw===ET.PAT_BT)return false;let best=null,bv=d[mBase.idx(o.x,o.y)];
   for(const [dx,dy] of mBase.DIRS){const nx=o.x+dx,ny=o.y+dy;if(!mGeneration.diagOk(o.x,o.y,dx,dy))continue;const v=d[mBase.idx(nx,ny)];if(v<0||v>=bv)continue;
@@ -493,7 +497,7 @@ function animalsAct(){
   if(!ET.G.animals||ET.G.over)return;let fled=null,swarm=null;
   // Puce étourdie par une batterie : comme les autres robots, elle ne fait rien (22 novembre 2026 ; avant, elle n’en tenait pas compte)
   for(const a of ET.G.animals){if(ET.G.over)break;if(a.stun>0){a.stun--;continue;}
-    const sp=mTuiles.SPECIES[a.sp],sees=aOuvrage(a)?false:ACC.voitForeuse(a,!!a.aware);
+    const sp=mDEspeces.SPECIES[a.sp],sees=aOuvrage(a)?false:ACC.voitForeuse(a,!!a.aware);
     if(sees){if(!a.aware)alerte(a);a.aware=1;spot(a);}
     else if(a.aware&&a.search>0&&--a.search===0){a.aware=0;a.enraged=false;forget(a);}   // fouille terminée : il oublie
     else if(a.aware&&!a.mem)a.aware=0;
@@ -509,7 +513,7 @@ function animalsAct(){
   else if(fled){mGeneration.sayMore(`${UnNom(fled)} recule.`);mSons.SFX.chirp();}
 }
 // Une action d'animal, sur son horloge : un coup (dcoup) ou un pas (dpas). Rend la durée de ce qu'il a fait.
-function animalJoue(a){const sp=mTuiles.SPECIES[a.sp];
+function animalJoue(a){const sp=mDEspeces.SPECIES[a.sp];
   if(a.stun>0)return dpasDe(a,sp);                                   // étourdi : son temps passe sans qu'il agisse
   const mA=mouilleOk(sp,a),okA=(x,y)=>animalOk(x,y,mA),dist=distCarte(mA,false);
   if(a.mode==='attack'&&canHit(a)){ACC.hurtRobot(a,sp);return dcoupDe(a,sp);}
@@ -539,7 +543,7 @@ function salleOk(b,x,y){if(b.salle==null||b.libre)return true;
   const m=ET.G.mods&&ET.G.mods[b.salle],a=m&&m.salle;if(!a||!a.length)return true;
   let S=SALLE_SET.get(a);if(!S){S=new Set(a);SALLE_SET.set(a,S);}
   return S.has(mBase.idx(x,y));}
-function beastFits(b,x,y){const spB=mTuiles.BEASTS[b.sp],mB=mouilleOk(spB,b);
+function beastFits(b,x,y){const spB=mDEspeces.BEASTS[b.sp],mB=mouilleOk(spB,b);
   if(ET.G.balises&&ET.G.balises.length&&FOOT.some(([dx,dy])=>mObjets.baliseAt(x+dx,y+dy)))return false;
   for(const[dx,dy]of FOOT){const cx=x+dx,cy=y+dy;if(cx<1||cy<1||cx>=ET.W-1||cy>=ET.H-1)return false;
   if(!salleOk(b,cx,cy))return false;                                     // ennemi de module : il ne sort pas de sa salle
@@ -559,11 +563,11 @@ function lacForeuse(){const cle=ET.G.turn+'|'+ET.G.px+'|'+ET.G.py;if(LAC.cle===c
     for(const [dx,dy] of mBase.DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=ET.W||ny>=ET.H)continue;const j=mBase.idx(nx,ny),v=ET.G.t[j];
       if(!m[j]&&(v===mBase.DEEP||v===mBase.LIQ)){m[j]=1;pile.push(j);}}}
   return LAC.m=m;}
-const beastCache=b=>{if(!mTuiles.BEASTS[b.sp].cache||ET.G.t[mBase.idx(b.x,b.y)]!==mBase.DEEP)return false;const m=lacForeuse();return !(m&&m[mBase.idx(b.x,b.y)]);};
+const beastCache=b=>{if(!mDEspeces.BEASTS[b.sp].cache||ET.G.t[mBase.idx(b.x,b.y)]!==mBase.DEEP)return false;const m=lacForeuse();return !(m&&m[mBase.idx(b.x,b.y)]);};
 const beastVisible=b=>!beastCache(b)&&!(b.camo>0&&Math.max(Math.abs(b.x-ET.G.px),Math.abs(b.y-ET.G.py))>1)&&(!ET.fog||FOOT.some(([dx,dy])=>ET.vis[mBase.idx(b.x+dx,b.y+dy)]));
 function spawnBeasts(){ET.G.beasts=[];ET.G.beastSeen={};ET.G.packs={};let packId=0;
   const tryPut=(sp,x,y,pack)=>{const b=newBeast(sp,x,y,pack,-1);if(!beastFits(b,x,y))return false;ET.G.beasts.push(b);return true;};
-  mTuiles.BEASTS.forEach((sp,i)=>{let left=mGroupes.LIFE[sp.key]||0;
+  mDEspeces.BEASTS.forEach((sp,i)=>{let left=mGroupes.LIFE[sp.key]||0;
     if(sp.pack){const PACK_SIZES=[2,3,4,4];   // bandes de 2 à 4, jamais d'individu seul
       for(let t=0;left>0&&t<400;t++){const cx=mBase.rnd(3,ET.W-4),cy=mBase.rnd(3,ET.H-4);if(Math.hypot(cx-ET.G.px,cy-ET.G.py)<mBase.SZ(20,6))continue;
         let n=Math.min(left,PACK_SIZES[mBase.rnd(0,PACK_SIZES.length-1)]);if(left-n===1)n=left<=5?left:n-1;let put=0;
@@ -578,9 +582,9 @@ function spawnBeasts(){ET.G.beasts=[];ET.G.beastSeen={};ET.G.packs={};let packId
    bloc autour d'un point, loin de la foreuse ; s'il ne trouve pas sa place (pas d'eau pour des torpilles…), il est écarté
    après trois échecs. Chaque créature garde le rang de son groupe (gr) : il servira aux styles de patrouille. */
 // aucun style choisi : tous sont possibles
-function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[g.pat]:mGroupes.PATS.map(p=>p[0]);
+function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[g.pat]:mDGroupes.PATS.map(p=>p[0]);
   g=Object.assign({},g,{pat:l[mBase.rnd(0,l.length-1)]});}   // plusieurs styles cochés : ce groupe-ci en tire un
-  const esp=k=>k==='puce'?-1:mTuiles.BEASTS.findIndex(b=>b.key===k);
+  const esp=k=>k==='puce'?-1:mDEspeces.BEASTS.findIndex(b=>b.key===k);
   const mb=[];for(const m of g.m){const s=esp(m.k);if(m.k!=='puce'&&s<0)continue;
     for(let n=mBase.rnd(Math.min(m.min,m.max),Math.max(m.min,m.max));n>0;n--)mb.push(s);}
   if(!mb.length)return 'vide';   // tous les effectifs tirés valent 0 : rien à poser, ni échec ni dépense
@@ -606,10 +610,10 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
       for(let u=0;u<50&&!put;u++){const r=u<6?1:u<25?2:3,x=cx+mBase.rnd(-r,r),y=cy+mBase.rnd(-r,r);if(x<2||y<2||x>ET.W-3||y>ET.H-3)continue;
         if(lieu&&u<30&&lieuDe(mBase.idx(x,y))!==lieu)continue;
         if(s<0){if(!puceSol(x,y))continue;const a=newPuce(x,y,gi);a.gi=id;ET.G.animals.push(a);posA.push(a);put=true;}
-        else{const sp=mTuiles.BEASTS[s],b=newBeast(s,x,y,(sp.pack||g.pat==='voyage')?id:-1,gi);b.gi=id;if(!beastFits(b,x,y))continue;
+        else{const sp=mDEspeces.BEASTS[s],b=newBeast(s,x,y,(sp.pack||g.pat==='voyage')?id:-1,gi);b.gi=id;if(!beastFits(b,x,y))continue;
           ET.G.beasts.push(b);posB.push(b);put=true;}}
       if(!put){ok=false;break;}}
-    if(ok){patInit(g,id,[...posB,...posA]);if(mGroupes.GR_ROLES.includes(g.role)){patRole(g,id,[...posB,...posA],epv);ouvrDepart(id,premiere&&epv>=0);}return true;}
+    if(ok){patInit(g,id,[...posB,...posA]);if(mDGroupes.GR_ROLES.includes(g.role)){patRole(g,id,[...posB,...posA],epv);ouvrDepart(id,premiere&&epv>=0);}return true;}
     ET.G.animals=ET.G.animals.filter(a=>!posA.includes(a));ET.G.beasts=ET.G.beasts.filter(b=>!posB.includes(b));}
   return false;}
 // Mécanique « ferrailleurs » : les groupes au rôle ferrailleur découpent les épaves (il en faut sur la carte)
@@ -627,7 +631,7 @@ function spawnGroupes(){ET.G.animals=[];ET.G.fauna=[];ET.G.pool=[0];ET.G.beasts=
   // lieux présents ; un lieu ne dépasse pas PART_PLAFOND fois sa part de surface, le surplus va aux autres à proportion de leur part
   const cases={ext:[],bati:[],tunnel:[]};for(let i=0;i<ET.W*ET.H;i++)if(canWalk(ET.G.t[i],true))cases[lieuDe(i)].push(i);
   const tot=cases.ext.length+cases.bati.length+cases.tunnel.length||1,lieux={},bud={};let depense=0;
-  {let libres=mGroupes.LIEUX.map(l=>l[0]).filter(l=>cases[l].length&&NV.part[l]>0),resteB=total;
+  {let libres=mDGroupes.LIEUX.map(l=>l[0]).filter(l=>cases[l].length&&NV.part[l]>0),resteB=total;
    for(let t=0;t<3&&libres.length;t++){const sp=libres.reduce((a,l)=>a+NV.part[l],0),
      trop=libres.filter(l=>resteB*NV.part[l]/sp>total*mGroupes.PART_PLAFOND*cases[l].length/tot);
      if(!trop.length){for(const l of libres)bud[l]=resteB*NV.part[l]/sp;break;}
@@ -643,13 +647,13 @@ function spawnGroupes(){ET.G.animals=[];ET.G.fauna=[];ET.G.pool=[0];ET.G.beasts=
     if(r===true){const c=Math.max(1,g.cout);lieux[l].dep+=c;depense+=c;id++;pose[g.n]=(pose[g.n]||0)+1;return c;}
     if(r!=='vide')rate[gi+l]=(rate[gi+l]||0)+1;return 0;};
   // 1. chaque lieu dépense sa part, du plus grand au plus petit
-  for(const [l] of mGroupes.LIEUX.slice().sort((a,b)=>cases[b[0]].length-cases[a[0]].length)){const b=Math.round(bud[l]||0);
+  for(const [l] of mDGroupes.LIEUX.slice().sort((a,b)=>cases[b[0]].length-cases[a[0]].length)){const b=Math.round(bud[l]||0);
     let reste=b;lieux[l]={b,dep:0};
     for(let t=0;t<300;t++){const ok=possibles(l,reste);if(!ok.length)break;reste-=achete(ok,l);}}
   // 2. les restes : une passe de plus sur les lieux qui ont encore des groupes possibles (part du niveau non nulle), tirés selon
   // cette part ; un lieu mis à 0 % dans LIFE ne reçoit rien
   let restes=total-depense;
-  for(let t=0;t<300&&restes>0;t++){const cand=mGroupes.LIEUX.map(([l])=>[l,NV.part[l]>0?possibles(l,restes):[]]).filter(([,ok])=>ok.length);if(!cand.length)break;
+  for(let t=0;t<300&&restes>0;t++){const cand=mDGroupes.LIEUX.map(([l])=>[l,NV.part[l]>0?possibles(l,restes):[]]).filter(([,ok])=>ok.length);if(!cand.length)break;
     const pl=cand.map(([l])=>NV.part[l]);let tir=Math.random()*pl.reduce((a,b)=>a+b,0),k=0;while(k<cand.length-1&&(tir-=pl[k])>0)k++;
     restes-=achete(cand[k][1],cand[k][0]);}
   // ce que la fenêtre LIFE affiche de la carte en cours
@@ -688,7 +692,7 @@ const DE_DEFAUT={n:1,f:6,p:5};
 const armeDe=d=>(d&&d.de)||DE_DEFAUT;
 const deTxt=d=>`${d.n}d${d.f}${d.p?(d.p>0?'+':'')+d.p:''}`;
 const deTire=d=>{let s=d.p;for(let i=0;i<d.n;i++)s+=1+Math.floor(Math.random()*d.f);return s;};
-const eqDe=slot=>{const o=(ET.G.inv||[]).find(o=>o.eq&&mInventaire.ITEMS[o.k]&&mInventaire.ITEMS[o.k].slot===slot);return o?mInventaire.ITEMS[o.k]:null;};
+const eqDe=slot=>{const o=(ET.G.inv||[]).find(o=>o.eq&&mDObjets.ITEMS[o.k]&&mDObjets.ITEMS[o.k].slot===slot);return o?mDObjets.ITEMS[o.k]:null;};
 const powEcart=(d,st)=>d&&d.req?st.power-d.req:0;
 const armeFact=(st,d)=>{const e=powEcart(d,st);return e<0?Math.pow(POW_MANQUE,-e):Math.pow(POW_EXCES,e);};
 const armureDef=(st,d)=>{const e=powEcart(d,st);return e<0?POW_DEF_MANQUE*e:POW_DEF_EXCES*e;};
@@ -725,7 +729,7 @@ const LeNom=sp=>{const a=leNom(sp);return a[0].toUpperCase()+a.slice(1);};
 const unNom=sp=>(sp.fem?'une ':'un ')+nomDe(sp);
 const UnNom=sp=>{const a=unNom(sp);return a[0].toUpperCase()+a.slice(1);};
 const LesNoms=sp=>{const n=nomDe(sp);return 'Les '+n+(/s$/.test(n)?'':'s');};
-function hurtRobot(b,sp,o){sp=sp||mTuiles.BEASTS[b.sp];o=o||{};const le=LeNom(sp),nom='',verbe=o.laser?'tire':'attaque';
+function hurtRobot(b,sp,o){sp=sp||mDEspeces.BEASTS[b.sp];o=o||{};const le=LeNom(sp),nom='',verbe=o.laser?'tire':'attaque';
   // la foreuse est attaquée, que le coup porte ou non : les puces qui suivent attaquent
   const ch=hitChance(sp.pre,robotDef());engage();
   // geste : le bond de l'attaquant, ou le trait du laser — droit sur la foreuse s'il touche, à côté s'il rate
@@ -778,12 +782,12 @@ function zoneBoom(x,y){const out=[],bord=[];
 const dansZone=(z,x,y)=>z.some(c=>c[0]===x&&c[1]===y);
 /* Une mine abattue à distance (décharge de batterie, laser, onde sismique) explose ; abattue au contact par la foreuse, elle
    éclate comme les autres sans exploser (28 novembre 2026). À appeler une fois la mine retirée de la liste. */
-function minePartie(c){if(ET.G&&!ET.G.over&&c&&mTuiles.BEASTS[c.sp]&&mTuiles.BEASTS[c.sp].mine)explose(c);}
-function explose(b){const sp=mTuiles.BEASTS[b.sp],k=ET.G.beasts.indexOf(b);if(k>=0)ET.G.beasts.splice(k,1);
+function minePartie(c){if(ET.G&&!ET.G.over&&c&&mDEspeces.BEASTS[c.sp]&&mDEspeces.BEASTS[c.sp].mine)explose(c);}
+function explose(b){const sp=mDEspeces.BEASTS[b.sp],k=ET.G.beasts.indexOf(b);if(k>=0)ET.G.beasts.splice(k,1);
   const zone=zoneBoom(b.x,b.y),dans=o=>dansZone(zone,o.x,o.y),vu=ET.vis[mBase.idx(b.x,b.y)];
   ACC.addFx({kind:'boom',x:b.x,y:b.y,cases:zone,dur:420});
     if(vu||dans({x:ET.G.px,y:ET.G.py})||cheb(b,ET.G.px,ET.G.py)<=10){ACC.addFx({kind:'shake',amp:9,dur:320});mSons.SFX.explode();}
-  for(const [liste,fiches] of [[ET.G.beasts,mTuiles.BEASTS],[ET.G.animals||[],mTuiles.SPECIES]])for(const o of [...liste])if(dans(o)){const dm=Math.round(mGeneration.dmgDe(sp)*mGeneration.powFact(b));
+  for(const [liste,fiches] of [[ET.G.beasts,mDEspeces.BEASTS],[ET.G.animals||[],mDEspeces.SPECIES]])for(const o of [...liste])if(dans(o)){const dm=Math.round(mGeneration.dmgDe(sp)*mGeneration.powFact(b));
     o.hp=(o.hp??mGeneration.pvDe(fiches[o.sp]))-dm;
     ACC.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:ET.PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);bleed(o.x,o.y);
       if(liste===ET.G.beasts)mObjets.butinMort(o);else if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(o,0);}}
@@ -818,14 +822,14 @@ function beastsAct(){
   mVisionDeplacementForage.turnStealth();distReset();
   if(!ET.G.beasts||!ET.G.beasts.length||ET.G.over)return;mObjets.baliseTick();
     let charged=null;const boom=[];packTick();
-  for(const b of ET.G.beasts){if(ET.G.over)break;const sp=mTuiles.BEASTS[b.sp];
+  for(const b of ET.G.beasts){if(ET.G.over)break;const sp=mDEspeces.BEASTS[b.sp];
     if(b.bers>0)b.bers--;if(b.camo>0)b.camo--;if(b.tient&&!nearRobot(b))b.tient=0;
     if(b.stun>0){b.stun--;continue;}                                                 // étourdi par une batterie : il ne fait rien
     const sees=aOuvrage(b)?false:ACC.voitForeuse(b,b.hunt>0);   // à l'ouvrage, elle ne voit pas la foreuse (ouvrTick)
     if(sees){if(!b.hunt&&beastVisible(b))charged=charged||sp;if(!b.hunt)alerte(b);b.hunt=1;spot(b);
       if(ET.G.px!==b.x)b.dir=Math.sign(ET.G.px-b.x);
       // seuls les relais partagent ce qu'un des leurs voit — pas les autres espèces de leur groupe (20 novembre 2026)
-      if(sp.pack)for(const o of mates(b))if(mTuiles.BEASTS[o.sp].pack){if(!o.hunt)alerte(o);o.hunt=1;spot(o);}}
+      if(sp.pack)for(const o of mates(b))if(mDEspeces.BEASTS[o.sp].pack){if(!o.hunt)alerte(o);o.hunt=1;spot(o);}}
     else if(b.hunt&&b.search>0&&--b.search===0){b.hunt=0;forget(b);}                // fouille terminée : il oublie
     else if(b.hunt&&!b.mem)b.hunt=0;
     b.sees=sees;
@@ -834,7 +838,7 @@ function beastsAct(){
     if(sp.mine&&b.fuse>0&&--b.fuse<=0)boom.push(b);
     // soudeur : répare l'allié le plus abîmé à portée
     if(sp.soin&&!b.stun){let c=null,m=0;for(const o of ET.G.beasts){if(o===b||cheb(o,b.x,b.y)>(sp.portee||3))continue;
-      const q=mGeneration.pvMax(o,mTuiles.BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
+      const q=mGeneration.pvMax(o,mDEspeces.BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
       if(c){const h=Math.min(sp.soin,m);c.hp+=h;if(beastVisible(c)){ACC.addFx({kind:'num',x:c.x,y:c.y,txt:'+'+h,col:ET.PAL['2'],dur:750});
         ACC.addFx({kind:'laser',o:b,x:c.x,y:c.y,ox:0,oy:0,dur:260});}}}
   }
@@ -844,7 +848,7 @@ function beastsAct(){
 /* Une action d'ennemi, sur son horloge. Rend la durée de ce qu'il vient de faire : un coup (dcoup, multiplié par
    sp.cadence pour la glu) ou un pas (dpas, allongé par le terrain). Dans l'ordre : étourdi, balise qui l'attire,
    mine (armée elle ne bouge plus, sinon elle s'arme au contact), recul, glu, laser, corps à corps, déplacement. */
-function beastJoue(b){const sp=mTuiles.BEASTS[b.sp],fits=(x,y)=>beastFits(b,x,y),mouille=mouilleOk(sp,b);
+function beastJoue(b){const sp=mDEspeces.BEASTS[b.sp],fits=(x,y)=>beastFits(b,x,y),mouille=mouilleOk(sp,b);
   if(b.stun>0)return dpasDe(b,sp);                                   // étourdi : son temps passe sans qu'il agisse
   // attiré par une balise posée : il s'acharne sur elle (23 novembre 2026)
   if(b.leurre){const d=mObjets.baliseJoue(b,sp);if(d)return d;}
@@ -884,28 +888,28 @@ function regen(wait){if(ET.G.over)return;ET.G.st.energie=Math.min(ET.G.st.energi
      foreuse est à l'arrêt et passe son tour) ; × SYMB_VIE avec SYMBIOSE. Les compteurs (fuelT, secT, vieT) vivent dans G.st :
      ils suivent la foreuse d'un niveau à l'autre et dans une partie enregistrée.
    G.reposT : le tour où la foreuse s'est reposée en dernier (statut « Repos », 11-interface). */
-function fuelInit(st){if(!st)return;if(!(st.fuelMax>0))st.fuelMax=mBase.REGLES.FUEL_MAX;if(typeof st.fuel!=='number'||!isFinite(st.fuel))st.fuel=st.fuelMax;}
-const fuelAlerte=st=>st.fuel<st.fuelMax*mBase.REGLES.FUEL_ALERTE;
+function fuelInit(st){if(!st)return;if(!(st.fuelMax>0))st.fuelMax=mDNiveaux.REGLES.FUEL_MAX;if(typeof st.fuel!=='number'||!isFinite(st.fuel))st.fuel=st.fuelMax;}
+const fuelAlerte=st=>st.fuel<st.fuelMax*mDNiveaux.REGLES.FUEL_ALERTE;
 // le fuel change : messages au passage sous l'alerte et à sec
 function fuelPose(st,n){const av=st.fuel;st.fuel=Math.max(0,Math.min(st.fuelMax,n));
   if(st.fuel<=0&&av>0)mGeneration.sayMore('FUEL : 0. RÉSERVE À SEC. RÉPARATION SUSPENDUE. COQUE EN DÉGRADATION.','warn');
-  else if(fuelAlerte(st)&&!(av<st.fuelMax*mBase.REGLES.FUEL_ALERTE))mGeneration.sayMore(`FUEL : ${Math.round(mBase.REGLES.FUEL_ALERTE*100)} %. RÉSERVE BASSE. SOURCE : ÉCLATS DE MÉTAL.`,'warn');
+  else if(fuelAlerte(st)&&!(av<st.fuelMax*mDNiveaux.REGLES.FUEL_ALERTE))mGeneration.sayMore(`FUEL : ${Math.round(mDNiveaux.REGLES.FUEL_ALERTE*100)} %. RÉSERVE BASSE. SOURCE : ÉCLATS DE MÉTAL.`,'warn');
   return st.fuel-av;}
 function survieTick(wait){const st=ET.G.st;if(!st||ET.G.over)return;fuelInit(st);const symb=st.symb>0;
-  st.fuelT=(st.fuelT||0)+(symb?mBase.REGLES.SYMB_FUEL:1);
-  while(st.fuelT>=mBase.REGLES.FUEL_BAISSE_BAT-1e-9){st.fuelT-=mBase.REGLES.FUEL_BAISSE_BAT;if(st.fuel>0)fuelPose(st,st.fuel-1);}
+  st.fuelT=(st.fuelT||0)+(symb?mDNiveaux.REGLES.SYMB_FUEL:1);
+  while(st.fuelT>=mDNiveaux.REGLES.FUEL_BAISSE_BAT-1e-9){st.fuelT-=mDNiveaux.REGLES.FUEL_BAISSE_BAT;if(st.fuel>0)fuelPose(st,st.fuel-1);}
   if(wait)ET.G.reposT=ET.G.turn;
   if(st.fuel<=0){st.vieT=0;st.secT=(st.secT||0)+1;
-    if(st.secT>=mBase.REGLES.SEC_PERTE_BAT){st.secT=0;st.secN=(st.secN||0)+1;st.vie-=1;
+    if(st.secT>=mDNiveaux.REGLES.SEC_PERTE_BAT){st.secT=0;st.secN=(st.secN||0)+1;st.vie-=1;
       if(typeof ACC.addFx==='function')ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-1',col:ET.PAL['4'],dur:750});
       if(st.vie<=0&&mortForeuse({fuel:1}))mGeneration.sayMore('FUEL : 0. COQUE : 0. UNITÉ PERDUE.','warn');}
     return;}
   st.secT=0;
   if(st.vie<=0||st.vie>=st.vieMax){st.vieT=0;return;}
-  st.vieT=(st.vieT||0)+(symb?mBase.REGLES.SYMB_VIE:1)/(wait?mBase.REGLES.VIE_REPOS_BAT:mBase.REGLES.VIE_MARCHE_BAT);
+  st.vieT=(st.vieT||0)+(symb?mDNiveaux.REGLES.SYMB_VIE:1)/(wait?mDNiveaux.REGLES.VIE_REPOS_BAT:mDNiveaux.REGLES.VIE_MARCHE_BAT);
   if(st.vieT>=1-1e-9){st.vieT-=1;st.vie=Math.min(st.vieMax,st.vie+1);}}
 // la descente rend du fuel (07-generation, niveauSuivant)
-function fuelDescente(){const st=ET.G.st;fuelInit(st);const g=fuelPose(st,st.fuel+mBase.REGLES.FUEL_DESCENTE);
+function fuelDescente(){const st=ET.G.st;fuelInit(st);const g=fuelPose(st,st.fuel+mDNiveaux.REGLES.FUEL_DESCENTE);
   if(g>0)mGeneration.sayMore(`FUEL : +${g} RÉCUPÉRÉ DANS LE PUITS. RÉSERVE : ${Math.floor(st.fuel)}/${st.fuelMax}.`,'good');}
 // Coup de foreuse : consomme de l'énergie ; refusé si la réserve est insuffisante
 function spend(){const c=coutE(ET.G.st.cout);if(ET.G.st.energie<c){mGeneration.say(`Énergie insuffisante pour frapper (${Math.floor(ET.G.st.energie)}/${c}). Attendez qu’elle se recharge.`,'warn');

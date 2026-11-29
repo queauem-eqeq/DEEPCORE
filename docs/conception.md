@@ -45,7 +45,7 @@ Documents d'histoire (recopiés du projet claude.ai le 28 novembre 2026 ; **ils 
 - **La vie remonte seule, contre du fuel** (règle levée le 28 novembre 2026 : jusque-là, « pas de réparation automatique »).
   +1 vie tous les 20 battements en marche, tous les 4 au repos (à l'arrêt, un tour passé) ; le **fuel** baisse en permanence
   (1 tous les 12 battements) et, à sec, plus rien ne répare et la coque perd 1 vie tous les 5 battements. Toutes les valeurs
-  sont dans `REGLES` (`00-base.js`) ; détail : `conception-joueur.md`, « Fuel, vie qui remonte, repos ».
+  sont dans `REGLES` (`d-niveaux.js`) ; détail : `conception-joueur.md`, « Fuel, vie qui remonte, repos ».
 - **Aucune règle cachée ne modifie un chiffre que le joueur règle dans le Lab** (Bestiaire, Groupes, LIFE, Items) : ce qui est
   écrit dans le Lab est ce qui joue, à tous les niveaux. Pour durcir un niveau : son budget, ses groupes, ses espèces
   (29 novembre 2026, après le retrait de `MENACE_NB`, de `dens` et de `MENACE_DEG`).
@@ -60,7 +60,7 @@ Documents d'histoire (recopiés du projet claude.ai le 28 novembre 2026 ; **ils 
   par son module (`mBase.idx`), ce qui change vit dans `ET`, une fonction remplaçable est une accroche `ACC`. Un nouveau fichier
   s'écrit `NP.module('nom', function(NP, ET, ACC){ … return {…}; })` et s'ajoute en balise `<script>` dans `index.html`, avant `99-fin.js`.
 - **Le moteur ne demande jamais « est-on au niveau N ? »** : ce qui est propre à un niveau est une brique ou une mécanique citée dans
-  sa ligne de `NIVEAUX` (`00-base.js`).
+  sa ligne de `NIVEAUX` (`d-niveaux.js`).
 - **Quand la forme de la partie (`G`) change** : avancer `SAUVE_VERSION` et ajouter la conversion dans `SAUVE_CONV` (`15-intro.js`).
 - Avant de reproposer une idée, vérifier dans `historique.md` qu'elle n'a pas déjà été essayée et écartée.
 

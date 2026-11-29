@@ -1,4 +1,6 @@
 NP.module('inventaire',function(NP,ET,ACC){
+const mDObjets=NP.m.dObjets;
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.inventaire,{invMigre,artHTML,modHTML,invApply,invFix,invSay,invChanged,consoTemps,viseeStart,viseeVers,viseeOk,robotTiles,invTake,invEquip,caseSol,invDrop,invPickup,invDelta,deHTML,reqHTML,invHyp,statVal,statInfo,stipHTML,stipMaj,statsHTML,invHTML,invDraw,sacHTML,sacDraw,sacJeter,sacFix,sacNav,sacFerme,sacKey,invOpen,invKey});
 const mBase=NP.m.base,mFaune=NP.m.faune,mObjets=NP.m.objets,mVisionDeplacementForage=NP.m.visionDeplacementForage,mTir=NP.m.tir,mHacks=NP.m.hacks,mGeneration=NP.m.generation,mRendu=NP.m.rendu,mSons=NP.m.sons,mTuiles=NP.m.tuiles,mMachines=NP.m.machines,mTuilesEditables=NP.m.tuilesEditables,mInterface=NP.m.interface,mSouris=NP.m.souris;
 /* ---------- Inventaire et équipement (13 novembre 2026) ----------
@@ -17,82 +19,11 @@ const mBase=NP.m.base,mFaune=NP.m.faune,mObjets=NP.m.objets,mVisionDeplacementFo
 /* Emplacements (28 novembre 2026, bloc D du chantier « Survie ») : l'arme de forage, l'arme de tir, l'armure et 5 objets équipables
    (« acc », 3 jusqu'au 28 novembre 2026). Les hacks ont leurs emplacements à part (14g). Une ancienne partie qui en porterait plus
    que la limite garde tout (rien n'est retiré) : on ne peut simplement plus en équiper d'autre avant d'être repassé sous la limite. */
-const SLOTS={arme:{n:1,nom:'Arme de forage',g:'/'},tir:{n:1,nom:'Arme de tir',g:'}'},armure:{n:1,nom:'Armure',g:'['},acc:{n:5,nom:'Accessoire',g:'='}};
-// libellé, sens favorable (+1 : plus c'est haut mieux c'est ; −1 : l'inverse), unité
-const MODS={degats:['DEG',1,''],pre:['PRE',1,''],crit:['CRIT',1,' %'],def:['DEF',1,''],pas:['Pas',-1,''],capteur:['EYE',1,''],
-  power:['POW',1,''],vieMax:['Vie max',1,''],energieMax:['Énergie max',1,''],dis:['DIS',-1,''],detec:['DET',1,''],coup:['Coup',-1,'']};
-const ITEMS={
-  foreuse:{n:'Foreuse',f:1,slot:'arme',req:10,de:{n:1,f:6,p:5},mod:{},base:1,
-    d:'L’outil d’origine de '+ET.NOM_FOREUSE+', équilibré : c’est l’arme de référence.',
-    art:["    █▓▓▓▓▓█    ", "   ▐▒▒▒▒▒▒▒▌   ", "    ▀▒▒▒▒▒▀    ", "     ▀▒▒▒▀     ", "      ▀▒▀      ", "       ▀       "],
-    col:["....3111113....", "...211111112...", "....2111112....", ".....21112.....", "......212......", ".......2......."]},
-  usine:{n:'Coque d’usine',slot:'armure',req:10,mod:{def:10},
-    d:'La coque de série, montée au départ. Sans elle, '+ET.NOM_FOREUSE+' n’a aucune défense.',
-    art:["  ▄▄       ▄▄  ", "  █▓▀▀▀▀▀▀▀▓█  ", "  █▓▓▓▐█▌▓▓▓█  ", "   ▀▄▓▓▓▓▓▄▀   ", "     ▀▀▀▀▀     "],
-    col:["..33.......33..", "..31333333313..", "..31113331113..", "...331111133...", ".....33333....."]},
-  servo:{n:'Servomoteur',slot:'acc',mod:{pas:-25},
-    d:'Entraînement plus nerveux : '+ET.NOM_FOREUSE+' se déplace plus vite.',
-    art:["       │       ", "    ·┌─┴─┐·    ", "  ───┤▓+▓├───  ", "    ·└─┬─┘·    ", "       │       "],
-    col:[".......3.......", "....3333333....", "..33331d13333..", "....3333333....", ".......3......."]},
-  optique:{n:'Téléobjectif',slot:'acc',mod:{capteur:3},
-    d:'Capteur à grande focale : '+ET.NOM_FOREUSE+' voit plus loin.',
-    art:["     ▄▄▄▄▄     ", "   ▄▀▒▒▒▒▒▀▄   ", "   █▒▒░░░▒▒█   ", "   ▀▄▒▒▒▒▒▄▀   ", "     ▀▀▀▀▀     "],
-    col:[".....11111.....", "...113333311...", "...133222331...", "...113333311...", ".....11111....."]},
-  viseur:{n:'Viseur laser',slot:'acc',mod:{crit:10},
-    d:'Désigne les points faibles : plus de coups critiques.',
-    art:["       │       ", "    ┌──┴──┐    ", "  ──┤  ┼  ├──  ", "    └──┬──┘    ", "       │       "],
-    col:[".......1.......", "....3331333....", "..113..r..311..", "....3331333....", ".......1......."]},
-  conden:{n:'Condensateur',slot:'acc',mod:{power:1},
-    d:'Réserve tampon : l’énergie se recharge plus vite.',
-    art:["    ┌─────┐    ", "    │▒▒▒▒▒│    ", "    │     │    ", "    │█████│    ", "    └┬───┬┘    ", "     │   │     "],
-    col:["....3333333....", "....3212123....", "....3.....3....", "....3111113....", "....3333333....", ".....3...3....."]},
-  gyro:{n:'Gyroscope',slot:'acc',mod:{def:12},
-    d:'Stabilise les esquives : '+ET.NOM_FOREUSE+' est plus dure à toucher.',
-    art:["     ▄▀▀▀▄     ", "    █ ▄▀▄ █    ", "  ═══════════  ", "    █ ▀▄▀ █    ", "     ▀▄▄▄▀     "],
-    col:[".....33333.....", "....3.111.3....", "..ddddddddddd..", "....3.111.3....", ".....33333....."]},
-  stabil:{n:'Stabilisateur',slot:'acc',mod:{pre:10},
-    d:'Compense les secousses : '+ET.NOM_FOREUSE+' touche plus souvent.',
-    art:["  ▄         ▄  ", " █│█  ─┐█  █│█ ", " █│█▄▄█│█▄▄█│█ ", " █├───┬┴────┤█ ", " █│█▀█│█▀▀▀█│█ ", " █│█ █└─   █│█ "],
-    col:["..3.........3..", ".313..113..313.", ".3133331333313.", ".3111111111113.", ".3133313333313.", ".313.311...313."]},
-  accu:{n:'Accumulateur',slot:'acc',mod:{energieMax:40},
-    d:'Cellules supplémentaires : la réserve d’énergie est plus grande.',
-    art:["   ▄▄  ▄▄  ▄▄  ", "  █▒▒██▒▒██▒▒█ ", "  █▒▒██▒▒██▒▒█ ", "  █▒▒██▒▒██▒▒█ ", "  ▀▀▀▀▀▀▀▀▀▀▀▀ "],
-    col:["...33..33..33..", "..312331233123.", "..321332133213.", "..312331233123.", "..333333333333."]},
-  // Consommables : conso = usage unique ; plein(st) = inutile dans cet état ; use(st) applique l'effet et renvoie ce qu'il a rendu
-  repar:{n:'Réparobots',pl:1,conso:1,son:'repair',fx:'soin',eff:'Vie +50',
-    d:'Essaim de micro-robots réparateurs : rend 50 points de vie.',
-    plein:st=>st.vie>=st.vieMax,non:'Vie déjà au maximum : réparobots inutiles.',
-    use:st=>{const a=st.vie;st.vie=Math.min(st.vieMax,st.vie+50);return `+${Math.round(st.vie-a)} PV`;},
-    art:["     ▄▄▄▄▄     ", "   ▄▀▓▓█▓▓▀▄   ", "   █▓█████▓█   ", "   ▀▄▓▓█▓▓▄▀   ", "     ▀▀▀▀▀     "],
-    col:[".....wwwww.....", "...wwrrwrrww...", "...wrwwwwwrw...", "...wwrrwrrww...", ".....wwwww....."]},
-  batterie:{n:'Batterie',f:1,conso:1,son:'battery',fx:'ener',eff:'Énergie +50',
-    d:'Cellule de secours : rend 50 points d’énergie.',
-    plein:st=>st.energie>=st.energieMax,non:'Énergie déjà au maximum : batterie inutile.',
-    use:st=>{const a=st.energie;st.energie=Math.min(st.energieMax,st.energie+50);return `+${Math.round(st.energie-a)} énergie`;},
-    art:["       ▄       ", "    █▀▀▀▀▀█    ", "   ▄█ ▒▒▒ █▄   ", "    █▄▄▄▄▄█    ", "       ▀       "],
-    col:[".......3.......", "....3333333....", "...33.222.33...", "....3333333....", ".......3......."]},
-  fumigene:{n:'Fumigène',conso:1,son:'smoke',eff:'Nuage opaque de 7 cases',
-    d:'Un nuage opaque autour de '+ET.NOM_FOREUSE+' : il cache la vue des deux côtés et les ennemis perdent votre trace.',
-    plein:st=>false,non:'',
-    use:st=>{mFaune.fumPose();return 'le nuage se répand';},
-    art:["       ▄       ", "     ┌───┐     ", "     │   │     ", "     │▒▒▒│     ", "     │▒▒▒│     ", "     └───┘     "],
-    col:[".......w.......", ".....wwwww.....", ".....w...w.....", ".....w232w.....", ".....w323w.....", ".....wwwww....."]},
-  charge:{n:'Charge sismique',f:1,conso:1,eff:'30 dégâts, roche brisée, 3 × 3 et plus',
-    d:'Explose jusqu’à la portée de vue, comme une mine : un carré de 3 × 3 et 5 cases autour, au hasard. 30 dégâts, '+ET.NOM_FOREUSE+' compris s’il est dedans, et roche brisée, même la roche dure. Très bruyante.',
-    vise:1,plein:st=>false,non:'',
-    use:st=>'',
-    art:["          *    ", "        ┌─┘    ", "    ┌───┴──┐   ", "    │▓▓▓▓▓▓│   ", "    │▓▓ ▓▓▓│   ", "    └──────┘   "],
-    col:["..........1....", "........www....", "....wwwwwwww...", "....wrrrrrrw...", "....wrrrrrrw...", "....wwwwwwww..."]},
-  cle:{n:'Clé',f:1,conso:1,eff:'Ouvre une porte verrouillée',
-    d:'Marchez contre une porte verrouillée : elle s’ouvre et la clé est consommée.',
-    plein:st=>true,non:'Une clé s’utilise en marchant contre une porte verrouillée.',
-    use:st=>'',
-    art:["  ┌──┐         ", "  │  ├──────── ", "  └──┘   │ │   "],
-    col:["..wwww.........", "..wwwwwwwwwwww.", "..wwww...w.w..."]}
-};
 // Objets donnés au départ, non équipés (phase d'essai : plus tard ils se trouveront au sol ou sur les ennemis).
 // Le second terme est le nombre d'exemplaires d'un consommable : ils s'empilent sur une seule ligne (« ×2 »).
 // 22 novembre 2026 : plus rien n'est donné au départ, sauf l'outil et la coque. Tout se trouve ou se fabrique (14d-objets).
+// le seul objet dont l'usage appelle le moteur : son effet est posé ici, la table ITEMS (d-objets.js) reste une pure donnée
+mDObjets.ITEMS.fumigene.use=st=>{mFaune.fumPose();return 'le nuage se répand';};
 const INV_TEST=[['foreuse'],['usine'],['canon']];   // le canon : arme de tir de base (28 novembre 2026)
 // la foreuse est l'arme de départ, déjà équipée (ses modificateurs sont nuls : ce sont les stats de base) ;
 // la Coque d'usine est l'armure de départ, déjà équipée elle aussi : sa DEF +10 est comprise dans le def:10 de départ (07-generation)
@@ -102,22 +33,22 @@ const invTest=()=>INV_TEST.map(([k,n])=>n?{k,eq:0,n}:{k,eq:k==='foreuse'||k==='u
 // les clés sont des objets du sac (21 novembre 2026), plus un compteur
 const nbCles=()=>{const o=(ET.G.inv||[]).find(o=>o.k==='cle');return o?(o.n||1):0;};
 // tuile d'un objet posé au sol ; la Matière (butin) prend le dessin des éclats moyens, couleur Matière (23 novembre 2026 ; sa tuile propre est retirée)
-const itemTile=k=>k==='cle'?ET.TL.cle:ITEMS[k]&&ITEMS[k].hack?(ET.TL.o_hack||ET.TL.objet):k==='matiere'?(ET.TL.mat2||ET.TL.objet):ITEMS[k]&&ITEMS[k].plan?(ET.TL.o_plan||ET.TL.objet):typeof mObjets.identifie==='function'&&!mObjets.identifie(k)?(ET.TL.o_capsule||ET.TL.objet):(ET.TL['o_'+k]||ET.TL.objet);
+const itemTile=k=>k==='cle'?ET.TL.cle:mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].hack?(ET.TL.o_hack||ET.TL.objet):k==='matiere'?(ET.TL.mat2||ET.TL.objet):mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].plan?(ET.TL.o_plan||ET.TL.objet):typeof mObjets.identifie==='function'&&!mObjets.identifie(k)?(ET.TL.o_capsule||ET.TL.objet):(ET.TL['o_'+k]||ET.TL.objet);
 // ancien compteur de clés -> objet
 function invMigre(){if(ET.G.st&&ET.G.st.cles>0){const o=ET.G.inv.find(o=>o.k==='cle');if(o)o.n=(o.n||1)+ET.G.st.cles;
   else ET.G.inv.push({k:'cle',eq:0,n:ET.G.st.cles});}if(ET.G.st)delete ET.G.st.cles;
   for(const [k,n] of INV_TEST)if(!ET.G.inv.some(o=>o.k===k))ET.G.inv.push(n?{k,eq:0,n}:{k,eq:0});
-  ET.G.inv=ET.G.inv.filter(o=>ITEMS[o.k]&&!ITEMS[o.k].plan&&!ITEMS[o.k].mat);
-  if(!ET.G.inv.some(o=>o.eq&&ITEMS[o.k].slot==='arme'))ET.G.inv.find(o=>o.k==='foreuse').eq=1;
+  ET.G.inv=ET.G.inv.filter(o=>mDObjets.ITEMS[o.k]&&!mDObjets.ITEMS[o.k].plan&&!mDObjets.ITEMS[o.k].mat);
+  if(!ET.G.inv.some(o=>o.eq&&mDObjets.ITEMS[o.k].slot==='arme'))ET.G.inv.find(o=>o.k==='foreuse').eq=1;
   // la Coque d'usine est portée d'origine : son DEF +10 est déjà compris dans les stats de départ, donc on la marque équipée sans appliquer son effet
-  if(!ET.G.inv.some(o=>o.eq&&ITEMS[o.k].slot==='armure'))ET.G.inv.find(o=>o.k==='usine').eq=1;
+  if(!ET.G.inv.some(o=>o.eq&&mDObjets.ITEMS[o.k].slot==='armure'))ET.G.inv.find(o=>o.k==='usine').eq=1;
   // partie d'avant l'arme de tir (28 novembre 2026) : le canon a été ajouté plus haut ; il prend la main s'il n'y a aucune arme de tir
-  if(!ET.G.inv.some(o=>o.eq&&ITEMS[o.k].slot==='tir'))ET.G.inv.find(o=>o.k==='canon').eq=1;
+  if(!ET.G.inv.some(o=>o.eq&&mDObjets.ITEMS[o.k].slot==='tir'))ET.G.inv.find(o=>o.k==='canon').eq=1;
   /* Partie d'avant le 26 novembre 2026 : la VIT en base 5 devient une durée de pas en base 100. On ne convertit pas
      le total (il dériverait au premier objet retiré) : on recalcule le modificateur à partir de l'équipement porté,
      ce qui donne exactement ce que la nouvelle règle aurait produit. La clé est effacée, donc cela ne se rejoue pas. */
   if(ET.G.st&&ET.G.st.vitesse!=null){let p=0;
-    for(const o of ET.G.inv||[]){const d=ITEMS[o.k];if(o.eq&&d&&d.mod&&d.mod.pas)p+=d.mod.pas;}
+    for(const o of ET.G.inv||[]){const d=mDObjets.ITEMS[o.k];if(o.eq&&d&&d.mod&&d.mod.pas)p+=d.mod.pas;}
     ET.G.st.pas=p;delete ET.G.st.vitesse;}
   if(ET.G.st&&ET.G.st.pas==null)ET.G.st.pas=0;
   ET.G.st.vie=Math.min(ET.G.st.vieMax,ET.G.st.vie);ET.G.st.energie=Math.min(ET.G.st.energieMax,ET.G.st.energie);}
@@ -130,22 +61,22 @@ function artHTML(d){return d.art.map((l,y)=>{let h='',x=0;const m=d.col[y]||'';
   return h;}).join('\n');}
 const signe=v=>(v>0?'+':'−')+Math.abs(v);
 // « DEG +4 » ; la durée du coup se lit mieux en clair : « coup rapide (75) », 100 étant le coup ordinaire
-const modLib=(k,v)=>k==='coup'?`coup ${v<0?'rapide':'lent'} (${mVisionDeplacementForage.DUR.coup+v})`:`${MODS[k][0]} ${signe(v)}${MODS[k][2]}`;
+const modLib=(k,v)=>k==='coup'?`coup ${v<0?'rapide':'lent'} (${mVisionDeplacementForage.DUR.coup+v})`:`${mDObjets.MODS[k][0]} ${signe(v)}${mDObjets.MODS[k][2]}`;
 function modHTML(d){if(d.slot==='tir'&&typeof mTir.tirFicheHTML==='function')return mTir.tirFicheHTML(d);   // arme de tir (14m) : dégâts, énergie, portée
   if(d.base)return 'Arme de référence : pas de modificateur';
   if(d.hack||d.sonar||d.sil)return `<span style="color:var(--c1)">${d.eff}</span>`;   // hack (14g), Sonar (14d) : son effet chiffré
   if(d.conso)return `<span style="color:var(--c1)">${d.eff}</span> · usage unique`;
-  return Object.entries(d.mod||{}).map(([k,v])=>`<span style="color:${v*MODS[k][1]>0?'var(--c1)':'var(--life)'}">${modLib(k,v)}</span>`).join(' · ');}
+  return Object.entries(d.mod||{}).map(([k,v])=>`<span style="color:${v*mDObjets.MODS[k][1]>0?'var(--c1)':'var(--life)'}">${modLib(k,v)}</span>`).join(' · ');}
 const modTxt=d=>d.slot==='tir'&&typeof mTir.tirFicheTxt==='function'?mTir.tirFicheTxt(d):d.hack||d.sonar||d.sil?d.eff:Object.entries(d.mod||{}).map(([k,v])=>modLib(k,v)).join(', ');
-const typeNom=d=>d.conso?'Consommable':d.hack?'Hack '+mHacks.HACK_FAM[d.fam].n.toLowerCase():SLOTS[d.slot].nom;
+const typeNom=d=>d.conso?'Consommable':d.hack?'Hack '+mDObjets.HACK_FAM[d.fam].n.toLowerCase():mDObjets.SLOTS[d.slot].nom;
 const accord=d=>(d.f?'e':'')+(d.pl?'s':'');   // « équipée », « utilisés »
 // total apporté par l'équipement porté sur une stat (sert à colorer le panneau Statistiques)
-function invApply(o,sg){const m=ITEMS[o.k].mod||{},st=ET.G.st,v0=st.vieMax,e0=st.energieMax;for(const k in m)st[k]=(st[k]||0)+sg*m[k];
+function invApply(o,sg){const m=mDObjets.ITEMS[o.k].mod||{},st=ET.G.st,v0=st.vieMax,e0=st.energieMax;for(const k in m)st[k]=(st[k]||0)+sg*m[k];
   // quand un maximum change, la jauge garde sa proportion : s'équiper ne soigne pas et ne blesse pas (et on ne gagne rien à retirer puis remettre)
   if(st.vieMax!==v0&&st.vie>0)st.vie=Math.max(1,Math.round(st.vie*st.vieMax/v0));
     if(st.energieMax!==e0)st.energie=Math.round(st.energie*st.energieMax/e0);
   st.vie=Math.min(st.vieMax,st.vie);st.energie=Math.min(st.energieMax,st.energie);}
-const invCount=s=>ET.G.inv.filter(o=>o.eq&&ITEMS[o.k].slot===s).length;
+const invCount=s=>ET.G.inv.filter(o=>o.eq&&mDObjets.ITEMS[o.k].slot===s).length;
 /* Deux endroits depuis le 15 novembre 2026 : la fenêtre Équipement (armes, armures, accessoires) et le sous-menu « Inventaire »
    de la colonne (consommables). Un seul sac derrière, G.inv ; INV_SEL est l'indice RÉEL dans G.inv de l'objet choisi dans la fenêtre. */
 /* Places de l'inventaire (22 novembre 2026 ; avant 10) : les exemplaires s'empilent à l'affichage, mais CHACUN prend une place.
@@ -153,12 +84,10 @@ const invCount=s=>ET.G.inv.filter(o=>o.eq&&ITEMS[o.k].slot===s).length;
    qui est PORTÉ (o.eq) est gratuit. S'équiper libère donc une place, se déséquiper en reprend une (refusé si le sac est plein).
    La grille du FABLAB (4 rangées de 5 carrés) montre ces vingt places, classées par type. */
 const SAC_MAX=20;
-const sacPlaces=()=>ET.G.inv.reduce((t,o)=>t+(o.eq||(ITEMS[o.k]&&ITEMS[o.k].fixe)?0:(o.n||1)),0);   // le canon (fixe) ne prend jamais de place   // places occupées : un par exemplaire transporté
-// ordre de la fenêtre : l'équipement, puis les hacks actifs, puis les hacks transportés (14g)
-const INV_ORD={arme:0,tir:1,armure:2,acc:3};
-const invRang=o=>ITEMS[o.k].hack?(o.eq?11:12):o.eq?(INV_ORD[ITEMS[o.k].slot]??4):10;   // porté (forage, tir, armure, objets), transporté, hacks
-const invEquipables=()=>ET.G.inv.map((o,i)=>i).filter(i=>!ITEMS[ET.G.inv[i].k].conso).sort((a,b)=>invRang(ET.G.inv[a])-invRang(ET.G.inv[b])||a-b);
-const invConsos=()=>ET.G.inv.map((o,i)=>i).filter(i=>ITEMS[ET.G.inv[i].k].conso);
+const sacPlaces=()=>ET.G.inv.reduce((t,o)=>t+(o.eq||(mDObjets.ITEMS[o.k]&&mDObjets.ITEMS[o.k].fixe)?0:(o.n||1)),0);   // le canon (fixe) ne prend jamais de place   // places occupées : un par exemplaire transporté
+const invRang=o=>mDObjets.ITEMS[o.k].hack?(o.eq?11:12):o.eq?(mDObjets.INV_ORD[mDObjets.ITEMS[o.k].slot]??4):10;   // porté (forage, tir, armure, objets), transporté, hacks
+const invEquipables=()=>ET.G.inv.map((o,i)=>i).filter(i=>!mDObjets.ITEMS[ET.G.inv[i].k].conso).sort((a,b)=>invRang(ET.G.inv[a])-invRang(ET.G.inv[b])||a-b);
+const invConsos=()=>ET.G.inv.map((o,i)=>i).filter(i=>mDObjets.ITEMS[ET.G.inv[i].k].conso);
 function invFix(){const l=invEquipables();if(!l.length){ET.INV_SEL=-1;return;}if(!l.includes(ET.INV_SEL))ET.INV_SEL=l[0];}
 
 ET.INV_SEL=0,ET.INV_H=null,ET.INV_MSG=null;   // INV_MSG : dernier message, répété dans la fenêtre (le journal est caché derrière)
@@ -181,10 +110,10 @@ function consoTemps(act){ET.G.turn++;ET.lastAct=act||'use';ET.lastRun=false;mVis
 const VISEE_R=4,VISEE_DM=30;
 const DEVANT={u:[0,-1],r:[1,0],d:[0,1],l:[-1,0]};
 // 22 novembre 2026 : tout consommable se vise ; une capsule inconnue s'ouvre sur la foreuse, comme celles qui la servent
-function viseeStart(i){const o=ET.G.inv[i],c=mObjets.CONSO[o.k]||{},soi=c.soi||!mObjets.identifie(o.k),[dx,dy]=soi?[0,0]:DEVANT[ET.G.face||'u'];
+function viseeStart(i){const o=ET.G.inv[i],c=mDObjets.CONSO[o.k]||{},soi=c.soi||!mObjets.identifie(o.k),[dx,dy]=soi?[0,0]:DEVANT[ET.G.face||'u'];
   ET.VISEE={i,x:Math.max(1,Math.min(ET.W-2,ET.G.px+dx)),y:Math.max(1,Math.min(ET.H-2,ET.G.py+dy))};
   invOpen(false);ET.SAC_NAV=false;ET.SAC_H='';
-  mGeneration.say(`${ITEMS[o.k].n} : choisissez la cible.`,'warn');ACC.render();}
+  mGeneration.say(`${mDObjets.ITEMS[o.k].n} : choisissez la cible.`,'warn');ACC.render();}
 /* Portée de visée (28 novembre 2026) : la portée de vue de la foreuse (capteur), pour toutes les capsules, dans le même disque que la vue. */
 const viseePortee=()=>Math.max(1,ET.G.st.capteur||VISEE_R);
 function viseeVers(x,y){if(!ET.VISEE)return;const r=viseePortee();
@@ -194,14 +123,14 @@ function viseeVers(x,y){if(!ET.VISEE)return;const r=viseePortee();
   if(cx!==ET.VISEE.x||cy!==ET.VISEE.y){ET.VISEE.x=cx;ET.VISEE.y=cy;ACC.render();}}
 const viseeStop=m=>{ET.VISEE=null;if(m)mGeneration.say(m);ACC.render();};
 function viseeOk(){if(!ET.VISEE||ET.G.over)return;const {i,x,y}=ET.VISEE,o=ET.G.inv[i];
-  if(!o||!ITEMS[o.k]||!ITEMS[o.k].vise){viseeStop();return;}
+  if(!o||!mDObjets.ITEMS[o.k]||!mDObjets.ITEMS[o.k].vise){viseeStop();return;}
   if(o.k!=='charge'){mObjets.consoCible(i,x,y);return;}
   const neufCh=ACC.identifier('charge'),VISEE_DM=mObjets.ITEM_VAL.charge.degats;mObjets.camoCasse();
   ET.VISEE=null;ET.lastAct='dig';
   let n=0,k=0,moi=0;const zone=mFaune.zoneBoom(x,y);
   for(const c of [...(ET.G.beasts||[]),...(ET.G.animals||[])]){if(!mFaune.dansZone(zone,c.x,c.y))continue;
     if(!(ET.G.beasts||[]).includes(c)&&!(ET.G.animals||[]).includes(c))continue;   // déjà emportée par l'explosion d'une mine voisine
-    const isB=(ET.G.beasts||[]).includes(c),sp=isB?mTuiles.BEASTS[c.sp]:mTuiles.SPECIES[c.sp];n++;mFaune.ouvrAttaque(c);
+    const isB=(ET.G.beasts||[]).includes(c),sp=isB?mDEspeces.BEASTS[c.sp]:mDEspeces.SPECIES[c.sp];n++;mFaune.ouvrAttaque(c);
     c.hp=(c.hp??mGeneration.pvDe(sp))-VISEE_DM;ACC.addFx({kind:'num',x:c.x,y:c.y,txt:'-'+VISEE_DM,col:ET.PAL['3'],dur:900});
     if(c.hp<=0){k++;(isB?ET.G.beasts:ET.G.animals).splice((isB?ET.G.beasts:ET.G.animals).indexOf(c),1);mFaune.bleed(c.x,c.y);if(isB){mObjets.butinMort(c);mFaune.minePartie(c);}else if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(c,0);}
     else if(isB){c.hunt=1;mFaune.spot(c);}else{c.aware=1;c.enraged=true;mFaune.spot(c);}}
@@ -225,7 +154,7 @@ function viseeOk(){if(!ET.VISEE||ET.G.over)return;const {i,x,y}=ET.VISEE,o=ET.G.
   ACC.render();}
 /* Visuel de la foreuse selon l'équipement : l'arme dessine la moitié avant (lignes 0 à 7, pointe en haut), l'armure la moitié arrière
    (lignes 8 à 15). Sans arme spéciale (la foreuse) ni armure, c'est la tuile « Foreuse » du Tile editor, retouches comprises. */
-function robotTiles(){if(!ET.TL.robot_u||!ET.G||!ET.G.inv)return;const porte=s=>{const o=ET.G.inv.find(o=>o.eq&&ITEMS[o.k].slot===s);
+function robotTiles(){if(!ET.TL.robot_u||!ET.G||!ET.G.inv)return;const porte=s=>{const o=ET.G.inv.find(o=>o.eq&&mDObjets.ITEMS[o.k].slot===s);
   return o?o.k:null;};
   const f=mTuilesEditables.TF('robot_u');   // une seule arme et une seule armure : la foreuse garde toujours son dessin d'origine
   ET.TL.robot_u=mTuilesEditables.tileCanvas(f);ET.TL.robot_r=mTuilesEditables.tileCanvas((x,y)=>f(y,15-x));ET.TL.robot_d=mTuilesEditables.tileCanvas((x,y)=>f(15-x,15-y));
@@ -234,7 +163,7 @@ function robotTiles(){if(!ET.TL.robot_u||!ET.G||!ET.G.inv)return;const porte=s=>
 // retire un exemplaire de la ligne i (toute la ligne s'il n'en reste plus)
 function invTake(i){const o=ET.G.inv[i];if((o.n||1)>1)o.n--;else{ET.G.inv.splice(i,1);if(ET.INV_SEL>i)ET.INV_SEL--;invFix();}}
 // Entrée ou bouton principal : utiliser un consommable, équiper ou retirer un équipement
-function invEquip(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=ITEMS[o.k],e=accord(d);
+function invEquip(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=mDObjets.ITEMS[o.k],e=accord(d);
   if(d.vise){viseeStart(i);return;}   // objet qui se vise : on ouvre la visée au lieu de l'utiliser tout de suite
   if(d.conso){
     if(d.plein(ET.G.st)){invSay(d.non,'warn');mSons.SFX.blocked();ACC.render();return;}
@@ -250,12 +179,12 @@ function invEquip(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=ITEMS[o
       mSons.SFX.blocked();ACC.render();return;}
     invApply(o,-1);o.eq=0;
     // une arme de tir retirée : le canon de base reprend sa place (28 novembre 2026)
-    if(d.slot==='tir'){const c=ET.G.inv.find(p=>ITEMS[p.k].fixe&&ITEMS[p.k].slot==='tir');if(c){c.eq=1;invSay(`${d.n} retiré${e} : le canon reprend sa place.`);mSons.SFX.door();invChanged();return;}}
+    if(d.slot==='tir'){const c=ET.G.inv.find(p=>mDObjets.ITEMS[p.k].fixe&&mDObjets.ITEMS[p.k].slot==='tir');if(c){c.eq=1;invSay(`${d.n} retiré${e} : le canon reprend sa place.`);mSons.SFX.door();invChanged();return;}}
     invSay(`${d.n} retiré${e}.`);mSons.SFX.door();invChanged();return;}
-  const sl=SLOTS[d.slot];let rem='';
+  const sl=mDObjets.SLOTS[d.slot];let rem='';
   if(invCount(d.slot)>=sl.n){
     if(sl.n>1){invSay(`Les ${sl.n} emplacements d’accessoire sont pris : retirez-en un d’abord.`,'warn');mSons.SFX.blocked();ACC.render();return;}
-    const old=ET.G.inv.find(p=>p.eq&&ITEMS[p.k].slot===d.slot);invApply(old,-1);old.eq=0;rem=` à la place de : ${ITEMS[old.k].n}`;}
+    const old=ET.G.inv.find(p=>p.eq&&mDObjets.ITEMS[p.k].slot===d.slot);invApply(old,-1);old.eq=0;rem=` à la place de : ${mDObjets.ITEMS[old.k].n}`;}
   o.eq=1;invApply(o,1);invSay(`${d.n} équipé${e}${rem} (${modTxt(d)}).`,'good');mSons.SFX.done();invChanged();}
 /* Où tombe un objet jeté (21 novembre 2026) : jamais sous la foreuse, mais sur la première case libre la plus proche — d'abord les huit
    cases adjacentes (les orthogonales avant les diagonales), puis de plus en plus loin, en suivant les cases praticables. Libre : ni obstacle,
@@ -276,11 +205,11 @@ function caseSol(x0,y0,soi){const sansObjet=i=>!(ET.G.items&&ET.G.items[i]&&ET.G
   return i0;}
 // objet jeté par la foreuse : jamais sous elle
 const caseJet=()=>caseSol(ET.G.px,ET.G.py,false);
-function invDrop(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=ITEMS[o.k];
+function invDrop(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=mDObjets.ITEMS[o.k];
   if(o.eq&&d.slot==='arme'){invSay(ARME_FIXE,'warn');mSons.SFX.blocked();ACC.render();return;}
   if(d.fixe){invSay('Le canon fait partie de l’unité : il ne se jette pas.','warn');mSons.SFX.blocked();ACC.render();return;}
   if(o.eq){invApply(o,-1);o.eq=0;
-    if(d.slot==='tir'){const c=ET.G.inv.find(p=>ITEMS[p.k].fixe&&ITEMS[p.k].slot==='tir');if(c)c.eq=1;}}
+    if(d.slot==='tir'){const c=ET.G.inv.find(p=>mDObjets.ITEMS[p.k].fixe&&mDObjets.ITEMS[p.k].slot==='tir');if(c)c.eq=1;}}
   invTake(i);
   const c=caseJet();ET.G.items=ET.G.items||{};(ET.G.items[c]=ET.G.items[c]||[]).push(o.k);
   invSay(`${d.n} jeté${accord(d)} au sol.`);mSons.SFX.thud();invChanged();}
@@ -290,22 +219,22 @@ function invPickup(more){const c=mBase.idx(ET.G.px,ET.G.py);if(ET.G.items&&ET.G.
   const l=ET.G.items&&ET.G.items[c];if(!l||!l.length)return false;
   const pris=[],laisses=[];
   for(const k of l){if(sacPlaces()>=SAC_MAX){laisses.push(k);continue;}   // inventaire plein : l'objet reste au sol, équipement compris
-    const pile=ITEMS[k].conso&&ET.G.inv.find(o=>o.k===k);
+    const pile=mDObjets.ITEMS[k].conso&&ET.G.inv.find(o=>o.k===k);
     if(pile){pile.n=(pile.n||1)+1;pris.push(k);continue;}
-    ET.G.inv.push(ITEMS[k].conso?{k,eq:0,n:1}:{k,eq:0});pris.push(k);}
+    ET.G.inv.push(mDObjets.ITEMS[k].conso?{k,eq:0,n:1}:{k,eq:0});pris.push(k);}
   if(laisses.length)ET.G.items[c]=laisses;else delete ET.G.items[c];
   const dire=more?mGeneration.sayMore:invSay;
-  if(pris.length)dire(`${pris.length>1?'Objets ramassés':'Objet ramassé'} : ${pris.map(k=>ITEMS[k].n).join(', ')}.`,'good');
-  if(laisses.length)dire(`Inventaire plein (${SAC_MAX}/${SAC_MAX}) : ${laisses.map(k=>ITEMS[k].n).join(', ')} reste${laisses.length>1?'nt':''} au sol.`,'warn');
+  if(pris.length)dire(`${pris.length>1?'Objets ramassés':'Objet ramassé'} : ${pris.map(k=>mDObjets.ITEMS[k].n).join(', ')}.`,'good');
+  if(laisses.length)dire(`Inventaire plein (${SAC_MAX}/${SAC_MAX}) : ${laisses.map(k=>mDObjets.ITEMS[k].n).join(', ')} reste${laisses.length>1?'nt':''} au sol.`,'warn');
   if(pris.length)mSons.SFX.spot();else mSons.SFX.blocked();
   return true;}
 
 // Stats dans la fenêtre : valeur actuelle, puis « → nouvelle valeur » en couleur si Entrée sur l'objet choisi la changeait
 const INV_STATS=[['vieMax','VIE'],['energieMax','ÉNER'],['pas','PAS'],['capteur','EYE'],['degats','DEG'],['pre','PRE'],['def','DEF'],['crit','CRIT'],['power','POW'],['dis','DIS'],['coup','COUP'],['detec','DET']];
-function invDelta(o){const d=ITEMS[o.k],m={};if(d.conso)return m;const add=(mm,sg)=>{for(const k in mm||{})m[k]=(m[k]||0)+sg*mm[k];};
+function invDelta(o){const d=mDObjets.ITEMS[o.k],m={};if(d.conso)return m;const add=(mm,sg)=>{for(const k in mm||{})m[k]=(m[k]||0)+sg*mm[k];};
   if(o.eq){if(d.slot!=='arme')add(d.mod,-1);return m;}
   if(d.hack){if(!mHacks.hackRefus(o))add(d.mod,1);return m;}
-  const sl=SLOTS[d.slot];if(invCount(d.slot)>=sl.n){if(sl.n>1)return m;add(ITEMS[ET.G.inv.find(p=>p.eq&&ITEMS[p.k].slot===d.slot).k].mod,-1);}
+  const sl=mDObjets.SLOTS[d.slot];if(invCount(d.slot)>=sl.n){if(sl.n>1)return m;add(mDObjets.ITEMS[ET.G.inv.find(p=>p.eq&&mDObjets.ITEMS[p.k].slot===d.slot).k].mod,-1);}
   add(d.mod,1);return m;}
 // Dés de dégâts d'une arme, et la fourchette qu'ils donnent une fois le POW requis pris en compte
 // 22 novembre 2026 : le calcul est écrit en entier — les dés, ce qu'ils donnent seuls, le multiplicateur de POW, le résultat.
@@ -322,7 +251,7 @@ function reqHTML(d){if(!d.req)return '';const e=ET.G.st.power-d.req,arme=d.slot=
 // ce que donnerait Entrée sur l'objet choisi : stats, arme et armure
 function invHyp(o){const st=Object.assign({},ET.G.st),m=o?invDelta(o):{};for(const k in m)st[k]=(st[k]||0)+m[k];
   let arme=mFaune.eqDe('arme')||null,armure=mFaune.eqDe('armure')||null;
-  if(o){const d=ITEMS[o.k];if(!d.conso){if(d.slot==='arme'&&!o.eq)arme=d;if(d.slot==='armure')armure=o.eq?null:d;}}
+  if(o){const d=mDObjets.ITEMS[o.k];if(!d.conso){if(d.slot==='arme'&&!o.eq)arme=d;if(d.slot==='armure')armure=o.eq?null:d;}}
   return {st,arme,armure,m};}
 // PRE, DEG, DEF et DIS sont donnés tels qu'ils comptent ici et maintenant (POW requis et terrain compris)
 function statVal(k,st,arme,armure,dDis){
@@ -336,8 +265,6 @@ function statVal(k,st,arme,armure,dDis){
   return [st[k]];}
 /* Infobulle d'une statistique de la colonne (25 novembre 2026) : sa définition, puis ce qui fait sa valeur en ce moment — la base,
    chaque pièce d'équipement portée, les bonus permanents (modules), puis ce qui tient à la situation (POW requis, terrain, action). */
-// valeurs de la foreuse nue ; la défense de départ (10) vient de la Coque d'usine, portée dès le début
-const ST_BASE={vieMax:100,energieMax:100,pas:0,capteur:10,degats:0,pre:100,def:0,crit:5,power:10,dis:0,coup:0,detec:3};
 const ST_DEF={vieMax:['Vie maximale','Ce que '+ET.NOM_FOREUSE+' peut encaisser avant d’être détruite. La vie remonte seule tant qu’il reste du fuel : +1 tous les 20 battements en marche, tous les 4 au repos. Chaque Module de puissance ajoute 10.'],
   energieMax:['Énergie maximale','La réserve dépensée par la course (5 par pas) et le forage (5 par coup) ; elle se recharge sans cesse, deux fois plus vite au repos.'],
   pas:['Durée du pas','Le temps que prend un déplacement : 100 vaut un battement, comme pour les robots. Plus c’est bas, plus '+ET.NOM_FOREUSE+' marche vite.'],
@@ -351,9 +278,9 @@ const ST_DEF={vieMax:['Vie maximale','Ce que '+ET.NOM_FOREUSE+' peut encaisser a
   coup:['Durée du coup','Le temps que prend une attaque : 100 vaut un battement. Plus c’est bas, plus '+ET.NOM_FOREUSE+' frappe vite.'],
   detec:['Détection','Le rayon, en cases, dans lequel '+ET.NOM_FOREUSE+' peut repérer une porte dérobée. Elle cherche à chaque battement : 15 % de chance par porte, 35 % si elle attend sur place ou se repose.']};
 function statInfo(k){const st=ET.G.st,A=mFaune.eqDe('arme')||null,B=mFaune.eqDe('armure')||null,L=[],u=k==='crit'?' %':'',pt=n=>Math.abs(n)>1?'s':'';
-  const base=k==='dis'?ET.STEALTH_BASE:k==='coup'?mVisionDeplacementForage.DUR.coup:k==='pas'?mVisionDeplacementForage.DUR.pas:ST_BASE[k];L.push([k==='dis'?'Base (réglage du jeu)':'Base',base+u]);
-  let eq=0;for(const o of ET.G.inv||[]){const d=ITEMS[o.k];if(!o.eq||!d||!d.mod||!d.mod[k])continue;eq+=d.mod[k];L.push([d.n,signe(d.mod[k])+u]);}
-  const autre=Math.round(((st[k]??ST_BASE[k])-ST_BASE[k]-eq)*100)/100;if(autre)L.push(['Bonus permanents',signe(autre)+u]);
+  const base=k==='dis'?ET.STEALTH_BASE:k==='coup'?mVisionDeplacementForage.DUR.coup:k==='pas'?mVisionDeplacementForage.DUR.pas:mDObjets.ST_BASE[k];L.push([k==='dis'?'Base (réglage du jeu)':'Base',base+u]);
+  let eq=0;for(const o of ET.G.inv||[]){const d=mDObjets.ITEMS[o.k];if(!o.eq||!d||!d.mod||!d.mod[k])continue;eq+=d.mod[k];L.push([d.n,signe(d.mod[k])+u]);}
+  const autre=Math.round(((st[k]??mDObjets.ST_BASE[k])-mDObjets.ST_BASE[k]-eq)*100)/100;if(autre)L.push(['Bonus permanents',signe(autre)+u]);
   if(k==='degats'){const de=mFaune.armeDe(A),f=mFaune.degFact(st,A),e=mFaune.powEcart(A,st);L[0]=['Dé de l’arme ('+(A?A.n:'Foreuse')+')',mFaune.deTxt(de)];
     if(e)L.push([`POW : ${Math.abs(e)} point${pt(e)} ${e>0?'en trop':'manquant'+pt(e)}`,fois(f)]);}
   if(k==='pre'){const e=mFaune.powEcart(A,st);if(e)L.push([`POW : ${Math.abs(e)} point${pt(e)} ${e>0?'en trop':'manquant'+pt(e)} pour l’arme`,fois(mFaune.armeFact(st,A))]);}
@@ -361,7 +288,7 @@ function statInfo(k){const st=ET.G.st,A=mFaune.eqDe('arme')||null,B=mFaune.eqDe(
     if(t)L.push([t<0?'Dans l’eau':'Dans les herbes hautes',signe(t)]);}
   if(k==='crit'&&mObjets.critBonus())L.push(['Surcharge en cours',signe(mObjets.critBonus())+u]);
   // hacks dont l'effet n'est pas un point de stat (14g) : dégâts en %, bruit du forage, détection
-  for(const o of ET.G.inv||[]){const d=ITEMS[o.k];if(!o.eq||!d||!d.hack)continue;const md=d.mod;
+  for(const o of ET.G.inv||[]){const d=mDObjets.ITEMS[o.k];if(!o.eq||!d||!d.hack)continue;const md=d.mod;
     if(k==='degats'&&md.degPct)L.push([d.n,signe(md.degPct)+' %']);
     if(k==='dis'&&md.bruitDig)L.push([d.n+' (forage)',signe(md.bruitDig)+' %']);
     if(k==='dis'&&md.detect)L.push([d.n+' (chance d’être remarqué)',signe(md.detect).replace('.',',')+' %']);}
@@ -389,31 +316,31 @@ function statsHTML(o){const H=invHyp(o),A=mFaune.eqDe('arme')||null,B=mFaune.eqD
     return {k,l,u,c,n,ct:c[1]??c[0],nt:n[1]??n[0]};});
   const chg=L.some(e=>e.ct!==e.nt);
   return `<div class="isth">Statistiques${chg?` · <span>→ ${o.eq?'si vous le retirez':'si vous l’équipez'}</span>`:''}</div><div class="istats">${L.map(e=>
-    `<span><i>${e.l}</i> ${e.ct}${e.u}${e.ct!==e.nt?` <b style="color:${(e.n[0]-e.c[0])*MODS[e.k][1]>0?'var(--c1)':'var(--life)'}">→ ${e.nt}${e.u}</b>`:''}</span>`).join('')}</div>`;}
+    `<span><i>${e.l}</i> ${e.ct}${e.u}${e.ct!==e.nt?` <b style="color:${(e.n[0]-e.c[0])*mDObjets.MODS[e.k][1]>0?'var(--c1)':'var(--life)'}">→ ${e.nt}${e.u}</b>`:''}</span>`).join('')}</div>`;}
 /* Fenêtre plein écran (comme le Tile editor) : la liste à gauche, la fiche de l'objet choisi à droite. */
 function invHTML(){const inv=ET.G.inv||[],liste=invEquipables();invFix();
-  const cnt=s=>`${SLOTS[s].nom} <b>${invCount(s)}/${SLOTS[s].n}</b>`;
+  const cnt=s=>`${mDObjets.SLOTS[s].nom} <b>${invCount(s)}/${mDObjets.SLOTS[s].n}</b>`;
   let h=`<div class="iwrap"><div class="ileft">`;
-  const ligne=i=>{const o=inv[i],d=ITEMS[o.k],c=d.hack?` style="--hk:${mHacks.HACK_FAM[d.fam].v}"`:'';
-    return `<button class="it${o.eq?' eq':''}${d.hack?' hk':''}${i===ET.INV_SEL?' sel':''}" data-i="${i}" role="option" aria-selected="${i===ET.INV_SEL}"${c}><i>${SLOTS[d.slot].g}</i><span>${d.n}</span><em>${typeNom(d)}</em><em class="st">${o.eq?(d.hack?'actif':'équipé'):d.fixe?'réserve':''}</em></button>`;};
+  const ligne=i=>{const o=inv[i],d=mDObjets.ITEMS[o.k],c=d.hack?` style="--hk:${mDObjets.HACK_FAM[d.fam].v}"`:'';
+    return `<button class="it${o.eq?' eq':''}${d.hack?' hk':''}${i===ET.INV_SEL?' sel':''}" data-i="${i}" role="option" aria-selected="${i===ET.INV_SEL}"${c}><i>${mDObjets.SLOTS[d.slot].g}</i><span>${d.n}</span><em>${typeNom(d)}</em><em class="st">${o.eq?(d.hack?'actif':'équipé'):d.fixe?'réserve':''}</em></button>`;};
   /* 28 novembre 2026 (bloc D) : un cadre par emplacement, comme les hacks — FOREUSE, TIR, ARMURE, puis les 5 objets équipables ;
      sous eux, l'équipement transporté. */
-  {const porte=s=>liste.filter(i=>!ITEMS[inv[i].k].hack&&inv[i].eq&&ITEMS[inv[i].k].slot===s),vide='<div class="hkvide">EMPLACEMENT LIBRE</div>';
+  {const porte=s=>liste.filter(i=>!mDObjets.ITEMS[inv[i].k].hack&&inv[i].eq&&mDObjets.ITEMS[inv[i].k].slot===s),vide='<div class="hkvide">EMPLACEMENT LIBRE</div>';
     const cadre=(t,s,n)=>{const l=porte(s);let c=`<div class="ihk ieq"><div class="ihkh">${t}${n>1?` <b>${l.length}/${n}</b>`:''}</div><div class="ilist ihks" role="listbox" aria-label="${t}">`;
       for(let k=0;k<Math.max(n,l.length);k++)c+=k<l.length?ligne(l[k]):vide;return c+'</div></div>';};
-    h+=cadre('FOREUSE','arme',1)+cadre('TIR','tir',1)+cadre('ARMURE','armure',1)+cadre('OBJETS','acc',SLOTS.acc.n);
-    const tr=liste.filter(i=>!ITEMS[inv[i].k].hack&&!inv[i].eq);
+    h+=cadre('FOREUSE','arme',1)+cadre('TIR','tir',1)+cadre('ARMURE','armure',1)+cadre('OBJETS','acc',mDObjets.SLOTS.acc.n);
+    const tr=liste.filter(i=>!mDObjets.ITEMS[inv[i].k].hack&&!inv[i].eq);
     h+=`<div class="ihk ieq"><div class="ihkh">TRANSPORTÉ</div>${tr.length?`<div class="ilist" role="listbox" aria-label="Équipement transporté">${tr.map(ligne).join('')}</div>`:'<p class="inone">Aucun équipement transporté.</p>'}</div>`;}
   // Section HACKS (28 novembre 2026, 14g) : un cadre par emplacement, le hack actif dedans ; puis les hacks transportés
-  {const act=liste.filter(i=>ITEMS[inv[i].k].hack&&inv[i].eq),res=liste.filter(i=>ITEMS[inv[i].k].hack&&!inv[i].eq),N=SLOTS.hack.n;
+  {const act=liste.filter(i=>mDObjets.ITEMS[inv[i].k].hack&&inv[i].eq),res=liste.filter(i=>mDObjets.ITEMS[inv[i].k].hack&&!inv[i].eq),N=mDObjets.SLOTS.hack.n;
     h+=`<div class="ihk"><div class="ihkh">HACKS <b>${act.length}/${N}</b></div><div class="ilist ihks" role="listbox" aria-label="Hacks">`;
     for(let s=0;s<N;s++)h+=s<act.length?ligne(act[s]):'<div class="hkvide">EMPLACEMENT LIBRE</div>';
     h+=res.map(ligne).join('')+'</div></div>';}
   const sol=ET.G.items&&ET.G.items[mBase.idx(ET.G.px,ET.G.py)];
-  if(sol&&sol.length)h+=`<div class="isol"><span>Au sol ici : ${sol.map(k=>ITEMS[k].n).join(', ')}</span><button class="pace" data-a="pick">Ramasser</button></div>`;
+  if(sol&&sol.length)h+=`<div class="isol"><span>Au sol ici : ${sol.map(k=>mDObjets.ITEMS[k].n).join(', ')}</span><button class="pace" data-a="pick">Ramasser</button></div>`;
   h+='</div>';
   const o=ET.INV_SEL>=0?inv[ET.INV_SEL]:null;h+='<div class="iright">';
-  if(o){const d=ITEMS[o.k];
+  if(o){const d=mDObjets.ITEMS[o.k];
     h+=`<div class="idet"><pre class="iart" aria-hidden="true">${artHTML(d)}</pre>
       <div class="inm"><b>${d.n}${(o.n||1)>1?' ×'+o.n:''}</b><span>${typeNom(d)}${o.eq?' · équipé':''}</span></div>
       <p>${d.d}</p><p class="imods">${modHTML(d)}</p>${deHTML(d)}${reqHTML(d)}
@@ -431,7 +358,7 @@ ET.SAC_H='',ET.SAC_SEL=-1,ET.SAC_NAV=false;
 const esc=t=>t.replace(/"/g,'&quot;');
 function sacHTML(){const l=invConsos();
   if(!l.length)return '<p class="inone">Aucun consommable.</p>';
-  return l.map(i=>{const o=ET.G.inv[i],d=ITEMS[o.k];
+  return l.map(i=>{const o=ET.G.inv[i],d=mDObjets.ITEMS[o.k];
     return `<div class="cr${ET.SAC_NAV&&i===ET.SAC_SEL?' sel':''}"><span title="${esc(d.d)}">${d.n}</span><em>×${o.n||1}</em>` +
       `<button class="pace" data-u="${i}" title="${esc(d.n+' : '+d.d)}">USE</button>` +
       `<button class="pace del" data-x="${i}" title="Jeter un exemplaire au sol${(o.n||1)>1?' (il en restera '+((o.n||1)-1)+')':''}">[X]</button></div>`;}).join('');}
@@ -440,7 +367,7 @@ function sacDraw(){const el=mBase.$('sac');if(!el||!ET.G||!ET.G.inv)return;
   const n=mBase.$('sacN');if(n){const p=sacPlaces(),txt=`[${p}/${SAC_MAX}]`;if(n.textContent!==txt)n.textContent=txt;
     n.classList.toggle('full',p>=SAC_MAX);}}
 // [X] : un exemplaire du consommable tombe au sol, sur une case libre voisine (caseJet) (21 novembre 2026 ; avant, [X] détruisait toute la pile)
-function sacJeter(i){const o=ET.G.inv[i];if(!o||ET.G.over||!ITEMS[o.k].conso)return;const d=ITEMS[o.k],n=o.n||1;
+function sacJeter(i){const o=ET.G.inv[i];if(!o||ET.G.over||!mDObjets.ITEMS[o.k].conso)return;const d=mDObjets.ITEMS[o.k],n=o.n||1;
   invTake(i);const c=caseJet();ET.G.items=ET.G.items||{};(ET.G.items[c]=ET.G.items[c]||[]).push(o.k);
   mGeneration.say(`${d.n} jeté${accord(d)} au sol${n>1?` (il en reste ${n-1})`:''} : inventaire ${sacPlaces()}/${SAC_MAX}.`);mSons.SFX.thud();
   sacFix();ET.SAC_H='';invChanged();}
@@ -491,5 +418,5 @@ mBase.$('inv').addEventListener('click',ev=>{
   if(a){if(a.dataset.a==='eq')invEquip(ET.INV_SEL);else if(a.dataset.a==='drop')invDrop(ET.INV_SEL);else if(invPickup())ACC.render();return;}
   const r=ev.target.closest('[data-i]');if(r){ET.INV_SEL=+r.dataset.i;ET.INV_MSG=null;invDraw();}});
 mBase.$('inv').addEventListener('dblclick',ev=>{const r=ev.target.closest('[data-i]');if(r){ET.INV_SEL=+r.dataset.i;invEquip(ET.INV_SEL);}});
-return {SLOTS,MODS,ITEMS,INV_TEST,invTest,nbCles,itemTile,invMigre,ACOL,escH,artHTML,signe,modLib,modHTML,modTxt,typeNom,accord,invApply,invCount,SAC_MAX,sacPlaces,INV_ORD,invRang,invEquipables,invConsos,invFix,invSay,invChanged,ARME_FIXE,CANON_FIXE,invCibles,consoTemps,VISEE_R,VISEE_DM,DEVANT,viseeStart,viseePortee,viseeVers,viseeStop,viseeOk,robotTiles,invTake,invEquip,caseSol,caseJet,invDrop,invPickup,INV_STATS,invDelta,deHTML,fois,reqHTML,invHyp,statVal,ST_BASE,ST_DEF,statInfo,stipHTML,stipMaj,statsHTML,invHTML,invDraw,esc,sacHTML,sacDraw,sacJeter,sacFix,sacNav,sacFerme,sacKey,invOpen,invToggle,invKey};
+return {INV_TEST,invTest,nbCles,itemTile,invMigre,ACOL,escH,artHTML,signe,modLib,modHTML,modTxt,typeNom,accord,invApply,invCount,SAC_MAX,sacPlaces,invRang,invEquipables,invConsos,invFix,invSay,invChanged,ARME_FIXE,CANON_FIXE,invCibles,consoTemps,VISEE_R,VISEE_DM,DEVANT,viseeStart,viseePortee,viseeVers,viseeStop,viseeOk,robotTiles,invTake,invEquip,caseSol,caseJet,invDrop,invPickup,INV_STATS,invDelta,deHTML,fois,reqHTML,invHyp,statVal,ST_DEF,statInfo,stipHTML,stipMaj,statsHTML,invHTML,invDraw,esc,sacHTML,sacDraw,sacJeter,sacFix,sacNav,sacFerme,sacKey,invOpen,invToggle,invKey};
 });

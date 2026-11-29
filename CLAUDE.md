@@ -74,8 +74,11 @@ Artefact à part (https://claude.ai/artifact/9BKRaoB4hzgdWhzYFx5A6q) qui rejoue 
   fois le même nom arrête le chargement. Un nouveau fichier s'ajoute en balise `<script>` dans `index.html`, avant `99-fin.js`, et le
   lancement du jeu passe par `NP.demarrage`. **Dans les scripts d'essai** (`outils/scripts`, banc), les noms restent lisibles tels
   quels (`G`, `idx`, `render`…) : le noyau les expose quand la page est pilotée par un outil, jamais en jeu.
-  **Un niveau = une ligne de `NIVEAUX`** (`00-base.js`) : recette, taille, briques de génération, mécaniques ; pas de « si niveau 1 »
+  **Un niveau = une ligne de `NIVEAUX`** (`d-niveaux.js`) : recette, taille, briques de génération, mécaniques ; pas de « si niveau 1 »
   dans le moteur. **Partie enregistrée** : `G.ver` / `SAUVE_VERSION`, conversions dans `SAUVE_CONV` (`15-intro.js`).
+  **Les données sont à part** (`d-*.js`, 29 novembre 2026 : `d-niveaux` règles et niveaux, `d-especes`, `d-recettes` recettes et archétypes,
+  `d-groupes`, `d-objets` objets, hacks, armes) : aucune règle ni appel au moteur dedans ; ajouter une espèce, un objet ou un niveau, c'est
+  ajouter une entrée là (`docs/refonte.md`). `00r` : réglages du joueur versionnés.
   00 base · 01 sons · 02 palette · 02b police DOS (Modern DOS 8x16, CP437, domaine public : annonces des descentes) · 03 tuiles (motifs 16×16) · 03b tuiles des machines · 04 vaisseau · 05 tuiles éditables · 06 réglages et ambiances ·
   06b groupes · 07 génération de la carte · 07b bâtiments · 07c artefacts · 07d zones et tunnels · 07e cavernes · 07f machines · 07g grande base · 07h Astroport · 07i terminaux et antennes (menu DATA / CONNEXION / ENCODAGE) · 08 faune et prédateurs · 09 vision, déplacement, forage · 10 rendu et gouffres ·
   11 interface (mode carte, « En vue », commandes, enregistrement) · 12 souris et inspection · 13 éditeur de tuiles ·
@@ -149,11 +152,12 @@ modification, marquer la version actuelle. Dernière version à fichier unique :
   n'y a pas de base, et le stockage du navigateur n'est pas lisible depuis la session. Quand il demande que ses
   réglages deviennent ceux du jeu publié, les lire avec `db_get` sur `reglages/courant` (artefact
   `acb8696b-fff0-42ad-824a-fd58fe7cdf1e`) et les recopier dans `src/` : dessins dans `rows` des `BEASTS` et dans `PAT`,
-  stats dans les `BEASTS`, couleurs dans `PRESETS`, objets (`items` : prix, effets, butin) dans `14c`/`14d`. Ne pas recopier la configuration d'essai que la base contient aussi
+  stats dans les `BEASTS` (`d-especes.js`), couleurs dans `PRESETS`, objets (`items` : prix, effets, butin) dans `d-objets.js`. Ne pas recopier la configuration d'essai que la base contient aussi
   (génération, intensités, état de la partie), ni la palette active : **la palette de départ est Braise, toujours, sauf demande
   contraire** (consigne du 28 novembre 2026). Le 16 novembre, la Puce a été laissée telle quelle à sa demande. Renommer une tuile (clé de `PAT`) abandonne les retouches faites dessus : le signaler.
-  **Après tout changement des stats des espèces dans le code, avancer `BEST_CODE_LE`** (`07-generation.js`), sinon le bestiaire
-  enregistré dans la base de l'artefact ou le navigateur écrase le changement au chargement.
+  **Réglages versionnés** (`00r-reglages-joueur.js`, 29 novembre 2026) : les stats et les objets enregistrés gardent aussi les valeurs
+  du code du moment ; un réglage du joueur tient tant que le code n'a pas changé cette valeur-là. Plus de date à avancer après un
+  changement de stats (`BEST_CODE_LE` a disparu). Quand la forme d'un réglage change : avancer `REGL_VERSION`, ajouter la conversion (`reglConv`).
 - **Une nouvelle espèce s'ajoute à la fin de `BEASTS`**, jamais au milieu : les tuiles des créatures sont numérotées
   (`bz0`…`bz9`, dans l'ordre de la liste) et les retouches du joueur sont enregistrées sous ces numéros. Insérer une
   espèce décale toutes les suivantes et colle leurs retouches sur la mauvaise bête (16 novembre 2026 : le brochon,

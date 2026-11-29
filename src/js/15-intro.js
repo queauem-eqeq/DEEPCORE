@@ -1,4 +1,5 @@
 NP.module('intro',function(NP,ET,ACC){
+const mDNiveaux=NP.m.dNiveaux;
 Object.assign(NP.m.intro,{introTiming,shipShadow,boltImage,introMapImg,playIntro,skipIntro,endIntro,introCell,introFrame,savePresets,drawPresets,renommePalette,usePreset,openPick,closePick,applyColor,start});
 const mBase=NP.m.base,mPalette=NP.m.palette,mRendu=NP.m.rendu,mSouris=NP.m.souris,mInterface=NP.m.interface,mTuiles=NP.m.tuiles,mSons=NP.m.sons,mBatiments=NP.m.batiments,mVaisseau=NP.m.vaisseau,mReglages=NP.m.reglages,mGeneration=NP.m.generation,mForage=NP.m.forage,mTuilesEditables=NP.m.tuilesEditables,mGroupes=NP.m.groupes,mVisionDeplacementForage=NP.m.visionDeplacementForage,mFaune=NP.m.faune,mInventaire=NP.m.inventaire;
 /* ---------- Cinématique d'intro (vue de dessus, environ 15 s) ----------
@@ -313,10 +314,10 @@ if(!mBase.reduced)setInterval(()=>{ET.liqFrame^=1;if(ET.G&&mBase.$('overlay').hi
    Chacune ne joue qu'une fois par partie. Version 1 : toute partie d'avant la refonte du 29 novembre 2026 (sans numéro). */
 const SAUVE_CONV={1(){
   ET.G.dmg=ET.G.dmg||{};
-    if(ET.G.st)ET.G.st.cout=mBase.REGLES.FORAGE_ENERGIE;
+    if(ET.G.st)ET.G.st.cout=mDNiveaux.REGLES.FORAGE_ENERGIE;
     if(!ET.G.ore)mGeneration.hideOre();
       if(!ET.G.st||ET.G.st.pre==null||ET.G.st.energieMax==null){ET.G.st={vie:100,vieMax:100,energie:100,energieMax:100,repar:0,power:10,pas:0,
-      degats:0,capteur:10,cout:mBase.REGLES.FORAGE_ENERGIE,pre:100,def:10,crit:5};if(ET.G.inv)ET.G.inv.forEach(o=>o.eq=0);}
+      degats:0,capteur:10,cout:mDNiveaux.REGLES.FORAGE_ENERGIE,pre:100,def:10,crit:5};if(ET.G.inv)ET.G.inv.forEach(o=>o.eq=0);}
     mFaune.fuelInit(ET.G.st);   // partie enregistrée avant le fuel (28 novembre 2026) : jauge pleine
   if(!ET.G.inv)ET.G.inv=mInventaire.invTest();if(!ET.G.items)ET.G.items={};if(!ET.G.eff)ET.G.eff={};if(!ET.G.fum)ET.G.fum={};delete ET.G.amb;ET.G.w=ET.W;ET.G.h=ET.H;mInventaire.invMigre();
   /* Retiré le 22 novembre 2026 : la renumérotation des espèces du 17 novembre (rangs 2 à 7 supprimés, 8 → 2, 9 → 3) se
@@ -331,8 +332,8 @@ const SAUVE_CONV={1(){
   if(!ET.G.beasts||!ET.G.animals)mFaune.spawnGroupes();
   if(ET.G.fv!==2){ET.G.fv=2;ET.G.blood={};mFaune.spawnGroupes();}
   // refonte : un tir brûle 1 Matière ; une partie en cours reçoit de quoi tirer
-  if((ET.G.st.matiere||0)<mBase.REGLES.MATIERE_DEPART)ET.G.st.matiere=mBase.REGLES.MATIERE_DEPART;
-  ET.G.st.matiere=Math.min(ET.G.st.matiere,mBase.REGLES.MATIERE_MAX);},
+  if((ET.G.st.matiere||0)<mDNiveaux.REGLES.MATIERE_DEPART)ET.G.st.matiere=mDNiveaux.REGLES.MATIERE_DEPART;
+  ET.G.st.matiere=Math.min(ET.G.st.matiere,mDNiveaux.REGLES.MATIERE_MAX);},
 2(){   // le poison de la foreuse a été retiré (aucun ennemi ne l'infligeait plus) : une partie plus ancienne n'en garde pas la trace
   if(ET.G.eff){delete ET.G.eff.poison;delete ET.G.eff.pdmg;}}};
 function start(data){

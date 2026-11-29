@@ -1,4 +1,5 @@
 NP.module('blueprints',function(NP,ET,ACC){
+const mDObjets=NP.m.dObjets;
 Object.assign(NP.m.blueprints,{bpLibres,bpTirage,bpCarteHTML,encodageBlueprint,bpCartes,bpPrend,bpLab,bpVise});
 const mBase=NP.m.base,mFabricateur=NP.m.fabricateur,mInventaire=NP.m.inventaire,mObjets=NP.m.objets,mTerminaux=NP.m.terminaux,mSons=NP.m.sons,mGeneration=NP.m.generation,mSouris=NP.m.souris,mRendu=NP.m.rendu;
 /* ---------- Blueprints (28 novembre 2026, étape 5) ----------
@@ -14,17 +15,17 @@ const mBase=NP.m.base,mFabricateur=NP.m.fabricateur,mInventaire=NP.m.inventaire,
 const BP_MATIERE=30;
 const BP_FAM={conso:['CAPSULE','var(--c2)'],acc:['ACCESSOIRE','var(--c3)'],eq:['ÉQUIPEMENT','var(--c5)']};
 // ce qui a un plan : tout ce que le FABLAB sait produire
-const bpTout=()=>Object.keys(mFabricateur.FAB_PRIX).filter(k=>mInventaire.ITEMS[k]&&!mInventaire.ITEMS[k].plan&&!mInventaire.ITEMS[k].hack&&!mInventaire.ITEMS[k].base&&!mInventaire.ITEMS[k].mat&&k!=='cle'&&k!=='puissance');
+const bpTout=()=>Object.keys(mDObjets.FAB_PRIX).filter(k=>mDObjets.ITEMS[k]&&!mDObjets.ITEMS[k].plan&&!mDObjets.ITEMS[k].hack&&!mDObjets.ITEMS[k].base&&!mDObjets.ITEMS[k].mat&&k!=='cle'&&k!=='puissance');
 // les plans encore à apprendre à ce niveau
 function bpLibres(niv){const s=mObjets.savoir();return bpTout().filter(k=>!s.plans[k]&&mObjets.PLAN_RANG(k)<=niv+1);}
 function bpTirage(niv,n){return bpLibres(niv).sort(()=>Math.random()-.5).slice(0,n);}
-const bpVrai=k=>mInventaire.ITEMS[k].vrai||mInventaire.ITEMS[k];   // une capsule inconnue : sur le plan, son vrai nom (le plan l'identifie)
-const bpType=k=>{const d=mInventaire.ITEMS[k];return d.conso?'CAPSULE':mInventaire.SLOTS[d.slot].nom.toUpperCase();};
-function bpCarteHTML(k){const v=bpVrai(k),F=BP_FAM[mFabricateur.fabFam(k)],eff=mInventaire.ITEMS[k].conso?v.eff:mFabricateur.fabEffet(k).replace(/^[^·]*·\s*/,'');   // le type est déjà écrit au-dessus
+const bpVrai=k=>mDObjets.ITEMS[k].vrai||mDObjets.ITEMS[k];   // une capsule inconnue : sur le plan, son vrai nom (le plan l'identifie)
+const bpType=k=>{const d=mDObjets.ITEMS[k];return d.conso?'CAPSULE':mDObjets.SLOTS[d.slot].nom.toUpperCase();};
+function bpCarteHTML(k){const v=bpVrai(k),F=BP_FAM[mFabricateur.fabFam(k)],eff=mDObjets.ITEMS[k].conso?v.eff:mFabricateur.fabEffet(k).replace(/^[^·]*·\s*/,'');   // le type est déjà écrit au-dessus
   return `<button class="tl hkc bpc" data-k="${k}" style="--hk:${F[1]}"><pre class="iart hkart" aria-hidden="true">${mInventaire.artHTML(v)}</pre>`+
-    `<b>${mTerminaux.termEsc(v.n.toUpperCase())}</b><i>${bpType(k)} · ${mFabricateur.FAB_PRIX[k]} MATIÈRE</i><span>${mTerminaux.termEsc(eff||'')}</span><small>${mTerminaux.termEsc(v.d||'')}</small></button>`;}
+    `<b>${mTerminaux.termEsc(v.n.toUpperCase())}</b><i>${bpType(k)} · ${mDObjets.FAB_PRIX[k]} MATIÈRE</i><span>${mTerminaux.termEsc(eff||'')}</span><small>${mTerminaux.termEsc(v.d||'')}</small></button>`;}
 function encodageBlueprint(m,el){if(!ET.G)return false;const niv=mObjets.nivCarte();
-  if(!m.bpChoix||!m.bpChoix.every(k=>mInventaire.ITEMS[k]&&mFabricateur.FAB_PRIX[k]!=null&&!mObjets.savoir().plans[k]))m.bpChoix=bpTirage(niv,3);
+  if(!m.bpChoix||!m.bpChoix.every(k=>mDObjets.ITEMS[k]&&mDObjets.FAB_PRIX[k]!=null&&!mObjets.savoir().plans[k]))m.bpChoix=bpTirage(niv,3);
   if(!m.bpChoix.length){mBase.matierePlus(BP_MATIERE);mSons.SFX.spot();
     mGeneration.say(`BLUEPRINT : AUCUN PLAN NOUVEAU. MATIÈRE {µ} +${BP_MATIERE}.`,'info');
     const L=['BANQUE DE PLANS ...... LUE','PLANS INCONNUS ....... AUCUN',`MATIÈRE {µ} VERSÉE ... +${BP_MATIERE} (RÉSERVE ${ET.G.st.matiere})`];
@@ -39,8 +40,8 @@ function bpCartes(m,el){const n=m.bpChoix.length;
   el.querySelector('.hkr').onclick=()=>{mTerminaux.termSortie(mTerminaux.TERM_UI.encodage[0]+' — '+mTerminaux.TERM_UI.bp,['ÉCRITURE ANNULÉE.',`LES ${n} PLANS RESTENT EN MÉMOIRE.`]);
     if(m.lab)return;mTerminaux.termMenu();mTerminaux.termSel(Math.max(0,mTerminaux.termBoutons().findIndex(x=>x.dataset.a==='bp')));};}
 // le choix : le plan est appris, la capsule identifiée
-function bpPrend(m,k){if(m.bp||!ET.G||ET.G.over||!mInventaire.ITEMS[k])return;const s=mObjets.savoir();s.plans[k]=1;ACC.identifier(k);mSons.SFX.done();
-  const v=bpVrai(k),L=[`PLAN : ${v.n.toUpperCase()}`,`TYPE : ${bpType(k)} · COÛT : ${mFabricateur.FAB_PRIX[k]} MATIÈRE {µ}`,'ÉCRITURE ...... TERMINÉE',
+function bpPrend(m,k){if(m.bp||!ET.G||ET.G.over||!mDObjets.ITEMS[k])return;const s=mObjets.savoir();s.plans[k]=1;ACC.identifier(k);mSons.SFX.done();
+  const v=bpVrai(k),L=[`PLAN : ${v.n.toUpperCase()}`,`TYPE : ${bpType(k)} · COÛT : ${mDObjets.FAB_PRIX[k]} MATIÈRE {µ}`,'ÉCRITURE ...... TERMINÉE',
     'LE FABLAB SAIT MAINTENANT LE PRODUIRE.'];
   mGeneration.say(`BLUEPRINT ${v.n.toUpperCase()} APPRIS : LE FABLAB SAIT LE PRODUIRE.`,'good');ET.INV_H=null;ET.SAC_H='';
   if(m.lab){m.bp=1;mTerminaux.termSortie(mTerminaux.TERM_UI.encodage[0]+' — '+mTerminaux.TERM_UI.bp,L);mInventaire.invChanged();return;}

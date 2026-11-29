@@ -38,21 +38,59 @@ Interrupteurs du moteur pour les mesures, **tous déclarés dans `00-base.js`** 
 | **Tir** (modifs TODO) : canon portée 8, 1 Matière par tir, 10 Matière au départ, plafond de 300 appliqué | `test-tir.js` |
 | **Tir, fin** : le tir se voit résolu avant que quiconque ne bouge — image figée pendant le vol du projectile, et le temps d'un trait ennemi vu (`vueGel`, 10-rendu) ; logique inchangée | `test-tir.js`, empreinte identique |
 | **Restes morts** : cri d'alerte, poison de la foreuse, commentaires de la purge, compteur `TIR_STATS` retirés (la glu de l'Englueur reste) ; interrupteurs d'essai réunis dans `00-base` ; partie enregistrée en version 3 | empreinte identique, tous les essais |
+| **Données à part du code** : cinq fichiers `d-*.js` ; réglages du joueur versionnés, un seul ordre de priorité, fin de `BEST_CODE_LE` | `test-reglages.js`, empreinte identique |
 
 ## Reste à faire (une conversation par ligne, dans cet ordre)
 
-1. **Données à part du code** : espèces, objets, recettes, archétypes, groupes dans des fichiers de données ; réglages du joueur
-   versionnés, un seul ordre de priorité (fin de `BEST_CODE_LE` et des migrations au cas par cas).
-2. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
-3. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
-4. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
-5. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
-6. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
+1. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
+   Cadrage du 29 novembre 2026 (16 h 35) avec le joueur :
+   - LIFE, par niveau : budget et groupes, artefacts (déjà là), puis **Briques**, **Mécaniques**, **Histoire** (trois titres séparés).
+   - **Histoire** = les contenus narratifs du niveau, aujourd'hui rangés à tort avec les mécaniques : `recit-astroport` (journal de
+     la foreuse) et `registre-port` (un terminal liste les unités précédentes).
+   - **Modules** : ils restent affectés à un niveau depuis leur page (chantier suivant) ; LIFE n'affiche qu'un rappel du nombre
+     (décidé). Une brique n'est pas un module : étape de génération écrite dans le code, que LIFE active et règle.
+   - **À confirmer en ouvrant le chantier** (idée du joueur, pas encore validée noir sur blanc) : `fablab-garanti` et
+     `rapport-mission` deviennent des **règles de base de tous les niveaux** et sortent de la ligne du niveau 1 ; le texte du rapport
+     reste propre à chaque niveau. Le niveau 1 garderait : briques `fosses-epaves`, `butin-epaves` ; mécanique `ferrailleurs`.
+2. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
+3. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
+4. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
+5. **Niveau 1** (modifs TODO) : proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
    vides. Chacun est une **brique** ou une **mécanique** nouvelle, citée dans la ligne du niveau 1.
-7. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
-8. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
+6. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».
+7. **Rendu en couches** conçues avec leur cache ; génération découpée en étapes nommées (les accroches de `animation_niveau.py`
     deviendront des `ACC.etape`).
 9. Niveaux 2 et 3 en lignes de données complètes, puis jusqu'aux 10 de l'histoire.
+
+## Les données à part du code (chantier 3)
+
+Les tables du jeu sont dans cinq fichiers de données, `src/js/d-*.js`, qui ne contiennent **aucune règle et aucun appel au moteur** :
+
+| Fichier | Module | Ce qu'il contient |
+|---|---|---|
+| `d-niveaux.js` | `dNiveaux` | `REGLES` (les règles chiffrées), `NIVEAUX` (un niveau = une ligne), `SIZES` |
+| `d-especes.js` | `dEspeces` | `SPECIES` (la Puce), `BEASTS` (stats et dessins des robots) |
+| `d-recettes.js` | `dRecettes` | `RECETTES` et leurs réglages, `AMB_MONDE`, `AMBIANCES` (archétypes), libellés du menu Monde |
+| `d-groupes.js` | `dGroupes` | `GROUPES_DEPART`, `BUDGET_DEF`, styles de patrouille, lieux, rôles |
+| `d-objets.js` | `dObjets` | `ITEMS` (tous les objets), `ITEM_VAL_DEF`, `FAB_PRIX`, `DROPS_DEF`, `CONSO`, butin, Sonar, `HACKS`, armes de tir |
+
+- Le moteur les lit par leur module (`mDEspeces.BEASTS`) ; dans les scripts d'essai, les noms restent nus (`BEASTS`).
+- Une donnée peut lire une autre donnée (`mDNiveaux.REGLES`) et le nom de l'unité (`ET.NOM_FOREUSE`, pour les textes) ; rien d'autre :
+  `verifier.py` le contrôle. Les petites formules d'un objet ou d'un hack (`plein`, `mod`, `eff`) y restent tant qu'elles ne lisent
+  que leurs arguments ; un effet qui appelle le moteur se pose dans le code (le fumigène, `14-inventaire.js`).
+- **Ajouter une espèce, un objet, une recette, un groupe ou un niveau = ajouter une entrée dans son fichier de données.** Les règles
+  d'avant tiennent : une espèce s'ajoute à la fin de `BEASTS`, une clé ne se renomme pas.
+- `outils/refonte/deplacer.js` déplace une table d'un module vers un fichier de données et réécrit toutes ses lectures.
+- Restent dans le moteur, à sortir quand on y touchera : les motifs des tuiles (`PAT`, 03), les machines (07f), les artefacts (07c),
+  les textes (14j) et la banque de modules (14f).
+
+**Réglages du joueur** (`00r-reglages-joueur.js`) : un seul ordre de priorité (données, puis réglages enregistrés), un numéro de
+version (`REGL_VERSION`, conversions dans `REGL_CONV`, déclarées par `reglConv` dans le module qui lit le réglage), et pour les stats
+et les objets une reprise valeur par valeur (`reglFusion`) : le réglage du joueur tient tant que le code n'a pas changé cette
+valeur-là depuis. Les migrations au cas par cas (`BEST_CODE_LE`, `np-best-le`, `np-mig`, `np-mig-pow`, `np-mondes-v`, `canon8`) sont
+devenues la conversion depuis la version 0. **Quand la forme d'un réglage change : avancer `REGL_VERSION` et ajouter la conversion.**
+Bestiaire, objets, groupes et presets passent par là ; palettes, tuiles, artefacts, modules et génération n'ont jamais eu de
+conversion et gardent leur lecture directe : ils y entreront le jour où leur forme changera (`reglLocal` / `reglEcrit`).
 
 ## Outils de la refonte (`outils/refonte/`)
 

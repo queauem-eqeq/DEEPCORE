@@ -1,4 +1,8 @@
 NP.module('objets',function(NP,ET,ACC){
+const mReglagesJoueur=NP.m.reglagesJoueur;
+const mDNiveaux=NP.m.dNiveaux;
+const mDObjets=NP.m.dObjets;
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.objets,{savoir,itemTxt,plansInit,camoCasse,phaseTient,phaseCase,phaseOuvre,phaseVers,phaseLigne,phaseDefile,phaseSouris,phaseOk,phaseRetour,phaseArrive,consoTire,equipTire,butinCoffre,butinMort,butinExplo,butinPrend,viseeCases,retire,consoCible,balisePose,baliseAppel,baliseTick,baliseFin,baliseCoup,baliseFrappe,baliseBoom,baliseJoue,f9Consos,robotTuile,itemsApplique,saveItems,buildItems,itemsLit,openItems,closeItems});
 const mBase=NP.m.base,mInventaire=NP.m.inventaire,mFabricateur=NP.m.fabricateur,mTuiles=NP.m.tuiles,mGeneration=NP.m.generation,mRendu=NP.m.rendu,mFaune=NP.m.faune,mSons=NP.m.sons,mSouris=NP.m.souris,mVisionDeplacementForage=NP.m.visionDeplacementForage,mHacks=NP.m.hacks,mBatiments=NP.m.batiments,mInterface=NP.m.interface;
 /* ---------- Objets : butin, noms de code, visée, plans (22 novembre 2026) ----------
@@ -12,104 +16,39 @@ const mBase=NP.m.base,mInventaire=NP.m.inventaire,mFabricateur=NP.m.fabricateur,
    5. Matière au sol (butin d'exploration), Module de puissance (POW +1 pour toujours), Surrégime, Camouflage optique.
    Ce que la foreuse sait (plans, capsules identifiées, noms de code) vit dans G.st.savoir : G.st suit la foreuse d'un niveau
    à l'autre. Valeurs réglables : Lab → Items (np-items). */
-const ITEM_VAL_DEF={repar:{soin:50},batterie:{energie:50,choc:12,etourdi:10},charge:{degats:30},puissance:{pow:1,deg:5},
-  berserk:{crit:50,duree:30},camo:{duree:30},balise:{rayon:20,duree:25,pv:40},court:{etourdi:10},matiere:{mat:15},
-  phaseur:{loin:25},fuel:{fuel:mBase.REGLES.FUEL_CELLULE},
-  /* Armes de tir (28 novembre 2026, bloc D ; 14m-tir.js). tdeg : dégâts en % du coup de forage ; tpre : précision retirée ; tcout : énergie
-     par tir ; tport : portée en cases (0 : la vue) ; tbrule / tbruleBat : brûlure (dégâts par battement, battements) ; tglu : battements
-     englué (pas et coups deux fois plus longs) ; tloin : dégâts en % à 3 cases (shotgun) ; tbruit : bruit en % de celui du forage. */
-  canon:{tdeg:70,tpre:10,tcout:20,tport:8,tbruit:100},   // portée 8 depuis la refonte du 29 novembre 2026 (la vue avant)
-  lanceflamme:{tdeg:50,tpre:10,tcout:25,tport:5,tbruit:100,tbrule:3,tbruleBat:4},
-  canonglu:{tdeg:50,tpre:10,tcout:25,tport:0,tbruit:100,tglu:4},
-  shotgun:{tdeg:100,tpre:0,tcout:30,tport:3,tbruit:150,tloin:60},
-  laser:{tdeg:60,tpre:0,tcout:30,tport:0,tbruit:100}};
-const ITEM_VAL_LIB={tdeg:'Dégâts (% du coup de forage)',tpre:'Précision retirée',tcout:'Énergie par tir',tport:'Portée (cases, 0 : la vue)',tbrule:'Brûlure (dégâts par battement)',tbruleBat:'Brûlure (battements)',tglu:'Englué (battements)',tloin:'Dégâts à 3 cases (%)',tbruit:'Bruit (% de celui du forage)',fuel:'Fuel rendu',soin:'Vie rendue',energie:'Énergie rendue',choc:'Dégâts de la décharge',etourdi:'Étourdissement (battements)',degats:'Dégâts',pow:'POW gagné',deg:'Dégâts par point de POW en trop (%)',crit:'CRIT en plus (points)',duree:'Durée (battements)',rayon:'Rayon de l’appel (cases)',pv:'PV de la balise posée',mat:'Matière {µ} rendue',loin:'Distance mini où l’ennemi reparaît (cases)'};
-let ITEM_VAL=JSON.parse(JSON.stringify(ITEM_VAL_DEF));
-// chance qu'un robot abattu lâche un objet, par espèce (clé du Bestiaire)
-const DROPS_DEF={crabos:8,cafar:6,mastok:90,brochon:10,mine:0,paralyzor:25,gardien:60,artilleur:35,drone:5,soudeur:45,englueur:35};
-let DROPS=Object.assign({},DROPS_DEF);
+let ITEM_VAL=JSON.parse(JSON.stringify(mDObjets.ITEM_VAL_DEF));
+let DROPS=Object.assign({},mDObjets.DROPS_DEF);
 const PLAN_DOUBLON=10;   // un plan déjà connu se recycle en Matière
 
-Object.assign(mInventaire.ITEMS,{
-  puissance:{n:'Module de puissance',conso:1,son:'boost',eff:'POW +1, pour toujours',
-    d:'Un étage d’alimentation de plus : POW +1 définitivement. Les coups portent plus fort et un équipement plus lourd devient utilisable.',
-    plein:st=>false,non:'',use:st=>'',
-    art:["    ┌─────┐    ", "   ─┤  ▲  ├─   ", "   ─┤ ▲▲▲ ├─   ", "   ─┤  █  ├─   ", "    └─────┘    "],
-    col:["....wwwwwww....", "...ww..1..ww...", "...ww.111.ww...", "...ww..1..ww...", "....wwwwwww...."]},
-  berserk:{n:'Surrégime',conso:1,son:'fury',eff:'CRIT +50 pendant 8 battements',
-    d:'Débride le moteur quelques battements : presque tous les coups sont critiques. Injecté à un ennemi, c’est lui qui frappe en critique.',
-    plein:st=>false,non:'',use:st=>'',
-    art:["          ▄▄   ", "        ▄▀▒▀   ", "      ▄▀▒▄▀    ", "    ▄▀▒▄▀      ", "  ▄█▄▄▀        ", "  ▀▀           "],
-    col:["..........ww...", "........wwrw...", "......wwrww....", "....wwrww......", "..wwwww........", "..ww..........."]},
-  camo:{n:'Camouflage optique',conso:1,son:'veil',eff:'Invisible 10 battements',
-    d:'La coque renvoie ce qui l’entoure : les ennemis ne voient plus '+ET.NOM_FOREUSE+', sauf au contact. Un coup ou un forage rompt l’effet.',
-    plein:st=>false,non:'',use:st=>'',
-    art:["   ·  ·  ·  ·  ", "  ·  ▄▄▄▄▄  ·  ", "  · █░▒█▒░█ ·  ", "  ·  ▀▀▀▀▀  ·  ", "   ·  ·  ·  ·  "],
-    col:["...3..3..3..3..", "..3..wwwww..3..", "..3.w33w33w.3..", "..3..wwwww..3..", "...3..3..3..3.."]},
-  // Capsules néfastes (22 novembre 2026) : mauvaises sur la foreuse, utiles lancées ailleurs. C'est ce qui fait de l'identification un pari.
-  balise:{n:'Balise',conso:1,son:'alarme',eff:'Leurre : attire les ennemis 25 battements',
-    d:'Un émetteur qui hurle. Lancée au loin, elle reste au sol 25 battements : les ennemis à 20 cases, et tous ceux qui chassent '+ET.NOM_FOREUSE+', l’oublient et s’acharnent sur la balise (40 PV) ; détruite, elle explose. Ils restent en chasse : pas de coup par surprise, et ensuite ils cherchent '+ET.NOM_FOREUSE+'. Sur '+ET.NOM_FOREUSE+', c’est une catastrophe : tous savent où il est.',
-    plein:st=>false,non:'',use:st=>'',
-    art:["      ) ) )    ", "     ▄▄█▄▄     ", "     █ ● █     ", "     ▀▀█▀▀     ", "    ▄▄▄█▄▄▄    "],
-    col:["......r.r.r....", ".....wwwww.....", ".....w.r.w.....", ".....wwwww.....", "....wwwwwww...."]},
-  court:{n:'Court-circuit',conso:1,son:'zap',eff:'Énergie à zéro, ou ennemi hors service',
-    d:'Une surtension brutale. Sur '+ET.NOM_FOREUSE+' : l’énergie tombe à zéro. Lancé sur un ennemi : il reste hors service 10 battements, sans dégât.',
-    plein:st=>false,non:'',use:st=>'',
-    art:["     ▄▄▄▄▄     ", "    █  ▄▀ █    ", "    █ ▀▄  █    ", "    █  ▄▀ █    ", "     ▀▀▀▀▀     "],
-    col:[".....wwwww.....", "....w..11.w....", "....w.11..w....", "....w..11.w....", ".....wwwww....."]},
-  /* Phaseur (26 novembre 2026, demande de l'utilisateur). Sur la foreuse : elle se démonte et un grand viseur s'ouvre ;
-     elle se reforme n'importe où sur le terrain DÉJÀ DÉCOUVERT (G.seen), pourvu qu'elle y tienne. Sur un ennemi : il se
-     disperse et reparaît au hasard sur le niveau, à `loin` cases au moins, et perd la trace de la foreuse. */
-  phaseur:{n:'Phaseur',conso:1,son:'phase',eff:'Téléportation sur le terrain connu',
-    d:'Un champ de phase à usage unique. Sur '+ET.NOM_FOREUSE+' : il entre en phase et sort de phase où l’on veut, pourvu que le terrain ait déjà été découvert. Lancé sur un ennemi : il passe en phase ailleurs sur le niveau, sans plus savoir où '+ET.NOM_FOREUSE+' se trouve.',
-    plein:st=>false,non:'',use:st=>'',
-    art:["     ▄▄▄▄▄     ", "    █ ▐▌  █    ", "    █ ▐▌░ █    ", "    █ ▐▌  █    ", "     ▀▀▀▀▀     "],
-    col:[".....wwwww.....", "....w.11..w....", "....w.112.w....", "....w.11..w....", ".....wwwww....."]},
-  /* Cellule de fuel (28 novembre 2026, chantier « Survie ») : sur la foreuse, +30 de fuel (REGLES.FUEL_CELLULE) ; lancée ailleurs,
-     elle se vide sans effet. Son illustration, sa tuile (o_fuel), son animation (« fuel », 10-rendu) et son bruit (SFX.fuel) sont
-     à elle seule. */
-  fuel:{n:'Cellule de fuel',conso:1,son:'fuel',eff:'Fuel +30',
-    d:'Une cellule scellée de carburant raffiné : elle remplit la réserve de fuel de '+ET.NOM_FOREUSE+'. Lancée ailleurs, elle se vide sur le sol.',
-    plein:st=>st.fuel>=st.fuelMax,non:'Fuel déjà au maximum : cellule inutile.',use:st=>'',
-    art:["     ▄███▄     ", "    █▀▀▀▀▀█    ", "    █ ≈≈≈ █    ", "    █▓▓▓▓▓█    ", "    █▓▓▓▓▓█    ", "     ▀▀▀▀▀     "],
-    col:[".....wwwww.....", "....wwwwwww....", "....w.333.w....", "....w33333w....", "....w33333w....", ".....wwwww....."]},
-  matiere:{n:'Matière {µ}',mat:1,eff:'Matière {µ} +15',d:'Un bloc de Matière {µ} brute : il rejoint la réserve dès qu’on le ramasse.',
-    art:["     ▄▄        ", "   ▄████▄  ▄▄  ", "  ████████████ ", "   ▀████████▀  ", "      ▀▀▀▀     "],
-    col:[".....11........", "...11w111..11..", "..111111111w11.", "...1111111111..", "......1111....."]}});
-Object.assign(mFabricateur.FAB_PRIX,{berserk:20,camo:24,balise:12,court:16,phaseur:45,fuel:14});
+Object.assign(mDObjets.FAB_PRIX,{berserk:20,camo:24,balise:12,court:16,phaseur:45,fuel:14});
 /* Sonar (28 novembre 2026, étape 5) : accessoire du FABLAB en cinq versions, sonar3 … sonar7. Les ennemis à N cases (distance
    en cases, diagonales comprises) se montrent par un point rouge, même hors de vue et à travers les murs : le même point que
    l'antenne et le hack TRAQUE (10-rendu, mini-carte). Plusieurs portés : le meilleur compte (sonarPortee). Rien à voir avec
    le sonar des gisements, l'onde émise à l'arrivée sur un niveau (G.sonar, 10-rendu). Plans : SONAR_RANG ; prix croissants. */
-const SONAR_VERS=[3,4,5,6,7],SONAR_RANG={3:1,4:3,5:5,6:7,7:9},SONAR_PRIX={3:30,4:45,5:60,6:80,7:100};
-for(const v of SONAR_VERS){mInventaire.ITEMS['sonar'+v]={n:'Sonar '+v,slot:'acc',sonar:v,mod:{},eff:`Ennemis signalés à ${v} cases, même hors de vue`,
+for(const v of mDObjets.SONAR_VERS){mDObjets.ITEMS['sonar'+v]={n:'Sonar '+v,slot:'acc',sonar:v,mod:{},eff:`Ennemis signalés à ${v} cases, même hors de vue`,
   d:`Ce qui bouge derrière la roche renvoie l’onde : ${ET.NOM_FOREUSE} l’entend avant de le voir. Tout ennemi à ${v} cases ou moins se montre par un point rouge, même derrière un mur.`,
   art:["   ▄▀▀▀▀▀▀▀▄   ", "  █ ·  │    █  ", `  █ ── ${v} ── █  `, "  █    │  · █  ", "   ▀▄▄▄▄▄▄▄▀   "],
   col:["...333333333...", "..3.r..2....3..", "..3.22.w.22.3..", "..3....2..r.3..", "...333333333..."]};
-  mFabricateur.FAB_PRIX['sonar'+v]=SONAR_PRIX[v];}
+  mDObjets.FAB_PRIX['sonar'+v]=mDObjets.SONAR_PRIX[v];}
 // portée du meilleur Sonar porté (0 : aucun)
-const sonarPortee=()=>{let r=0;for(const o of (ET.G&&ET.G.inv)||[])if(o.eq){const d=mInventaire.ITEMS[o.k];if(d&&d.sonar>r)r=d.sonar;}return r;};
+const sonarPortee=()=>{let r=0;for(const o of (ET.G&&ET.G.inv)||[])if(o.eq){const d=mDObjets.ITEMS[o.k];if(d&&d.sonar>r)r=d.sonar;}return r;};
 // ce qui bouge : une mine posée ne renvoie pas l'onde
-const sonarVoit=b=>{const r=sonarPortee();return r>0&&!(mTuiles.BEASTS[b.sp]||{}).mine&&Math.max(Math.abs(b.x-ET.G.px),Math.abs(b.y-ET.G.py))<=r;};
+const sonarVoit=b=>{const r=sonarPortee();return r>0&&!(mDEspeces.BEASTS[b.sp]||{}).mine&&Math.max(Math.abs(b.x-ET.G.px),Math.abs(b.y-ET.G.py))<=r;};
 
 /* ----- Ce que la foreuse sait ----- */
-// zone d'effet d'un consommable : r = 0 une case, 1 l'explosion (3 × 3 et 5 cases autour), 'f' le disque du fumigène ; la visée, elle,
-// ne montre toujours qu'une case. soi : la visée s'ouvre sur la foreuse (de même pour toute capsule non identifiée)
-const CONSO={repar:{r:0,soi:1},batterie:{r:0,soi:1},fumigene:{r:'f',soi:1},charge:{r:1,soi:0},puissance:{r:0,soi:1},berserk:{r:0,soi:1},
-  camo:{r:0,soi:1},balise:{r:0,soi:1},court:{r:0,soi:1},phaseur:{r:0,soi:1},fuel:{r:0,soi:1}};
 ET.SAV_GARDE=null;   // pendant la génération du niveau suivant, G.st est neuf : on garde la main sur le savoir de la foreuse
 const codeTire=()=>{const L='BDFGHJKLMNPQRSTVWXZ',H='0123456789ABCDEF',l=()=>L[mBase.rnd(0,L.length-1)],h=()=>H[mBase.rnd(0,15)];
   return `//${l()}${l()}${mBase.rnd(2,9)}-${h()}${h()}${l()}`;};
 function savoir(){const st=typeof ET.G!=='undefined'&&ET.G&&ET.G.st;if(!st)return ET.SAV_GARDE||{plans:{},ident:{},codes:{}};
   if(!st.savoir){if(ET.SAV_GARDE)return ET.SAV_GARDE;st.savoir={plans:{},ident:{},codes:{}};}
-  const s=st.savoir;for(const k in CONSO)if(!s.codes[k]){let c;do c=codeTire();while(Object.values(s.codes).includes(c));s.codes[k]=c;}
+  const s=st.savoir;for(const k in mDObjets.CONSO)if(!s.codes[k]){let c;do c=codeTire();while(Object.values(s.codes).includes(c));s.codes[k]=c;}
   return s;}
 ET.TOUT_CONNU=false;   // Lab → Items et planches : les vrais noms
-const identifie=k=>ET.TOUT_CONNU||!CONSO[k]||!!savoir().ident[k];
-ACC.identifier=function identifier(k){if(!CONSO[k]||savoir().ident[k])return false;savoir().ident[k]=1;ET.SAC_H='';ET.INV_H=null;return true;};
+const identifie=k=>ET.TOUT_CONNU||!mDObjets.CONSO[k]||!!savoir().ident[k];
+ACC.identifier=function identifier(k){if(!mDObjets.CONSO[k]||savoir().ident[k])return false;savoir().ident[k]=1;ET.SAC_H='';ET.INV_H=null;return true;};
 const ART_CAPSULE={art:["     ▄▄▄▄▄     ", "    █▒▒▒▒▒█    ", "    ███████    ", "    █░?░?░█    ", "     ▀▀▀▀▀     "],col:[".....wwwww.....", "....w33333w....", "....wwwwwww....", "....w2w2w2w....", ".....wwwww....."]};
 // les consommables répondent par leur nom de code tant qu'ils ne sont pas identifiés : tout l'affichage lit ITEMS[k].n, .eff, .d, .art, .col
-for(const k in CONSO){const d=mInventaire.ITEMS[k],v={n:d.n,eff:d.eff,d:d.d,art:d.art,col:d.col};d.vrai=v;d.vise=1;
+for(const k in mDObjets.CONSO){const d=mDObjets.ITEMS[k],v={n:d.n,eff:d.eff,d:d.d,art:d.art,col:d.col};d.vrai=v;d.vise=1;
   const lie=(c,inconnu)=>Object.defineProperty(d,c,{get:()=>identifie(k)?v[c]:inconnu(),set:x=>{v[c]=x;},enumerable:true,configurable:true});
   lie('n',()=>'Capsule '+savoir().codes[k]);lie('eff',()=>'Effet inconnu');
   lie('d',()=>'Capsule scellée, marquage illisible. Il faut l’utiliser, ou trouver son plan, pour savoir ce qu’elle contient.');
@@ -118,26 +57,26 @@ for(const k in CONSO){const d=mInventaire.ITEMS[k],v={n:d.n,eff:d.eff,d:d.d,art:
 /* Réparobots et batterie sur la foreuse (28 novembre 2026) : le gain n'est plus d'un coup, il est réparti sur RECUP_TOURS battements
    (statuts « Réparation » et « Recharge » avec les battements restants). Sur un ennemi, la réparation reste immédiate. */
 const RECUP_TOURS=5;
-function itemTxt(){const V=ITEM_VAL,v=k=>mInventaire.ITEMS[k].vrai;
+function itemTxt(){const V=ITEM_VAL,v=k=>mDObjets.ITEMS[k].vrai;
   v('repar').eff=`Vie +${V.repar.soin} sur ${RECUP_TOURS} battements`;v('repar').d=`Essaim de micro-robots réparateurs : rend ${V.repar.soin} points de vie à ce qu’il touche — ${ET.NOM_FOREUSE} (répartis sur ${RECUP_TOURS} battements) ou un ennemi (d’un coup).`;
   v('batterie').eff=`Énergie +${V.batterie.energie} sur ${RECUP_TOURS} battements, ou décharge`;
     v('batterie').d=`Sur ${ET.NOM_FOREUSE} : rend ${V.batterie.energie} points d’énergie, répartis sur ${RECUP_TOURS} battements. Lancée sur un ennemi : ${V.batterie.choc} dégâts, et il reste étourdi ${V.batterie.etourdi} battements.`;
   v('fumigene').d='Un nuage opaque là où on le lance : il cache la vue des deux côtés. Si '+ET.NOM_FOREUSE+' est dedans, les ennemis perdent sa trace.';
   v('charge').eff=`${V.charge.degats} dégâts, roche brisée, 3 × 3 et plus`;v('charge').d=`Explose jusqu’à la portée de vue, comme une mine : un carré de 3 × 3 et 5 cases autour, au hasard. ${V.charge.degats} dégâts, ${ET.NOM_FOREUSE} comprise si elle est dedans, et roche brisée, même la roche dure. Très bruyante.`;
-  v('puissance').eff=`POW +${V.puissance.pow} et vie max +${mBase.REGLES.MODULE_VIE_MAX}, pour toujours`;
+  v('puissance').eff=`POW +${V.puissance.pow} et vie max +${mDNiveaux.REGLES.MODULE_VIE_MAX}, pour toujours`;
   v('berserk').eff=`CRIT +${V.berserk.crit} pendant ${V.berserk.duree} battements`;
   v('camo').eff=`Invisible ${V.camo.duree} battements`;
   v('balise').eff=`Appelle les ennemis à ${V.balise.rayon} cases`;v('court').eff=`Énergie à zéro, ou ennemi hors service ${V.court.etourdi} battements`;
   v('phaseur').eff='Téléportation sur le terrain connu';
   v('fuel').eff=`Fuel +${V.fuel.fuel}`;
     v('fuel').d=`Une cellule scellée de carburant raffiné : rend ${V.fuel.fuel} de fuel à ${ET.NOM_FOREUSE}. Lancée ailleurs, elle se vide sur le sol.`;
-  v('puissance').d=`Un étage d’alimentation de plus : POW +${V.puissance.pow} et vie maximale +${mBase.REGLES.MODULE_VIE_MAX}, définitivement. Les coups portent plus fort et un équipement plus lourd devient utilisable.`;
-  mInventaire.ITEMS.matiere.eff=`Matière {µ} +${V.matiere.mat}`;}
+  v('puissance').d=`Un étage d’alimentation de plus : POW +${V.puissance.pow} et vie maximale +${mDNiveaux.REGLES.MODULE_VIE_MAX}, définitivement. Les coups portent plus fort et un équipement plus lourd devient utilisable.`;
+  mDObjets.ITEMS.matiere.eff=`Matière {µ} +${V.matiere.mat}`;}
 // plans de fabrication : un objet « plan_<clé> » par objet fabricable ; jamais dans le sac, il s'apprend en le ramassant
 const ART_PLAN={art:["  ┌─────────┐  ", "  │ ┌──┐ ── │  ", "  │ │  │ ── │  ", "  │ └──┘ ── │  ", "  └─────────┘  "],col:["..wwwwwwwwwww..", "..w.2222.22.w..", "..w.2..2.22.w..", "..w.2222.22.w..", "..wwwwwwwwwww.."]};
-function plansInit(){for(const k in mFabricateur.FAB_PRIX)if(mInventaire.ITEMS[k]&&!mInventaire.ITEMS['plan_'+k]){const o={plan:k,art:ART_PLAN.art,col:ART_PLAN.col,
+function plansInit(){for(const k in mDObjets.FAB_PRIX)if(mDObjets.ITEMS[k]&&!mDObjets.ITEMS['plan_'+k]){const o={plan:k,art:ART_PLAN.art,col:ART_PLAN.col,
   d:'Un plan de fabrication : une fois ramassé, le FABLAB sait produire cet objet.',eff:'Plan de fabrication'};
-  Object.defineProperty(o,'n',{get:()=>'Plan : '+((mInventaire.ITEMS[k].vrai||mInventaire.ITEMS[k]).n),enumerable:true});mInventaire.ITEMS['plan_'+k]=o;}}
+  Object.defineProperty(o,'n',{get:()=>'Plan : '+((mDObjets.ITEMS[k].vrai||mDObjets.ITEMS[k]).n),enumerable:true});mDObjets.ITEMS['plan_'+k]=o;}}
 plansInit();
 const critBonus=()=>ET.G&&ET.G.eff&&ET.G.eff.berserk>0?ITEM_VAL.berserk.crit:0;
 function camoCasse(){if(ET.G&&ET.G.eff&&ET.G.eff.camo>0){ET.G.eff.camo=0;mGeneration.sayMore('Le camouflage optique se rompt.','warn');}}
@@ -171,7 +110,7 @@ function phaseCase(c,loin){const b=(ET.G.beasts||[]).includes(c);
     if(l.length)return l[mBase.rnd(0,l.length-1)];}
   return null;}
 // la foreuse se démonte : le viseur s'ouvre
-function phaseOuvre(neuf){const nom=mInventaire.ITEMS.phaseur.vrai.n;
+function phaseOuvre(neuf){const nom=mDObjets.ITEMS.phaseur.vrai.n;
   ET.PHASE={x:ET.G.px,y:ET.G.py,x0:ET.G.px,y0:ET.G.py,cx:ET.G.px,cy:ET.G.py,rate:0};
   phaseFx(ET.G.px,ET.G.py,null,1);ACC.addFx({kind:'phase',x:ET.G.px,y:ET.G.py,robot:1,out:1,dur:PHASE_DUR});
   mSons.SFX.phase();camoCasse();
@@ -216,19 +155,16 @@ function phaseArrive(m){ACC.addFx({kind:'phase',x:ET.G.px,y:ET.G.py,robot:1,dur:
 /* ----- Butin ----- */
 // objets simples d'abord, les meilleurs plus bas
 // Sonar (28 novembre 2026) : rang = niveau d'apparition + 1 (Sonar 3 dès le niveau 1, 4 au niveau 2, 5 au 4, 6 au 6, 7 au 8)
-const PLAN_RANG=k=>{const d=mInventaire.ITEMS[k];if(d.sonar)return SONAR_RANG[d.sonar];
+const PLAN_RANG=k=>{const d=mDObjets.ITEMS[k];if(d.sonar)return mDObjets.SONAR_RANG[d.sonar];
   return ['repar','batterie','fumigene','balise','fuel'].includes(k)?1:d.conso||d.slot==='acc'?2:3;};
 const nivCarte=()=>mBase.nivBorne((typeof ET.G!=='undefined'&&ET.G&&ET.G.niv)||(typeof ET.NIV_GEN==='number'?ET.NIV_GEN:1));
 /* 28 novembre 2026 (étape 5) : plus aucun plan n'est posé ni lâché. Les plans ne viennent que des terminaux (ENCODAGE →
    BLUEPRINT, 14i-blueprints.js). Ce que les plans occupaient revient à la Matière, aux capsules et à l'équipement. */
 ET.PLANS_POSES={};   // (vestige, remis à zéro par la génération)
-// réparobots deux fois et demie plus rares (28 novembre 2026 : 5 → 2) ; cellule de fuel aussi courante que la batterie
-const CONSO_POIDS=[['repar',mBase.REGLES.REPARO_POIDS],['fuel',4],['batterie',4],['fumigene',3],['charge',3],['berserk',2],['camo',2],['balise',2],['court',2],
-  ['phaseur',2]];
-function consoTire(){let t=CONSO_POIDS.reduce((a,c)=>a+c[1],0),r=Math.random()*t;
-  for(const [k,p] of CONSO_POIDS){if((r-=p)<0)return k;}return 'repar';}
+function consoTire(){let t=mDObjets.CONSO_POIDS.reduce((a,c)=>a+c[1],0),r=Math.random()*t;
+  for(const [k,p] of mDObjets.CONSO_POIDS){if((r-=p)<0)return k;}return 'repar';}
 // le Sonar ne se trouve pas : il se fabrique (plan au terminal)
-function equipTire(){const l=Object.keys(mInventaire.ITEMS).filter(k=>mInventaire.ITEMS[k].slot&&!mInventaire.ITEMS[k].hack&&!mInventaire.ITEMS[k].base&&!mInventaire.ITEMS[k].sonar&&!mInventaire.ITEMS[k].tir&&!mInventaire.ITEMS[k].sil&&k!=='usine'&&PLAN_RANG(k)<=nivCarte()+1);
+function equipTire(){const l=Object.keys(mDObjets.ITEMS).filter(k=>mDObjets.ITEMS[k].slot&&!mDObjets.ITEMS[k].hack&&!mDObjets.ITEMS[k].base&&!mDObjets.ITEMS[k].sonar&&!mDObjets.ITEMS[k].tir&&!mDObjets.ITEMS[k].sil&&k!=='usine'&&PLAN_RANG(k)<=nivCarte()+1);
   return l.length?l[mBase.rnd(0,l.length-1)]:'matiere';}
 // contenu d'un coffre : dépôt derrière une grille, appât d'une salle piégée, pièce secrète
 // 28 novembre 2026 : le plan d'un dépôt devient deux blocs de Matière ; celui d'une salle piégée, un équipement ; celui d'une
@@ -240,11 +176,11 @@ function butinCoffre(q){const h=p=>Math.random()<p;
 // un robot abattu lâche parfois un objet (les relais d'une salle piégée, jamais : b.nd)
 // Un objet au plus par robot, quel que soit le nombre de coups qui l'achèvent au même battement (b.butin, 25 novembre 2026).
 function butinMort(b){if(b&&typeof ACC.jnDetruit==='function')ACC.jnDetruit(b,1);   // journal de bord (14k)
-  if(b&&typeof mHacks.hackDetruit==='function'&&!(mTuiles.BEASTS[b.sp]||{}).mine)mHacks.hackDetruit(b);   // hack RECYCLAGE (14g)
-  if(!b||b.nd||b.butin)return;b.butin=1;const sp=mTuiles.BEASTS[b.sp],p=DROPS[sp.key]||0;if(Math.random()*100>=p)return;
+  if(b&&typeof mHacks.hackDetruit==='function'&&!(mDEspeces.BEASTS[b.sp]||{}).mine)mHacks.hackDetruit(b);   // hack RECYCLAGE (14g)
+  if(!b||b.nd||b.butin)return;b.butin=1;const sp=mDEspeces.BEASTS[b.sp],p=DROPS[sp.key]||0;if(Math.random()*100>=p)return;
   const i0=mBase.idx(b.x,b.y);if(mGeneration.blocks(ET.G.t[i0])||ET.G.t[i0]===mBase.DEEP)return;
     // 28 novembre 2026 : Matière 50 %, capsule 38 %, équipement 12 % (avant : 40 / 35 / plan 18 / 7)
-    const r=Math.random(),k=r<BUTIN_ROBOT.matiere?'matiere':r<BUTIN_ROBOT.matiere+BUTIN_ROBOT.conso?consoTire():equipTire();
+    const r=Math.random(),k=r<mDObjets.BUTIN_ROBOT.matiere?'matiere':r<mDObjets.BUTIN_ROBOT.matiere+mDObjets.BUTIN_ROBOT.conso?consoTire():equipTire();
   const i=mInventaire.caseSol(b.x,b.y,true);   // un objet déjà là : celui-ci roule sur la case libre la plus proche (22 novembre 2026)
   ET.G.items=ET.G.items||{};(ET.G.items[i]=ET.G.items[i]||[]).push(k);
     if(typeof ET.vis!=='undefined'&&ET.vis[i])mGeneration.sayMore(`${mFaune.LeNom(sp)} lâche quelque chose.`,'good');}
@@ -256,9 +192,6 @@ function butinMort(b){if(b&&typeof ACC.jnDetruit==='function')ACC.jnDetruit(b,1)
    – cul-de-sac : une case d'où plus rien ne mène ailleurs, loin du trajet arrivée → site ;
    – autres salles : s'il reste des butins à poser, le sol bâti le plus à l'écart du trajet.
    Appelé à la fin de la génération, après les machines. */
-// poids d'un lieu dans le tirage des meilleurs butins : une pièce fermée à clé pèse six culs-de-sac
-const BUTIN_POIDS={ferme:6,impasse:1,autres:.5};
-const BUTIN_ROBOT={matiere:.5,conso:.38,equip:.12};
 function butinExplo(){const N=ET.W*ET.H,t=ET.G.t,dep=mBase.idx(ET.G.px,ET.G.py),s0=ET.G.sites&&ET.G.sites[0],site=s0?mBase.idx(s0.x,s0.y):-1;ET.G.items=ET.G.items||{};
   ET.G.butinN={secret:0,explo:0,ferme:0,impasse:0,autres:0};
   const pose=(i,k)=>{(ET.G.items[i]=ET.G.items[i]||[]).push(k);};
@@ -310,7 +243,7 @@ function butinExplo(){const N=ET.W*ET.H,t=ET.G.t,dep=mBase.idx(ET.G.px,ET.G.py),
       if(pris.some(j=>Math.max(Math.abs(i%ET.W-j%ET.W),Math.abs(((i/ET.W)|0)-((j/ET.W)|0)))<8))continue;pris.push(i);ET.G.butinN.autres++;}}
   // Qui reçoit quoi : une PRÉFÉRENCE, pas une règle fixe (24 novembre 2026). Le Module de puissance, puis l'équipement (le plan jusqu'au 28 novembre 2026), puis la capsule
   // sont tirés au sort parmi les lieux encore vides, chaque lieu pesant selon sa priorité (BUTIN_POIDS) ; le reste reçoit de la Matière.
-  {const nF=ET.G.butinN.ferme,nI=ET.G.butinN.impasse,poids=pris.map((_,n)=>n<nF?BUTIN_POIDS.ferme:n<nF+nI?BUTIN_POIDS.impasse:BUTIN_POIDS.autres),
+  {const nF=ET.G.butinN.ferme,nI=ET.G.butinN.impasse,poids=pris.map((_,n)=>n<nF?mDObjets.BUTIN_POIDS.ferme:n<nF+nI?mDObjets.BUTIN_POIDS.impasse:mDObjets.BUTIN_POIDS.autres),
       lot=pris.map(()=>null);
     // 28 novembre 2026 : le plan cède sa place à un équipement
     for(const k of ['puissance','equip','conso']){const vides=pris.map((_,n)=>n).filter(n=>!lot[n]);if(!vides.length)break;
@@ -322,7 +255,7 @@ function butinExplo(){const N=ET.W*ET.H,t=ET.G.t,dep=mBase.idx(ET.G.px,ET.G.py),
 
 /* ----- Ramassage : la Matière rejoint la réserve, un plan s'apprend, le reste va au sac ----- */
 function butinPrend(c,more){const l=ET.G.items&&ET.G.items[c];if(!l)return;const dire=more?mGeneration.sayMore:mInventaire.invSay,reste=[];
-  for(const k of l){const d=mInventaire.ITEMS[k];
+  for(const k of l){const d=mDObjets.ITEMS[k];
     // la clé ne se fabrique plus (25 novembre 2026) : un plan de clé resté au sol d'une ancienne partie se recycle en Matière
     if(k==='plan_cle'){mBase.matierePlus(PLAN_DOUBLON);dire(`Plan périmé, recyclé en Matière {µ} (+${PLAN_DOUBLON}).`,'info');continue;}
     if(d&&d.mat){const m=ITEM_VAL.matiere.mat;mBase.matierePlus(m);
@@ -339,8 +272,8 @@ function butinPrend(c,more){const l=ET.G.items&&ET.G.items[c];if(!l)return;const
 function viseeCases(){return ET.VISEE?[[ET.VISEE.x,ET.VISEE.y]]:[];}
 function retire(c){const isB=(ET.G.beasts||[]).includes(c);(isB?ET.G.beasts:ET.G.animals).splice((isB?ET.G.beasts:ET.G.animals).indexOf(c),1);
   mFaune.bleed(c.x,c.y);if(isB){butinMort(c);mFaune.minePartie(c);}else if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(c,0);}
-function consoCible(i,x,y){const o=ET.G.inv[i];if(!o)return;const k=o.k,d=mInventaire.ITEMS[k],V=ITEM_VAL[k]||{},st=ET.G.st,nom=d.vrai.n,connu=identifie(k);
-  const moi=x===ET.G.px&&y===ET.G.py,b=mFaune.beastAt(x,y),an=b?null:mFaune.animalAt(x,y),c=b||an,sp=b?mTuiles.BEASTS[b.sp]:an?mTuiles.SPECIES[an.sp]:null;
+function consoCible(i,x,y){const o=ET.G.inv[i];if(!o)return;const k=o.k,d=mDObjets.ITEMS[k],V=ITEM_VAL[k]||{},st=ET.G.st,nom=d.vrai.n,connu=identifie(k);
+  const moi=x===ET.G.px&&y===ET.G.py,b=mFaune.beastAt(x,y),an=b?null:mFaune.animalAt(x,y),c=b||an,sp=b?mDEspeces.BEASTS[b.sp]:an?mDEspeces.SPECIES[an.sp]:null;
   // objet connu, inutile sur la foreuse : refusé, rien n'est dépensé
   if(connu&&moi&&((k==='repar'&&st.vie>=st.vieMax)||(k==='batterie'&&st.energie>=st.energieMax)||(k==='fuel'&&st.fuel>=st.fuelMax))){
     mGeneration.say(k==='repar'?'Vie déjà au maximum : réparobots inutiles.':k==='fuel'?'Fuel déjà au maximum : cellule inutile.':'Énergie déjà au maximum : batterie inutile.','warn');
@@ -370,7 +303,7 @@ ACC.addFx({kind:'ener',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
   else if(k==='fumigene'){mFaune.fumPose(x,y);txt=fumDedans()?'le nuage se répand, les ennemis perdent votre trace':'le nuage se répand là-bas';}
   else if(k==='puissance'){if(moi){st.power=(st.power||0)+V.pow;
     // +10 de vie maximale par module (28 novembre 2026), et la vie courante monte d'autant
-    st.vieMax+=mBase.REGLES.MODULE_VIE_MAX;st.vie+=mBase.REGLES.MODULE_VIE_MAX;txt=`POW +${V.pow} (POW ${st.power}), vie max +${mBase.REGLES.MODULE_VIE_MAX}`;
+    st.vieMax+=mDNiveaux.REGLES.MODULE_VIE_MAX;st.vie+=mDNiveaux.REGLES.MODULE_VIE_MAX;txt=`POW +${V.pow} (POW ${st.power}), vie max +${mDNiveaux.REGLES.MODULE_VIE_MAX}`;
     ACC.addFx({kind:'boost',x,y,dur:900,gr:mRendu.fxGrains(14)});}
     /* sur un ennemi (29 novembre 2026) : +25 % de vie maximale (la vie courante monte d'autant) et +25 % de dégâts, par module */
     else if(b){const m0=mGeneration.pvMax(b,sp),a=b.hp??m0;b.pow=(b.pow||0)+1;const m1=mGeneration.pvMax(b,sp);b.hp=a+(m1-m0);
@@ -475,10 +408,10 @@ function baliseJoue(e,sp){const q=baliseDe(e);if(!q){e.leurre=0;return 0;}const 
 /* F9 (23 novembre 2026, pour les essais) : au moins un exemplaire de chaque consommable existant (capsules et clé) dans le sac,
    identifié. Une sorte déjà présente n'est pas ajoutée. S'il manque des places, F9 retire des doublons — un exemplaire à la
    fois, toujours sur la plus grosse pile — jusqu'à ce que toutes les sortes tiennent. */
-function f9Consos(){const sortes=Object.keys(mInventaire.ITEMS).filter(k=>mInventaire.ITEMS[k].conso),
+function f9Consos(){const sortes=Object.keys(mDObjets.ITEMS).filter(k=>mDObjets.ITEMS[k].conso),
   manque=sortes.filter(k=>!ET.G.inv.some(o=>o.k===k));let retires=0;
-  for(const k of sortes)if(CONSO[k])ACC.identifier(k);
-  while(mInventaire.sacPlaces()+manque.length>mInventaire.SAC_MAX){const piles=ET.G.inv.filter(o=>mInventaire.ITEMS[o.k].conso&&(o.n||1)>1).sort((a,b)=>(b.n||1)-(a.n||1));
+  for(const k of sortes)if(mDObjets.CONSO[k])ACC.identifier(k);
+  while(mInventaire.sacPlaces()+manque.length>mInventaire.SAC_MAX){const piles=ET.G.inv.filter(o=>mDObjets.ITEMS[o.k].conso&&(o.n||1)>1).sort((a,b)=>(b.n||1)-(a.n||1));
     if(!piles.length)break;piles[0].n--;retires++;}
   const pris=[];for(const k of manque){if(mInventaire.sacPlaces()>=mInventaire.SAC_MAX)break;ET.G.inv.push({k,eq:0,n:1});pris.push(k);}
   mGeneration.say(!manque.length?`F9 : l’inventaire a déjà un exemplaire de chaque consommable (${mInventaire.sacPlaces()}/${mInventaire.SAC_MAX}).`
@@ -512,49 +445,52 @@ function robotTuile(){const base=ET.TL['robot_'+(ET.G.face||'u')],E=ET.G.eff||{}
   return m[cle]=c;}
 
 /* ----- Réglages : Lab → Items ----- */
-const itemsEtat=()=>{const mod={},req={},de={};for(const k in mInventaire.ITEMS){const d=mInventaire.ITEMS[k];if(!d.slot||d.hack)continue;mod[k]=Object.assign({},d.mod);
+const itemsEtat=()=>{const mod={},req={},de={};for(const k in mDObjets.ITEMS){const d=mDObjets.ITEMS[k];if(!d.slot||d.hack)continue;mod[k]=Object.assign({},d.mod);
   if(d.req!=null)req[k]=d.req;if(d.de)de[k]=Object.assign({},d.de);}
-  return {val:JSON.parse(JSON.stringify(ITEM_VAL)),prix:Object.assign({},mFabricateur.FAB_PRIX),drops:Object.assign({},DROPS),mod,req,de,canon8:1};};
+  return {val:JSON.parse(JSON.stringify(ITEM_VAL)),prix:Object.assign({},mDObjets.FAB_PRIX),drops:Object.assign({},DROPS),mod,req,de};};
 const ITEMS_DEF=itemsEtat();
 function itemsApplique(o){const num=v=>typeof v==='number'&&isFinite(v);if(!o||typeof o!=='object')return;
   for(const k in o.val||{})if(ITEM_VAL[k])for(const f in o.val[k])if(f in ITEM_VAL[k]&&num(o.val[k][f]))ITEM_VAL[k][f]=o.val[k][f];
-  // refonte du 29 novembre 2026 : le canon porte à 8. Un réglage enregistré avant (portée « la vue ») est ramené à 8, une fois.
-  if(!o.canon8&&ITEM_VAL.canon.tport===0)ITEM_VAL.canon.tport=8;
-  /* 28 novembre 2026 : surrégime et camouflage passent de 10 à 30 battements. Un réglage enregistré qui vaut encore l'ancienne
-     valeur d'origine (10) n'a jamais été retouché : il suit la nouvelle valeur ; toute autre valeur est celle du joueur. */
-  for(const k of ['berserk','camo'])if(o.val&&o.val[k]&&o.val[k].duree===10)ITEM_VAL[k].duree=30;
-  for(const k in o.prix||{})if(k in mFabricateur.FAB_PRIX&&num(o.prix[k]))mFabricateur.FAB_PRIX[k]=o.prix[k];
+  for(const k in o.prix||{})if(k in mDObjets.FAB_PRIX&&num(o.prix[k]))mDObjets.FAB_PRIX[k]=o.prix[k];
   for(const k in o.drops||{})if(k in DROPS&&num(o.drops[k]))DROPS[k]=o.drops[k];
-  for(const k in o.mod||{})if(mInventaire.ITEMS[k]&&mInventaire.ITEMS[k].slot&&!mInventaire.ITEMS[k].hack)for(const f in o.mod[k])if(mInventaire.MODS[f]&&num(o.mod[k][f]))mInventaire.ITEMS[k].mod[f]=o.mod[k][f];
-  for(const k in o.req||{})if(mInventaire.ITEMS[k]&&mInventaire.ITEMS[k].req!=null&&num(o.req[k]))mInventaire.ITEMS[k].req=o.req[k];
-  for(const k in o.de||{})if(mInventaire.ITEMS[k]&&mInventaire.ITEMS[k].de)for(const f of ['n','f','p'])if(num(o.de[k][f]))mInventaire.ITEMS[k].de[f]=o.de[k][f];
+  for(const k in o.mod||{})if(mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].slot&&!mDObjets.ITEMS[k].hack)for(const f in o.mod[k])if(mDObjets.MODS[f]&&num(o.mod[k][f]))mDObjets.ITEMS[k].mod[f]=o.mod[k][f];
+  for(const k in o.req||{})if(mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].req!=null&&num(o.req[k]))mDObjets.ITEMS[k].req=o.req[k];
+  for(const k in o.de||{})if(mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].de)for(const f of ['n','f','p'])if(num(o.de[k][f]))mDObjets.ITEMS[k].de[f]=o.de[k][f];
   itemTxt();}
-try{itemsApplique(JSON.parse(localStorage.getItem('np-items')||'null'));}catch(e){}
-// 22 novembre 2026, choix de l'utilisateur : +5 % de dégâts par point de POW en trop (8 % quelques heures). Un réglage déjà gardé à 8 est ramené à 5, une fois.
-try{if(localStorage.getItem('np-mig-pow')!=='5'){localStorage.setItem('np-mig-pow','5');
-  if(ITEM_VAL.puissance.deg===8){ITEM_VAL.puissance.deg=5;
-  if(localStorage.getItem('np-items'))localStorage.setItem('np-items',JSON.stringify(itemsEtat()));}}}catch(e){}
+/* Réglages d'objets enregistrés (versionnés depuis le 29 novembre 2026, 00r-reglages-joueur.js) : {val : l'état du Lab → Items,
+   code : celui du code au moment de l'enregistrement}. Une valeur changée par le joueur tient tant que le code ne l'a pas changée.
+   Conversion depuis la version 0 : les trois retouches faites jusque-là au cas par cas (canon ramené de « la vue » à 8 cases,
+   surrégime et camouflage de 10 à 30 battements quand ils valaient encore l'ancienne valeur d'origine, +8 % par point de POW ramené
+   à 5) sont appliquées une dernière fois, puis l'enregistrement est tenu pour réglé par-dessus le code d'aujourd'hui. */
+mReglagesJoueur.reglConv('items',0,(o,c)=>{if(!o||typeof o!=='object')return null;const v=o.val||{};
+  if(!o.canon8&&v.canon&&v.canon.tport===0)v.canon.tport=8;
+  for(const k of ['berserk','camo'])if(v[k]&&v[k].duree===10)v[k].duree=30;
+  if(c.local){if(c.marque('np-mig-pow')!=='5'&&v.puissance&&v.puissance.deg===8)v.puissance.deg=5;c.oublie('np-mig-pow');}
+  delete o.canon8;return {val:o,code:mReglagesJoueur.reglCopie(ITEMS_DEF)};});
+// un enregistrement remplace le précédent en entier : retour aux valeurs du code, puis ce que le joueur a changé
+function itemsRecoit(r){if(!r||!r.val)return;itemsApplique(mReglagesJoueur.reglCopie(ITEMS_DEF));itemsApplique(mReglagesJoueur.reglFusion(r.val,r.code,ITEMS_DEF));}
+try{itemsRecoit(mReglagesJoueur.reglLocal('items','np-items'));}catch(e){}
 itemTxt();
-function saveItems(){try{localStorage.setItem('np-items',JSON.stringify(itemsEtat()));}catch(e){}mBase.touchLocal();itemTxt();
+function saveItems(){mReglagesJoueur.reglEcrit('items','np-items',{val:itemsEtat(),code:ITEMS_DEF});mBase.touchLocal();itemTxt();
   ET.SAC_H='';ET.INV_H=null;}
-const ITEMS_FAM=[['Consommables',k=>CONSO[k]||k==='cle'],['Butin',k=>k==='matiere'],['Armes',k=>mInventaire.ITEMS[k].slot==='arme'],['Armures',
-  k=>mInventaire.ITEMS[k].slot==='armure'],['Armes de tir',k=>mInventaire.ITEMS[k].slot==='tir'],['Accessoires',k=>mInventaire.ITEMS[k].slot==='acc']];
+const ITEMS_FAM=[['Consommables',k=>mDObjets.CONSO[k]||k==='cle'],['Butin',k=>k==='matiere'],['Armes',k=>mDObjets.ITEMS[k].slot==='arme'],['Armures',
+  k=>mDObjets.ITEMS[k].slot==='armure'],['Armes de tir',k=>mDObjets.ITEMS[k].slot==='tir'],['Accessoires',k=>mDObjets.ITEMS[k].slot==='acc']];
 function buildItems(){ET.TOUT_CONNU=true;
   const champ=(lib,chemin,v,min,max)=>`<label class="itf"><span>${lib}</span><input type="number" data-c="${chemin}" value="${v}" min="${min}" max="${max}" step="1"></label>`;
   let h='';
-  for(const [titre,test] of ITEMS_FAM){const l=Object.keys(mInventaire.ITEMS).filter(k=>!mInventaire.ITEMS[k].plan&&test(k));if(!l.length)continue;
+  for(const [titre,test] of ITEMS_FAM){const l=Object.keys(mDObjets.ITEMS).filter(k=>!mDObjets.ITEMS[k].plan&&test(k));if(!l.length)continue;
     h+=`<h3>${titre}</h3>`;
-    for(const k of l){const d=mInventaire.ITEMS[k],f=[];
-      if(k in mFabricateur.FAB_PRIX)f.push(champ('Prix (Matière {µ})',`prix.${k}`,mFabricateur.FAB_PRIX[k],0,500));
-      for(const c in ITEM_VAL[k]||{})f.push(champ(ITEM_VAL_LIB[c]||c,`val.${k}.${c}`,ITEM_VAL[k][c],0,500));
+    for(const k of l){const d=mDObjets.ITEMS[k],f=[];
+      if(k in mDObjets.FAB_PRIX)f.push(champ('Prix (Matière {µ})',`prix.${k}`,mDObjets.FAB_PRIX[k],0,500));
+      for(const c in ITEM_VAL[k]||{})f.push(champ(mDObjets.ITEM_VAL_LIB[c]||c,`val.${k}.${c}`,ITEM_VAL[k][c],0,500));
       if(d.req!=null)f.push(champ('POW requis',`req.${k}`,d.req,0,30));
       if(d.de){f.push(champ('Dés',`de.${k}.n`,d.de.n,1,9));f.push(champ('Faces',`de.${k}.f`,d.de.f,1,30));
         f.push(champ('Bonus',`de.${k}.p`,d.de.p,0,60));}
-      for(const m in d.mod||{})f.push(champ(mInventaire.MODS[m]?mInventaire.MODS[m][0]:m,`mod.${k}.${m}`,d.mod[m],-200,200));
+      for(const m in d.mod||{})f.push(champ(mDObjets.MODS[m]?mDObjets.MODS[m][0]:m,`mod.${k}.${m}`,d.mod[m],-200,200));
       const tu=(k==='matiere'?ET.TL.mat2:ET.TL[k==='cle'?'cle':'o_'+k])||ET.TL.objet;let ic='';try{ic=tu.toDataURL();}catch(e){}
-      h+=`<div class="itl"><img src="${ic}" alt="" width="32" height="32"><div><b>${(d.vrai||d).n}</b><small>${k in mFabricateur.FAB_PRIX?'fabricable (plan au terminal)':k==='puissance'?'se trouve, ne se fabrique pas':k==='matiere'?'butin':d.base?'équipement de départ':'se trouve'} · ${(d.vrai||d).eff||(d.slot?mFabricateur.fabEffet(k):'')}</small></div><div class="itfs">${f.join('')||'<i>rien à régler</i>'}</div></div>`;}}
+      h+=`<div class="itl"><img src="${ic}" alt="" width="32" height="32"><div><b>${(d.vrai||d).n}</b><small>${k in mDObjets.FAB_PRIX?'fabricable (plan au terminal)':k==='puissance'?'se trouve, ne se fabrique pas':k==='matiere'?'butin':d.base?'équipement de départ':'se trouve'} · ${(d.vrai||d).eff||(d.slot?mFabricateur.fabEffet(k):'')}</small></div><div class="itfs">${f.join('')||'<i>rien à régler</i>'}</div></div>`;}}
   if(typeof mHacks.hacksLabHTML==='function')h+=mHacks.hacksLabHTML();   // famille « Hacks », en lecture (14g)
-  h+=`<h3>Butin des robots abattus (chance en %)</h3><div class="itl"><div></div><div><small>Ce qu’un robot lâche : Matière {µ} ${Math.round(BUTIN_ROBOT.matiere*100)} %, capsule ${Math.round(BUTIN_ROBOT.conso*100)} %, équipement ${Math.round(BUTIN_ROBOT.equip*100)} %. Jamais de plan : les plans s’obtiennent aux terminaux (ENCODAGE → BLUEPRINT).</small></div><div class="itfs">${mTuiles.BEASTS.map(b=>champ(b.n,`drops.${b.key}`,DROPS[b.key]||0,0,100)).join('')}</div></div>`;
+  h+=`<h3>Butin des robots abattus (chance en %)</h3><div class="itl"><div></div><div><small>Ce qu’un robot lâche : Matière {µ} ${Math.round(mDObjets.BUTIN_ROBOT.matiere*100)} %, capsule ${Math.round(mDObjets.BUTIN_ROBOT.conso*100)} %, équipement ${Math.round(mDObjets.BUTIN_ROBOT.equip*100)} %. Jamais de plan : les plans s’obtiennent aux terminaux (ENCODAGE → BLUEPRINT).</small></div><div class="itfs">${mDEspeces.BEASTS.map(b=>champ(b.n,`drops.${b.key}`,DROPS[b.key]||0,0,100)).join('')}</div></div>`;
   mBase.$('itList').innerHTML=h;ET.TOUT_CONNU=false;}
 function itemsLit(){const o=itemsEtat();for(const e of mBase.$('itList').querySelectorAll('input[data-c]')){const v=+e.value;
   if(!isFinite(v))continue;const c=e.dataset.c.split('.');let p=o;for(let n=0;n<c.length-1;n++)p=p[c[n]]=p[c[n]]||{};
@@ -572,5 +508,5 @@ if(typeof document!=='undefined'&&mBase.$('itBtn')){
   mBase.$('itSave').onclick=()=>{itemsApplique(itemsLit());saveItems();
     if(typeof mInterface.saveSettings==='function'&&ET.DB)mInterface.saveSettings(mBase.$('itSave'),mBase.$('itMsg'));else{mBase.$('itMsg').className='saved ok';
     mBase.$('itMsg').textContent='Valeurs enregistrées dans ce navigateur.';}};}
-return {ITEM_VAL_DEF,ITEM_VAL_LIB,ITEM_VAL,DROPS_DEF,DROPS,PLAN_DOUBLON,SONAR_VERS,SONAR_RANG,SONAR_PRIX,sonarPortee,sonarVoit,CONSO,codeTire,savoir,identifie,ART_CAPSULE,RECUP_TOURS,itemTxt,ART_PLAN,plansInit,critBonus,camoCasse,tenuPar,PHASE_DUR,creatureTuile,phaseFx,phaseTient,phaseConnu,phaseCase,phaseOuvre,phaseVers,phaseLigne,PHASE_BORD,PHASE_PAS,phaseDefile,phaseSouris,phaseOk,phaseRetour,phaseArrive,PLAN_RANG,nivCarte,CONSO_POIDS,consoTire,equipTire,butinCoffre,butinMort,BUTIN_POIDS,BUTIN_ROBOT,butinExplo,butinPrend,viseeCases,retire,consoCible,baliseAt,balisePose,baliseAppel,baliseDe,BAL_D,baliseTick,baliseFin,baliseCoup,baliseFrappe,baliseBoom,baliseJoue,f9Consos,fumDedans,ROBOT_VAR,GLU_SUR,robotTuile,itemsEtat,ITEMS_DEF,itemsApplique,saveItems,ITEMS_FAM,buildItems,itemsLit,openItems,closeItems};
+return {ITEM_VAL,DROPS,PLAN_DOUBLON,sonarPortee,sonarVoit,codeTire,savoir,identifie,ART_CAPSULE,RECUP_TOURS,itemTxt,ART_PLAN,plansInit,critBonus,camoCasse,tenuPar,PHASE_DUR,creatureTuile,phaseFx,phaseTient,phaseConnu,phaseCase,phaseOuvre,phaseVers,phaseLigne,PHASE_BORD,PHASE_PAS,phaseDefile,phaseSouris,phaseOk,phaseRetour,phaseArrive,PLAN_RANG,nivCarte,consoTire,equipTire,butinCoffre,butinMort,butinExplo,butinPrend,viseeCases,retire,consoCible,baliseAt,balisePose,baliseAppel,baliseDe,BAL_D,baliseTick,baliseFin,baliseCoup,baliseFrappe,baliseBoom,baliseJoue,f9Consos,fumDedans,ROBOT_VAR,GLU_SUR,robotTuile,itemsEtat,ITEMS_DEF,itemsApplique,itemsRecoit,saveItems,ITEMS_FAM,buildItems,itemsLit,openItems,closeItems};
 });

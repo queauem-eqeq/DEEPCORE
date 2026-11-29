@@ -1,4 +1,6 @@
 NP.module('machines',function(NP,ET,ACC){
+const mDRecettes=NP.m.dRecettes;
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.machines,{machRayon,machLit,machZone,machTick,machDraw,machTuileRendu,pontAnime,circApplique,socMaj,machBump,pileLibre,accesSite,machines,piegeTest,choixTest});
 const mBase=NP.m.base,mBatiments=NP.m.batiments,mGeneration=NP.m.generation,mSons=NP.m.sons,mTuiles=NP.m.tuiles,mFaune=NP.m.faune,mRendu=NP.m.rendu,mObjets=NP.m.objets,mVisionDeplacementForage=NP.m.visionDeplacementForage,mFabricateur=NP.m.fabricateur,mReglages=NP.m.reglages,mAstroport=NP.m.astroport,mArtefacts=NP.m.artefacts;
 /* ---------- Machines (21 novembre 2026) ----------
@@ -53,7 +55,7 @@ function machTick(){if(!ET.G.las||!ET.G.las.length||ET.G.over)return;ET.G.mt=(ET
   // le tir ne s'entend qu'en vue et à moins de 5 cases (22 novembre 2026)
   for(const k in lit){n++;const j=+k;if(ET.vis[j]&&Math.max(Math.abs(j%ET.W-ET.G.px),Math.abs(((j/ET.W)|0)-ET.G.py))<MACH_SON)vu=true;}if(!n)return;
   if(vu&&typeof mSons.SFX!=='undefined')mSons.SFX.laser();
-  for(const [liste,fiches] of [[ET.G.beasts||[],mTuiles.BEASTS],[ET.G.animals||[],mTuiles.SPECIES]])for(const o of [...liste]){
+  for(const [liste,fiches] of [[ET.G.beasts||[],mDEspeces.BEASTS],[ET.G.animals||[],mDEspeces.SPECIES]])for(const o of [...liste]){
     if(!liste.includes(o))continue;   // emporté par l'explosion d'une mine abattue plus tôt
     const pieds=liste===ET.G.beasts&&typeof mFaune.FOOT!=='undefined'?mFaune.FOOT:[[0,0]];if(!pieds.some(([dx,dy])=>lit[mBase.idx(o.x+dx,o.y+dy)]))continue;
     o.hp=(o.hp??mGeneration.pvDe(fiches[o.sp]))-MACH_DM;if(ET.vis[mBase.idx(o.x,o.y)])ACC.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+MACH_DM,col:ET.PAL['3'],dur:750});
@@ -94,7 +96,7 @@ function circApplique(c,muet){const t=ET.G.t;
   for(const k of c.cib){
     if(k.t==='pont'){for(const j of k.c){if(c.on){t[j]=mBase.BRIDGE;ET.G.pb=ET.G.pb||{};ET.G.pb[j]=1;}
         else{t[j]=mBase.CHASM;PONT_AN.delete(j);if(ET.G.pb)delete ET.G.pb[j];const b=mFaune.beastAt(j%ET.W,(j/ET.W)|0);if(b){ET.G.beasts.splice(ET.G.beasts.indexOf(b),1);
-          if(!muet)mGeneration.sayMore(`${mFaune.LeNom(mTuiles.BEASTS[b.sp])} tombe dans le gouffre.`,'good');}}}
+          if(!muet)mGeneration.sayMore(`${mFaune.LeNom(mDEspeces.BEASTS[b.sp])} tombe dans le gouffre.`,'good');}}}
       if(c.on&&!muet)pontAnime(k.c,c.c);
       ET.CHASM_OV=null;}
     else if(k.t==='grille')k.c.forEach((j,n)=>{if(c.on){if(t[j]===mBase.GRILLE)t[j]=k.sous[n];}else if(t[j]===k.sous[n]&&!(ET.G.px===j%ET.W&&ET.G.py===((j/ET.W)|0))&&!mFaune.beastAt(j%ET.W,(j/ET.W)|0)&&!mFaune.animalAt(j%ET.W,(j/ET.W)|0))t[j]=mBase.GRILLE;});
@@ -126,7 +128,7 @@ function machBump(nx,ny,dx,dy){const i=mBase.idx(nx,ny),v=ET.G.t[i],fin=d=>{ET.G
     ET.G.art[i]=1;const dv=Math.round(ET.G.st.vieMax-ET.G.st.vie),de=Math.round(ET.G.st.energieMax-ET.G.st.energie);ET.G.st.vie=ET.G.st.vieMax;
       ET.G.st.energie=ET.G.st.energieMax;
     ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+dv,col:ET.PAL['2'],dur:900});ACC.addFx({kind:'soin',x:ET.G.px,y:ET.G.py,dur:900,gr:mRendu.fxGrains(9)});mSons.SFX.analyse();
-    let n=0;for(const b of ET.G.beasts||[])if(!b.hunt&&Math.hypot(b.x-ET.G.px,b.y-ET.G.py)<=12&&!mTuiles.BEASTS[b.sp].mine&&!mFaune.aOuvrage(b)){b.hunt=1;mFaune.spot(b);n++;}
+    let n=0;for(const b of ET.G.beasts||[])if(!b.hunt&&Math.hypot(b.x-ET.G.px,b.y-ET.G.py)<=12&&!mDEspeces.BEASTS[b.sp].mine&&!mFaune.aOuvrage(b)){b.hunt=1;mFaune.spot(b);n++;}
     mGeneration.say(`Station de réparation : +${dv} vie, +${de} énergie. Le vacarme s’entend de loin${n?` : ${n} ennemi${n>1?'s':''} vien${n>1?'nent':'t'} voir`:''}.`,'good');return fin(200);}
   if(v===mBase.FABRIC){if(typeof mFabricateur.fabOpen==='function')mFabricateur.fabOpen(i);else{mGeneration.say('FABLAB.');ACC.render();}return 'stop';}
   if(v===mBase.GRILLE){mGeneration.say('Grille d’énergie : fermée. Son socle, tout près, attend une pile.');mSons.SFX.blocked();ACC.render();return 'stop';}
@@ -159,7 +161,7 @@ const BUTIN_DEPOT=()=>typeof mObjets.butinCoffre==='function'?mObjets.butinCoffr
 function machines(){ET.G.las=[];ET.G.lz={};ET.G.circ=[];ET.G.soc={};ET.G.piles={};ET.G.mt=0;ET.G.machN={};ET.G.pieges=[];ET.G.niche={};ET.G.choix=[];ET.G.vit={};
   if(!ET.BATI_DER||!ET.G.batis||!ET.G.batis.length)return;
     const {B,strs}=ET.BATI_DER,t=ET.G.t,N=ET.W*ET.H,A=ET.ARTEFACTS,site=ET.G.sites&&ET.G.sites[0]?mBase.idx(ET.G.sites[0].x,ET.G.sites[0].y):-1,dep=mBase.idx(ET.G.px,ET.G.py);
-  const base=!!(mReglages.RECETTES[ET.GEN.recette]||{}).base,fac=base?(ET.GEN.bsMachines??100)/100:.35,
+  const base=!!(mDRecettes.RECETTES[ET.GEN.recette]||{}).base,fac=base?(ET.GEN.bsMachines??100)/100:.35,
     compte=n=>Math.floor(n)+(Math.random()<n-Math.floor(n)?1:0);
   const fq=(k,f)=>{const a=A[k];if(!a||!mArtefacts.artOn(k))return 0;return compte(mArtefacts.ART_LISTE.find(m=>m[0]===k)[3][a.f]*(f??fac));};
   const pieces=[];
@@ -406,7 +408,7 @@ function machines(){ET.G.las=[];ET.G.lz={};ET.G.circ=[];ET.G.soc={};ET.G.piles={
 /* ----- Salle piégée : l'appât ramassé, les relais sortent des murs (22 novembre 2026) -----
    G.pieges [{c:case de l'appât, n:[murs-niches], f:[cases de sol devant chaque niche], on}] ; G.niche {mur: 1 fermée | 2 ouverte}. */
 function piegeTest(c){const p=(ET.G.pieges||[]).find(p=>p.on&&p.c===c);if(!p)return;p.on=0;
-  const s=mTuiles.BEASTS.findIndex(b=>b.key==='cafar');let n=0;const bande=9000+((Math.random()*900)|0);
+  const s=mDEspeces.BEASTS.findIndex(b=>b.key==='cafar');let n=0;const bande=9000+((Math.random()*900)|0);
   p.f.forEach((i,k)=>{const x=i%ET.W,y=(i/ET.W)|0;ET.G.niche[p.n[k]]=2;if(s<0||mGeneration.blocks(ET.G.t[i])||mFaune.beastAt(x,y)||mFaune.animalAt(x,y)||(ET.G.px===x&&ET.G.py===y))return;
     const b=mFaune.newBeast(s,x,y,bande,-1);b.hunt=1;b.nd=1;mFaune.spot(b);ET.G.beasts.push(b);n++;ACC.addFx({kind:'alerte',o:b,dur:900});});
   if(!n)return;ACC.addFx({kind:'shake',amp:7,dur:300});if(typeof mSons.SFX!=='undefined')mSons.SFX.explode();

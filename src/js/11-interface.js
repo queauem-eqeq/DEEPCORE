@@ -1,4 +1,8 @@
 NP.module('interface',function(NP,ET,ACC){
+const mReglagesJoueur=NP.m.reglagesJoueur;
+const mDNiveaux=NP.m.dNiveaux;
+const mDRecettes=NP.m.dRecettes;
+const mDEspeces=NP.m.dEspeces;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
 ACC.mini=mini;ACC.logDraw=logDraw;
 Object.assign(NP.m.interface,{setFreeCam,panCam,miniMove,logBigBuild,logBigOpen,logBigClose,asciiBar,seenHTML,applySaved,saveSettings,toggleSound,toggleVision,toggleFog});
@@ -110,7 +114,7 @@ ET.ICON={};
    bien que 70 % de vie remplissait presque toute la largeur visible. La longueur est maintenant un pourcentage, donc
    juste à toute largeur de colonne et à toute taille de police. Le nombre de caractères n'est plus qu'un remplissage :
    il en faut assez pour déborder, le trop-plein est masqué. */
-const ABAR_CH=48,MAT_MAX=mBase.REGLES.MATIERE_MAX;
+const ABAR_CH=48,MAT_MAX=mDNiveaux.REGLES.MATIERE_MAX;
 function asciiBar(v,max){const p=max>0?Math.max(0,Math.min(100,v/max*100)):0;
   return `<span class="ae">${'░'.repeat(ABAR_CH)}</span><span class="af" style="width:${p.toFixed(2)}%">${'█'.repeat(ABAR_CH)}</span>`;}
 /* Repère de cadence (25 novembre 2026) : d'un coup d'œil, la vitesse de ce que la créature est en train de faire —
@@ -123,9 +127,9 @@ function seenHTML(){
   const near=(a,b)=>Math.hypot(a.x-ET.G.px,a.y-ET.G.py)-Math.hypot(b.x-ET.G.px,b.y-ET.G.py);
   /* Ordre (25 novembre 2026) : d'abord celles qui sont en jeu, dans l'ordre où elles vont agir (leur horloge, o.pret),
      puis les autres par distance. Les calmes restent donc en bas sans sauter d'une ligne à l'autre à chaque action. */
-  const ans=[...(ET.G.beasts||[]).filter(b=>ET.vis[mBase.idx(b.x,b.y)]&&!mFaune.beastCache(b)).map(b=>({o:b,sp:mTuiles.BEASTS[b.sp],ic:'bz'+b.sp+'r',hp:b.hp,st:b.hunt>0?(b.sees?'en chasse':b.search>0?'fouille':'cherche'):'',agg:true,ch:b.hunt>0,
+  const ans=[...(ET.G.beasts||[]).filter(b=>ET.vis[mBase.idx(b.x,b.y)]&&!mFaune.beastCache(b)).map(b=>({o:b,sp:mDEspeces.BEASTS[b.sp],ic:'bz'+b.sp+'r',hp:b.hp,st:b.hunt>0?(b.sees?'en chasse':b.search>0?'fouille':'cherche'):'',agg:true,ch:b.hunt>0,
                ouv:mFaune.aOuvrage(b)?(mFaune.ouvrAlerte(b)?'ALERTÉE':'À L’OUVRAGE'):''})),
-             ...(ET.G.animals||[]).filter(a=>ET.vis[mBase.idx(a.x,a.y)]).map(a=>({o:a,ouv:mFaune.aOuvrage(a)?(mFaune.ouvrAlerte(a)?'ALERTÉE':'À L’OUVRAGE'):'',sp:mTuiles.SPECIES[a.sp],ic:'an'+a.sp+'r',hp:a.hp??mGeneration.pvDe(mTuiles.SPECIES[a.sp]),st:{attack:'attaque',flee:'recule',follow:'suit',hold:'observe',seek:'cherche',search:'fouille'}[a.mode]||'',agg:a.mode==='attack',ch:!!a.mode}))]
+             ...(ET.G.animals||[]).filter(a=>ET.vis[mBase.idx(a.x,a.y)]).map(a=>({o:a,ouv:mFaune.aOuvrage(a)?(mFaune.ouvrAlerte(a)?'ALERTÉE':'À L’OUVRAGE'):'',sp:mDEspeces.SPECIES[a.sp],ic:'an'+a.sp+'r',hp:a.hp??mGeneration.pvDe(mDEspeces.SPECIES[a.sp]),st:{attack:'attaque',flee:'recule',follow:'suit',hold:'observe',seek:'cherche',search:'fouille'}[a.mode]||'',agg:a.mode==='attack',ch:!!a.mode}))]
     .sort((p,q)=>(p.ch?0:1)-(q.ch?0:1)||(p.ch?(p.o.pret||0)-(q.o.pret||0):near(p.o,q.o)));
   if(ans.length){const max=6;
     const calc=e=>{const tmA=mFaune.terrModDe(e.sp,e.o.x,e.o.y),tmR=mFaune.terrMod(ET.G.px,ET.G.py),me=mFaune.hitChance(mFaune.robotPre(),e.sp.def+tmA),
@@ -324,19 +328,20 @@ ET.DB=null;
 // À l'ouverture, les réglages enregistrés en base sont rechargés (même d'un autre appareil)
 function applySaved(d){
   const num=v=>typeof v==='number'&&isFinite(v);
-  mGroupes.clePuce(d.bestiaire);if(d.bestiaire&&(Date.parse(d.enregistreLe)||0)>=mGeneration.BEST_CODE_LE)mGeneration.BEST_LIST().forEach(e=>{const b=d.bestiaire[e.key];if(b)mGeneration.BFIELDS.forEach(([f])=>{if(num(b[f]))e.o[f]=b[f];});});
+  // document d'une version plus ancienne : chaque partie passe une fois par ses conversions (00r-reglages-joueur.js)
+  const V=mReglagesJoueur.REGL_VERSION,v=d.v|0,ctx={le:Date.parse(d.enregistreLe)||0},
+    part=(nom,brut,courant)=>v<V?mReglagesJoueur.reglMonte(nom,brut,v,ctx):courant;
+  mGeneration.bestRecoit(part('best',d.bestiaire,d.bestiaire?{val:d.bestiaire,code:d.bestiaireCode}:null));
   mGeneration.coupBorne();mGeneration.saveBest();   // coup 100 au moins (07-generation)
   if(num(d.discretion))mVisionDeplacementForage.setStealthBase(d.discretion);
   if(d.artefacts){ET.ARTEFACTS=mArtefacts.artefactsSains(d.artefacts);mArtefacts.saveArtefacts();}
-  if(d.items&&typeof mObjets.itemsApplique==='function'){mObjets.itemsApplique(d.items);mObjets.saveItems();}
+  {const it=part('items',d.items,d.items?{val:d.items,code:d.itemsCode}:null);if(it){mObjets.itemsRecoit(it);mObjets.saveItems();}}
   // les anciennes intensités par espèce (d.intensite) ne sont plus lues
-  if(d.groupes){const g=mGroupes.groupesSains(d.groupes);if(g){ET.GROUPES=mGroupes.groupesMigres(g);mGroupes.saveGroupes();}}
-  // les archétypes d'avant cette date ont été effacés
-  if(d.mondes&&typeof d.mondes==='object'&&Date.parse(d.enregistreLe)>Date.parse('2026-11-21T05:00:00Z')){
-    ET.MONDES=Object.assign({},ET.MONDES,d.mondes);mReglages.saveMondes();}
-  if(d.generation){const g=d.generation;mReglages.GEN_LBL.forEach(([k])=>{if(num(g[k]))ET.GEN[k]=0;});
-    mReglages.GEN_LBL.forEach(([k])=>{if(num(g[k]))mReglages.setGen(k,g[k],true);});
-    if(mReglages.METHODS.some(m=>m[0]===g.methode)){ET.GEN.methode=g.methode;mBase.$('gm').value=g.methode;}
+  if(d.groupes){const g=mGroupes.groupesSains(part('groupes',d.groupes,d.groupes));if(g){ET.GROUPES=g;mGroupes.saveGroupes();}}
+  {const mo=part('mondes',d.mondes,d.mondes);if(mo&&typeof mo==='object'){ET.MONDES=Object.assign({},ET.MONDES,mo);mReglages.saveMondes();}}
+  if(d.generation){const g=d.generation;mDRecettes.GEN_LBL.forEach(([k])=>{if(num(g[k]))ET.GEN[k]=0;});
+    mDRecettes.GEN_LBL.forEach(([k])=>{if(num(g[k]))mReglages.setGen(k,g[k],true);});
+    if(mDRecettes.METHODS.some(m=>m[0]===g.methode)){ET.GEN.methode=g.methode;mBase.$('gm').value=g.methode;}
     if(num(g.remplissage))mReglages.setCA('remplissage',g.remplissage,35,70);if(num(g.iterations))mReglages.setCA('iterations',g.iterations,1,10);
       mReglages.caState();mReglages.saveGen();}
   // par rang et non par nom : le nom d'une palette est modifiable depuis le 24 novembre 2026
@@ -362,7 +367,7 @@ function applySaved(d){
 async function saveSettings(b,m,journal){b=b instanceof HTMLElement?b:mBase.$('saveBtn');m=m||mBase.$('saveMsg');
   if(!ET.DB||!b)return;b.disabled=true;b.textContent='Enregistrement…';m.className='saved';m.textContent='';
   const best={};mGeneration.BEST_LIST().forEach(e=>{best[e.key]={nom:e.o.n};mGeneration.BFIELDS.forEach(([f])=>best[e.key][f]=e.o[f]);});
-  const data={enregistreLe:new Date().toISOString(),bestiaire:best,discretion:ET.STEALTH_BASE,groupes:JSON.parse(JSON.stringify(ET.GROUPES)),
+  const data={v:mReglagesJoueur.REGL_VERSION,enregistreLe:new Date().toISOString(),bestiaire:best,bestiaireCode:mGeneration.BEST_DEF,itemsCode:mObjets.ITEMS_DEF,discretion:ET.STEALTH_BASE,groupes:JSON.parse(JSON.stringify(ET.GROUPES)),
     artefacts:JSON.parse(JSON.stringify(ET.ARTEFACTS)),items:mObjets.itemsEtat(),generation:Object.assign({},ET.GEN),
     mondes:JSON.parse(JSON.stringify(ET.MONDES)),
     planete:{largeur:ET.W,hauteur:ET.H},robot:ET.G&&ET.G.st?Object.assign({},ET.G.st):null,
@@ -391,8 +396,8 @@ mBase.$('bestList').addEventListener('change',e=>{const t=e.target;
   const v=Math.max(fd[2],Math.min(fd[3],Math.round(+t.value||0)));t.value=v;ent.o[t.dataset.f]=v;
   // PV baissés : seules les créatures de CETTE espèce sur la carte sont ramenées au nouveau maximum (22 novembre 2026 ; avant,
   // toutes les créatures l'étaient — baisser les PV du drone à 6 mettait les broyeurs à 6)
-  if(t.dataset.f==='pv'&&ET.G){for(const a of ET.G.animals||[])if(mTuiles.SPECIES[a.sp]===ent.o&&a.hp>v)a.hp=v;
-    for(const b of ET.G.beasts||[])if(mTuiles.BEASTS[b.sp]===ent.o&&b.hp>v)b.hp=v;}
+  if(t.dataset.f==='pv'&&ET.G){for(const a of ET.G.animals||[])if(mDEspeces.SPECIES[a.sp]===ent.o&&a.hp>v)a.hp=v;
+    for(const b of ET.G.beasts||[])if(mDEspeces.BEASTS[b.sp]===ent.o&&b.hp>v)b.hp=v;}
   mGeneration.saveBest();});
 mBase.$('bestReset').onclick=()=>{mGeneration.BEST_LIST().forEach(e=>Object.assign(e.o,mGeneration.BEST_DEF[e.key]));mGeneration.saveBest();mGeneration.buildBest();};
 const saveSnd=()=>{try{localStorage.setItem('np-son',JSON.stringify(ET.SND));}catch(e){}};

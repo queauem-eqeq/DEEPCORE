@@ -1,4 +1,6 @@
 NP.module('batiments',function(NP,ET,ACC){
+const mDRecettes=NP.m.dRecettes;
+const mDEspeces=NP.m.dEspeces;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
 ACC.batiments=batiments;
 Object.assign(NP.m.batiments,{batiTuile,formePiece,mdlPrepare,mdlTirage,accretion,distBati,boucles,amenager,entrees,cibles_cav,mdlMachines,mdlRemplit,boucher,siteAuFond,verrous,petites,secrets,chercheSecrets});
@@ -240,7 +242,7 @@ function batiments(){ET.BATI_DER=null;
   // complexe enfoui (recette à zones) : il ne tient que dans le massif, à plus de 5 cases de la lisière et du bord de carte (la place d'un
   // tunnel), et n'en prend pas la moitié (le reste est pour les tunnels)
   // cav : recette cavernes, bâtiments enchâssés entre les cavernes (21 novembre 2026)
-  const enf=!!(ET.ZONE&&mReglages.ENFOUI()),cav=enf&&!!(mReglages.RECETTES[ET.GEN.recette]||{}).cavernes,dE=enf?mTunnels.distExt():null,mg=cav?2:ET.W>=72?5:ET.W>=48?4:3,
+  const enf=!!(ET.ZONE&&mReglages.ENFOUI()),cav=enf&&!!(mDRecettes.RECETTES[ET.GEN.recette]||{}).cavernes,dE=enf?mTunnels.distExt():null,mg=cav?2:ET.W>=72?5:ET.W>=48?4:3,
     mE=cav?3:mg;let zb=null,mN=0;
      // mg : marge à la lisière et au bord, plus mince sur les petites cartes
   // Où le complexe peut tenir : dans le massif, à plus de mg cases de la lisière et du bord de carte. Le massif peut être en
@@ -360,7 +362,7 @@ function mdlMachines(strs){const t=ET.G.t,site=ET.G.sites&&ET.G.sites[0]?mBase.i
       ET.G.art[i]=mBase.rnd(0,9);}}}
 function mdlRemplit(){if(!ET.G.mods||!ET.G.mods.length)return;const t=ET.G.t,site=ET.G.sites&&ET.G.sites[0]?mBase.idx(ET.G.sites[0].x,ET.G.sites[0].y):-1;
   const NV=mGroupes.nivDe(ET.NIV_GEN),esp=[];
-  for(const g of ET.GROUPES.liste)if(g.on&&NV.gr.includes(g.n))for(const m of g.m){const s=mTuiles.BEASTS.findIndex(b=>b.key===m.k);
+  for(const g of ET.GROUPES.liste)if(g.on&&NV.gr.includes(g.n))for(const m of g.m){const s=mDEspeces.BEASTS.findIndex(b=>b.key===m.k);
     if(s>=0&&m.max>0)esp.push(s);}
   for(const M of ET.G.mods)for(const [i,k] of M.marq){const x=i%ET.W,y=(i/ET.W)|0;if(i===site||mGeneration.blocks(t[i])||(x===ET.G.px&&y===ET.G.py))continue;
     if(k==='b'&&!(ET.G.items[i]&&ET.G.items[i].length)&&!(ET.G.cles&&ET.G.cles[i]))(ET.G.items[i]=ET.G.items[i]||[]).push(Math.random()<.6?mObjets.consoTire():'matiere');

@@ -1,4 +1,5 @@
 NP.module('tuilesEditables',function(NP,ET,ACC){
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.tuilesEditables,{curGen,curOutline,commitTileBase,tileCanvas,eauSrc,murComposites,rebuildTile,buildTiles,setPal});
 const mTuiles=NP.m.tuiles,mVaisseau=NP.m.vaisseau,mBase=NP.m.base,mPalette=NP.m.palette,mAstroport=NP.m.astroport,mReglages=NP.m.reglages,mInventaire=NP.m.inventaire,mRendu=NP.m.rendu;
 /* ---------- Tile editor : tuiles éditables ---------- */
@@ -10,7 +11,7 @@ function curOutline(r){return r.map((l,y)=>[...l].map((c,x)=>c!=='.'?c:[[1,0],[-
 const CURSOR_DEF=curOutline(curGen((x,y)=>((y===0||y===15)&&(x<5||x>10))||((x===0||x===15)&&(y<5||y>10))));   // viseur « Crochets »
 const TILE_LIST=[
   ['Viseur',[['cursor','Viseur']]],
-  ['Foreuse et faune',[['robot_u','Foreuse'],['an0r',mTuiles.SPECIES[0].n],...mTuiles.BEASTS.map((b,i)=>['bz'+i+'r',b.n])]],
+  ['Foreuse et faune',[['robot_u','Foreuse'],['an0r',mDEspeces.SPECIES[0].n],...mDEspeces.BEASTS.map((b,i)=>['bz'+i+'r',b.n])]],
   ['Terrain',[['ground0','Sol'],['rock','Rocher'],['rock2','Rocher 2'],['rock3','Rocher 3'],['mtTop','Crête'],['mtBody','Montagne'],['hardTop','Crête dure'],['hardBody','Montagne dure'],['wall','Mur'],['wallFace','Mur (face)'],['floor','Sol bâti'],['solPont','Sol (pont)'],['door','Porte'],['doorOpen','Porte ouverte'],['doorOpenV','Porte ouverte (côté)'],['pillar','Pilier'],['vitre','Mur vitré'],['lock','Porte verrouillée'],['cle','Clé'],['liq0','Eau A'],['liq1','Eau B'],['deep0','Eau profonde'],['grass0','Herbes hautes'],['flat0','Herbes basses'],['rubble','Gravats'],['crackH','Fissures'],['wade','Remous'],['wadeDeep','Remous profond']]],
   ['Objets au sol',[['o_foreuse','Foreuse'],['o_usine','Coque d’usine'],['o_servo','Servomoteur'],['o_optique','Téléobjectif'],['o_viseur','Viseur laser'],['o_conden','Condensateur'],['o_gyro','Gyroscope'],['o_stabil','Stabilisateur'],['o_accu','Accumulateur'],['o_sonar3','Sonar 3'],['o_sonar4','Sonar 4'],['o_sonar5','Sonar 5'],['o_sonar6','Sonar 6'],['o_sonar7','Sonar 7'],['o_repar','Réparobots'],['o_batterie','Batterie'],['o_fuel','Cellule de fuel'],['o_fumigene','Fumigène'],['o_charge','Charge sismique'],['o_vrille','Vrille rapide'],['o_trepan','Trépan lourd'],['o_carene','Carène légère'],['o_blindage','Blindage composite'],['o_capsule','Consommable non identifié'],['o_puissance','Module de puissance'],['o_berserk','Surrégime'],['o_camo','Camouflage optique'],['o_balise','Balise'],['o_court','Court-circuit'],['o_plan','Plan de fabrication'],['o_hack','Hack (puce)']]],
   ['Objets',[['siteUnknown','Site'],['objet','Objet au sol (générique)'],['ore1','Éclats petits (montagne)'],['ore2','Éclats moyens (montagne)'],['ore','Éclats gros (montagne)'],['oreSol1','Éclats petits (sol)'],['oreSol2','Éclats moyens (sol)'],['oreSol','Éclats gros (sol)']]],
@@ -23,7 +24,7 @@ const TILE_LIST=[
 const TILE_DEPS={robot_u:['robot_u','robot_r','robot_d','robot_l'],an0r:['an0r','an0l'],bz0r:['bz0r','bz0l'],bz1r:['bz1r','bz1l'],
   deep0:['deep0','deep1'],grass0:['grass0'],gem:['gem','gemDim','gemHole'],ship:['ship',...mVaisseau.SHIP_KEYS]};
 // dimensions en pixels : 16 x 16, sauf le vaisseau édité d'un bloc (5 x 6 tuiles)
-mTuiles.BEASTS.forEach((_,i)=>{TILE_DEPS['bz'+i+'r']=['bz'+i+'r','bz'+i+'l'];});
+mDEspeces.BEASTS.forEach((_,i)=>{TILE_DEPS['bz'+i+'r']=['bz'+i+'r','bz'+i+'l'];});
 // grandes tuiles, retouchées d'un bloc : le cargo et les modèles d'épaves (28 novembre 2026)
 const TILE_GRANDES={ship:[mVaisseau.SGW*16,mVaisseau.SGH*16]};
 for(const k of mVaisseau.EPV_CLES){const g=mVaisseau.EPV_MODELES[k].g;TILE_GRANDES['epv_'+k]=[Math.max(...g.map(r=>r.length))*16,g.length*16];}
@@ -50,7 +51,7 @@ for(const k of mVaisseau.SHIP_KEYS){const [,cx,cy]=k.split('_').map(Number);mTui
 for(const k of ['tourelle','tourelleOn']){mTuiles.PAT[k+'_d']=(x,y)=>TF(k)(x,y);mTuiles.PAT[k+'_u']=(x,y)=>TF(k)(15-x,15-y);
   mTuiles.PAT[k+'_l']=(x,y)=>TF(k)(y,15-x);mTuiles.PAT[k+'_r']=(x,y)=>TF(k)(15-y,x);TILE_DEPS[k]=[k,k+'_d',k+'_u',k+'_r',k+'_l'];}
 mTuiles.PAT.robot_r=(x,y)=>TF('robot_u')(y,15-x);mTuiles.PAT.robot_d=(x,y)=>TF('robot_u')(15-x,15-y);mTuiles.PAT.robot_l=(x,y)=>TF('robot_u')(15-y,x);
-for(const k of ['an0',...mTuiles.BEASTS.map((_,i)=>'bz'+i)])mTuiles.PAT[k+'l']=(x,y)=>TF(k+'r')(15-x,y);
+for(const k of ['an0',...mDEspeces.BEASTS.map((_,i)=>'bz'+i)])mTuiles.PAT[k+'l']=(x,y)=>TF(k+'r')(15-x,y);
 // mine armée : la tuile de la mine, bio en rouge et accent en blanc ; elle alterne avec la tuile normale (clignotement)
 // Roche dure (21 novembre 2026) : mêmes dessins que la montagne tendre (retouches comprises), en encre foncée 'd'
 mTuiles.PAT.hardBody=(x,y)=>{const c=TF('mtBody')(x,y);return c==='3'?'d':c;};mTuiles.PAT.hardTop=(x,y)=>{const c=TF('mtTop')(x,y);return c==='3'?'d':c;};
@@ -109,7 +110,7 @@ function buildTiles(){
     }for(const k in TILE_GRANDES)ET.TL[k]=tileCanvas(TF(k),...TILE_GRANDES[k]);murComposites();mReglages.buildCursor();
   ET.ICON={};for(const k in ET.TL)if(/^(an|bz)\d+r$|^robot_r$/.test(k)){try{ET.ICON[k]=ET.TL[k].toDataURL();}catch(e){}}
   mInventaire.robotTiles();
-  ET.ANIMG=mTuiles.SPECIES.map((_,i)=>{try{return ET.TL['an'+i+'r'].toDataURL();}catch(e){return '';}});
+  ET.ANIMG=mDEspeces.SPECIES.map((_,i)=>{try{return ET.TL['an'+i+'r'].toDataURL();}catch(e){return '';}});
   const r=document.documentElement.style;r.setProperty('--c1',ET.PAL['1']);r.setProperty('--c2',ET.PAL['2']);r.setProperty('--c3',ET.PAL['3']);
     r.setProperty('--c4',ET.PAL['4']);r.setProperty('--c5',ET.PAL['5']);r.setProperty('--life',ET.PAL['4']);
   mPalette.PAL_CLES.forEach(k=>{mBase.$('pc'+k).style.background=ET.PAL_U[k];mBase.$('pc'+k).title=ET.PAL_U[k];});

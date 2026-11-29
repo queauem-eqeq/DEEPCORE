@@ -1,4 +1,6 @@
 NP.module('journal',function(NP,ET,ACC){
+const mDObjets=NP.m.dObjets;
+const mDEspeces=NP.m.dEspeces;
 Object.assign(NP.m.journal,{jnPgSain,jnRegFusion,jnSain,jnFusion,jnCharge,jnSauve,jnBaseEcrit,jnLignes,jnLog,jnVu,jnSuivant,jnMonte,jnObjet,jnHack,jnPage,jnSync,jnEspecesNiv,jnReleve,jnRobotData,jnStatsLignes,jnPageData,jnBoite,jnObjetData,jnAnaGen,termData,jnTC,jnChiffres,jnEntrees,jnOngletsHTML,jnListeHTML,jnFicheRobot,jnFicheObjet,jnFicheHack,jnFichePage,jnRendu,jnOuvre,jnFerme,jnOnglet,jnChoix,jnKey,jnBouton,jnToutDebloquer,jnEfface});
 const mTextes=NP.m.textes,mBase=NP.m.base,mHistoire=NP.m.histoire,mTuiles=NP.m.tuiles,mInventaire=NP.m.inventaire,mHacks=NP.m.hacks,mAstroport=NP.m.astroport,mGeneration=NP.m.generation,mObjets=NP.m.objets,mGroupes=NP.m.groupes,mTerminaux=NP.m.terminaux,mFabricateur=NP.m.fabricateur,mSons=NP.m.sons,mSouris=NP.m.souris,mRendu=NP.m.rendu;
 /* ---------- Journal de bord (28 novembre 2026) ----------
@@ -74,14 +76,14 @@ jnCharge();
   if(!mBase.$('jdb').hidden)jnRendu();}).catch(()=>{});
 
 /* ----- Ce qui existe ----- */
-const jnEspece=k=>k==='puce'?mTuiles.SPECIES[0]:mTuiles.BEASTS.find(b=>b.key===k);
+const jnEspece=k=>k==='puce'?mDEspeces.SPECIES[0]:mDEspeces.BEASTS.find(b=>b.key===k);
 const jnFicheTx=k=>((JN_TX.fiches_robots||{})[JN_FICHE[k]])||null;
 const jnNomR=k=>{const s=jnEspece(k);return s?s.n.toUpperCase():k.toUpperCase();};
 const jnRob=k=>ET.JN.rob[k]||(ET.JN.rob[k]={vu:0,det:0,s:0,c:0,o:0});
 const jnStats=r=>!!(r&&(r.s||r.det>=JN_STATS));
 const jnConnuR=r=>!!(r&&(r.vu||r.s||r.c||r.o||r.det>0));
-const jnObjets=()=>Object.keys(mInventaire.ITEMS).filter(k=>!mHacks.estHack(k)&&!/^plan_/.test(k)&&k!=='matiere');
-const jnHacks=()=>Object.keys(mHacks.HACKS).filter(h=>mHacks.TIR_DISPO||mHacks.HACKS[h].f!=='tir');
+const jnObjets=()=>Object.keys(mDObjets.ITEMS).filter(k=>!mHacks.estHack(k)&&!/^plan_/.test(k)&&k!=='matiere');
+const jnHacks=()=>Object.keys(mDObjets.HACKS).filter(h=>mHacks.TIR_DISPO||mDObjets.HACKS[h].f!=='tir');
 const jnTous=()=>[...(JN_TX.terminaux||[]),...(JN_TX.documents||[]),...(JN_TX.tutoriel||[])];
 // pages générées (14l) : toujours listées dans leur onglet, connues une fois écrites
 const JN_GEN=[{id:'registre_port',o:'doc',titre:'REGISTRE — AIRE 3'},{id:'rapport_1',o:'jou',titre:'RAPPORT 001'}];
@@ -101,15 +103,15 @@ const JN_PAL_NOM={s:'STATS',c:'COMPORTEMENT',o:'ORIGINE'};
 // première fois qu'une espèce entre dans le champ de vision (09-vision)
 function jnVu(k){if(!k)return;const r=jnRob(k);if(r.vu)return;r.vu=1;delete ET.JN.ouv['r:'+k];jnSauve();}
 // une destruction, comptée comme pour RECYCLAGE : tout robot abattu, quel que soit le moyen ; pas une mine qui saute d'elle-même
-ACC.jnDetruit=function jnDetruit(o,estBete){if(!o||o.jn)return;o.jn=1;const k=estBete?(mTuiles.BEASTS[o.sp]||{}).key:'puce';if(!k)return;const r=jnRob(k),avant=jnStats(r);
+ACC.jnDetruit=function jnDetruit(o,estBete){if(!o||o.jn)return;o.jn=1;const k=estBete?(mDEspeces.BEASTS[o.sp]||{}).key:'puce';if(!k)return;const r=jnRob(k),avant=jnStats(r);
   r.det++;r.vu=1;if(!avant&&jnStats(r)){delete ET.JN.ouv['r:'+k];jnLog(`FICHE MISE À JOUR : ${jnNomR(k)} — STATS.`);}jnSauve();};
 // palier suivant d'une fiche, s'il peut s'ouvrir au niveau d'éveil donné (l'origine attend l'éveil requis)
 function jnSuivant(k,niv){const r=ET.JN.rob[k],T=jnFicheTx(k);if(!jnStats(r))return 's';if(!T)return null;if(!r.c)return 'c';
   if(!r.o&&(niv||1)>=(+T.eveil||99))return 'o';return null;}
 function jnMonte(k,niv){const p=jnSuivant(k,niv??((typeof ET.G!=='undefined'&&ET.G&&ET.G.niv)||1));if(!p)return null;const r=jnRob(k);r[p]=1;r.vu=1;
   delete ET.JN.ouv['r:'+k];jnSauve();jnLog(`FICHE MISE À JOUR : ${jnNomR(k)} — ${JN_PAL_NOM[p]}.`);return p;}
-function jnObjet(k){if(!mInventaire.ITEMS[k]||ET.JN.obj[k])return false;ET.JN.obj[k]=1;delete ET.JN.ouv['o:'+k];jnSauve();return true;}
-function jnHack(h,r){if(!mHacks.HACKS[h])return false;r=Math.max(1,r|0||1);if((ET.JN.hk[h]||0)>=r)return false;const neuf=!ET.JN.hk[h];ET.JN.hk[h]=r;
+function jnObjet(k){if(!mDObjets.ITEMS[k]||ET.JN.obj[k])return false;ET.JN.obj[k]=1;delete ET.JN.ouv['o:'+k];jnSauve();return true;}
+function jnHack(h,r){if(!mDObjets.HACKS[h])return false;r=Math.max(1,r|0||1);if((ET.JN.hk[h]||0)>=r)return false;const neuf=!ET.JN.hk[h];ET.JN.hk[h]=r;
   if(neuf)delete ET.JN.ouv['h:'+h];jnSauve();return true;}
 function jnPage(id,n){if(ET.JN.pg[id])return false;ET.JN.pg[id]=n!=null?{n}:{};delete ET.JN.ouv['p:'+id];jnSauve();return true;}
 // ce que la foreuse porte ou a vu en partie : objets connus, hacks proposés ou portés (appelé à chaque battement et à l'ouverture)
@@ -117,15 +119,15 @@ ET.JN_SYNC=-1;
 // Ne tire jamais au hasard : le savoir est lu tel quel (savoir() tirerait les noms de code des capsules, et changerait la suite du jeu)
 function jnSync(force){if(typeof ET.G==='undefined'||!ET.G||!ET.G.st)return;if(!force&&ET.G.turn===ET.JN_SYNC)return;ET.JN_SYNC=ET.G.turn;let ch=false;
   const S=ET.G.st.savoir||ET.SAV_GARDE||{ident:{},plans:{}};
-  const vu=k=>{if(mInventaire.ITEMS[k]&&!mHacks.estHack(k)&&!ET.JN.obj[k]&&(!mObjets.CONSO[k]||ET.TOUT_CONNU||S.ident[k])){ET.JN.obj[k]=1;delete ET.JN.ouv['o:'+k];ch=true;}};
-  for(const o of ET.G.inv||[]){if(mHacks.estHack(o.k)){const d=mInventaire.ITEMS[o.k];if((ET.JN.hk[d.hk]||0)<(d.rang||1)){if(!ET.JN.hk[d.hk])delete ET.JN.ouv['h:'+d.hk];
+  const vu=k=>{if(mDObjets.ITEMS[k]&&!mHacks.estHack(k)&&!ET.JN.obj[k]&&(!mDObjets.CONSO[k]||ET.TOUT_CONNU||S.ident[k])){ET.JN.obj[k]=1;delete ET.JN.ouv['o:'+k];ch=true;}};
+  for(const o of ET.G.inv||[]){if(mHacks.estHack(o.k)){const d=mDObjets.ITEMS[o.k];if((ET.JN.hk[d.hk]||0)<(d.rang||1)){if(!ET.JN.hk[d.hk])delete ET.JN.ouv['h:'+d.hk];
       ET.JN.hk[d.hk]=d.rang||1;ch=true;}}else vu(o.k);}
   for(const k in S.ident||{})if(S.ident[k])vu(k);for(const k in S.plans||{})if(S.plans[k])vu(k.replace(/^plan_/,''));
-  for(const m of Object.values(ET.G.term||{}))for(const k of m.hkChoix||[])if(mHacks.estHack(k)){const d=mInventaire.ITEMS[k];
+  for(const m of Object.values(ET.G.term||{}))for(const k of m.hkChoix||[])if(mHacks.estHack(k)){const d=mDObjets.ITEMS[k];
     if((ET.JN.hk[d.hk]||0)<(d.rang||1)){if(!ET.JN.hk[d.hk])delete ET.JN.ouv['h:'+d.hk];ET.JN.hk[d.hk]=d.rang||1;ch=true;}}
   if(ch)jnSauve();}
 // une capsule identifiée en partie entre au journal (premier usage, F9, DATA)
-{const id0=ACC.identifier;ACC.identifier=function(k){const r=id0(k);if(mObjets.CONSO[k])jnObjet(k);return r;};}
+{const id0=ACC.identifier;ACC.identifier=function(k){const r=id0(k);if(mDObjets.CONSO[k])jnObjet(k);return r;};}
 
 /* ----- DATA d'un terminal (remplace la version provisoire de 07i) -----
    Tirée sans choix, parmi ce qui concerne le niveau en cours : palier d'un robot présent (poids 4), fiche d'une capsule non
@@ -136,9 +138,9 @@ const jnHasard=l=>l[Math.floor(Math.random()*l.length)];
 // les espèces du niveau en cours : groupes permis à ce niveau (réglages du joueur compris), et ce qui vit sur la carte
 function jnEspecesNiv(){const s=new Set(),ks=mGroupes.ESPECES().map(e=>e[0]);
   try{const NV=mGroupes.nivDe((typeof ET.G!=='undefined'&&ET.G&&ET.G.niv)||1);for(const g of ET.GROUPES.liste)if(g.on&&NV.gr.includes(g.n))for(const m of g.m)s.add(m.k);}catch(e){}
-  if(typeof ET.G!=='undefined'&&ET.G){for(const b of ET.G.beasts||[])if(mTuiles.BEASTS[b.sp])s.add(mTuiles.BEASTS[b.sp].key);if((ET.G.animals||[]).length)s.add('puce');}
+  if(typeof ET.G!=='undefined'&&ET.G){for(const b of ET.G.beasts||[])if(mDEspeces.BEASTS[b.sp])s.add(mDEspeces.BEASTS[b.sp].key);if((ET.G.animals||[]).length)s.add('puce');}
   return ks.filter(k=>s.has(k));}
-function jnReleve(m){const b=(ET.G.beasts||[]).filter(o=>!mTuiles.BEASTS[o.sp].mine),gr=new Set(b.map(o=>o.gi).filter(g=>g!=null)),s=ET.G.sites&&ET.G.sites[0];
+function jnReleve(m){const b=(ET.G.beasts||[]).filter(o=>!mDEspeces.BEASTS[o.sp].mine),gr=new Set(b.map(o=>o.gi).filter(g=>g!=null)),s=ET.G.sites&&ET.G.sites[0];
   const l=[`SIGNATURES MOBILES : ${b.length}.`,`FORMATIONS : ${gr.size}.`];
   if(ET.G.epaves&&ET.G.epaves.length)l.push(`ÉPAVES SUR SITE : ${ET.G.epaves.filter(e=>e.etat!=='v'&&!e.notre).length}.`);
   if(s)l.push(`SITE DE FORAGE : ${mTerminaux.termCap(m.i,mBase.idx(s.x,s.y))}.`);
@@ -167,14 +169,14 @@ ACC.dataTirer=function dataTirer(m){jnSync(true);
   const TX=JN_TEXTES[ET.G.niv||1]||{},nl=l=>(l||[]).filter(t=>!ET.JN.pg[t.id]),
     J=nl((TX.terminaux||[]).filter(t=>t.source!=='boite_noire')),D=nl(TX.documents),T=jnTuto().filter(t=>!jnTutoLu(t.id)),
     sur=new Set([...Object.values(ET.G.items||{}).flat(),...(ET.G.inv||[]).map(o=>o.k)]),
-    Ok=Object.keys(mObjets.CONSO).filter(k=>mInventaire.ITEMS[k]&&!mObjets.identifie(k)),O=Ok.filter(k=>sur.has(k)).length?Ok.filter(k=>sur.has(k)):Ok;
+    Ok=Object.keys(mDObjets.CONSO).filter(k=>mDObjets.ITEMS[k]&&!mObjets.identifie(k)),O=Ok.filter(k=>sur.has(k)).length?Ok.filter(k=>sur.has(k)):Ok;
   const C=[[R,4,k=>jnRobotData(k)],[O,2,k=>jnObjetData(k)],[J,3,t=>jnPageData(t)],[D,2,t=>jnPageData(t)],[T,1,t=>jnPageData(t)]].filter(c=>c[0].length);
   if(C.length){let x=Math.random()*C.reduce((a,c)=>a+c[1],0),i=0;while(i<C.length-1&&(x-=C[i][1])>0)i++;const r=C[i][2](jnHasard(C[i][0]));if(r)return r;}
   // tout est lu : un journal déjà lu, au hasard
   const lus=(JN_TX.terminaux||[]).filter(t=>t.source!=='boite_noire'&&ET.JN.pg[t.id]);
   if(lus.length){const t=jnHasard(lus),L=jnLignes(t);return {type:t.source,id:t.id,titre:L.titre,lignes:L.lignes,analyse:L.analyse,relu:1};}
   return {type:'vide',id:'vide',titre:'MÉMOIRE LOCALE',lignes:['AUCUNE DONNÉE NOUVELLE.']};};
-function jnObjetData(k){ACC.identifier(k);jnObjet(k);const d=mInventaire.ITEMS[k],v=d.vrai||d;
+function jnObjetData(k){ACC.identifier(k);jnObjet(k);const d=mDObjets.ITEMS[k],v=d.vrai||d;
   return {type:'objet',id:'o:'+k,titre:'FICHE : '+v.n.toUpperCase(),lignes:[jnTC(()=>mFabricateur.fabEffet(k)),...jnChiffres(k),v.d||''].filter(Boolean),page:1};}
 // le terminal : texte lu à droite, « PAGE AJOUTÉE AU JOURNAL DE BORD » et, pour un texte, sa ligne d'analyse (aussi au journal du jeu)
 // analyse générique (TEXTES_N1.analyses), toujours la même pour un texte donné : pour une page lue qui n'a pas la sienne
@@ -193,12 +195,12 @@ ET.JN_TAB='rob',ET.JN_SEL={},ET.JN_CONF=0;
 const jnE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // les vrais noms et effets des capsules, le temps d'un dessin (sans rien identifier en partie)
 function jnTC(f){const a=ET.TOUT_CONNU;ET.TOUT_CONNU=true;try{return f();}finally{ET.TOUT_CONNU=a;}}
-function jnChiffres(k){const V=mObjets.ITEM_VAL[k]||{};return Object.keys(V).map(c=>`${(mObjets.ITEM_VAL_LIB[c]||c).toUpperCase()} : ${V[c]}`);}
+function jnChiffres(k){const V=mObjets.ITEM_VAL[k]||{};return Object.keys(V).map(c=>`${(mDObjets.ITEM_VAL_LIB[c]||c).toUpperCase()} : ${V[c]}`);}
 // les entrées d'un onglet : [{cle, nom, connu}]
 function jnEntrees(t){
   if(t==='rob')return mGroupes.ESPECES().map(([k])=>({cle:'r:'+k,k,nom:jnNomR(k),connu:jnConnuR(ET.JN.rob[k])}));
-  if(t==='obj')return jnObjets().map(k=>({cle:'o:'+k,k,nom:jnTC(()=>mInventaire.ITEMS[k].n).toUpperCase(),connu:!!ET.JN.obj[k]}));
-  if(t==='hk')return jnHacks().map(h=>({cle:'h:'+h,k:h,nom:mHacks.HACKS[h].n,connu:!!ET.JN.hk[h]}));
+  if(t==='obj')return jnObjets().map(k=>({cle:'o:'+k,k,nom:jnTC(()=>mDObjets.ITEMS[k].n).toUpperCase(),connu:!!ET.JN.obj[k]}));
+  if(t==='hk')return jnHacks().map(h=>({cle:'h:'+h,k:h,nom:mDObjets.HACKS[h].n,connu:!!ET.JN.hk[h]}));
   const l=t==='jou'?JN_TX.terminaux:t==='doc'?JN_TX.documents:JN_TX.tutoriel;
   return (l||[]).map(x=>{const pg=ET.JN.pg[x.id],n=pg&&pg.n!=null?pg.n:null;
     return {cle:'p:'+x.id,k:x.id,nom:jnLignes(x,n).titre,connu:t==='tut'?jnTutoLu(x.id):!!pg};})
@@ -210,7 +212,7 @@ function jnListeHTML(E){return E.map((e,n)=>e.connu
   ?`<button class="jli${n===ET.JN_SEL[ET.JN_TAB]?' sel':''}" role="option" aria-selected="${n===ET.JN_SEL[ET.JN_TAB]}" data-n="${n}">${e.cle.startsWith('r:')?`<img src="${ET.ICON[jnIcone(e.k)]||''}" alt="">`:''}<span>${jnE(e.nom)}</span>${jnNeuf(e)?'<b class="jnew" title="Nouveau"></b>':''}</button>`
   :`<button class="jli inc" disabled data-n="${n}"><span>— ${jnInc(e)} —</span></button>`).join('');}
 const jnInc=e=>e.cle.startsWith('p:')?'PAGE NON LUE':'INCONNU';
-const jnIcone=k=>k==='puce'?'an0r':'bz'+mTuiles.BEASTS.findIndex(b=>b.key===k)+'r';
+const jnIcone=k=>k==='puce'?'an0r':'bz'+mDEspeces.BEASTS.findIndex(b=>b.key===k)+'r';
 // fiche d'un robot : sa tuile agrandie, puis les quatre paliers l'un sous l'autre
 function jnFicheRobot(k){const r=ET.JN.rob[k]||{},sp=jnEspece(k),T=jnFicheTx(k),st=jnStats(r),man=`<p class="jman">${JN_MANQUE}</p>`,
     sec=(n,t,ok,h)=>`<section class="jpal${ok?'':' manque'}"><h4>${n} · ${t}</h4>${ok?h:man}</section>`;
@@ -223,13 +225,13 @@ function jnFicheRobot(k){const r=ET.JN.rob[k]||{},sp=jnEspece(k),T=jnFicheTx(k),
     sec(2,'COMPORTEMENT',!!(r.c&&T),T?`<p class="jrole">${jnE(T.role||'')}</p>${(T.comportement||[]).map(l=>`<p>${jnE(l)}</p>`).join('')}`+
       `<p class="jdim">BUTIN : ${mObjets.DROPS[k]||0} % DE CHANCE D’UN OBJET.</p>`:'')+
     sec(3,'ORIGINE',!!(r.o&&T),T?(T.origine||[]).map(l=>`<p>${jnE(l)}</p>`).join(''):'');}
-function jnFicheObjet(k){return jnTC(()=>{const d=mInventaire.ITEMS[k];
+function jnFicheObjet(k){return jnTC(()=>{const d=mDObjets.ITEMS[k];
   return `<div class="jfobj"><pre class="iart" aria-hidden="true">${d.art?mInventaire.artHTML(d):''}</pre><h3>${jnE(d.n.toUpperCase())}</h3>`+
     `<p class="jrole">${jnE(mFabricateur.fabEffet(k))}</p>${jnChiffres(k).map(l=>`<p>${jnE(l)}</p>`).join('')}`+
-    (mFabricateur.FAB_PRIX&&mFabricateur.FAB_PRIX[k]?`<p class="jdim">FABLAB : ${mFabricateur.FAB_PRIX[k]} MATIÈRE.</p>`:'')+`<p class="jdesc">${jnE(d.d||'')}</p></div>`;});}
-function jnFicheHack(h){const H=mHacks.HACKS[h],F=mHacks.HACK_FAM[H.f],r=ET.JN.hk[h]||1,a=mHacks.hackArt(h);
+    (mDObjets.FAB_PRIX&&mDObjets.FAB_PRIX[k]?`<p class="jdim">FABLAB : ${mDObjets.FAB_PRIX[k]} MATIÈRE.</p>`:'')+`<p class="jdesc">${jnE(d.d||'')}</p></div>`;});}
+function jnFicheHack(h){const H=mDObjets.HACKS[h],F=mDObjets.HACK_FAM[H.f],r=ET.JN.hk[h]||1,a=mHacks.hackArt(h);
   const rangs=H.f==='noyau'?`<p class="jrole">${jnE(H.eff())}</p>`
-    :`<table class="jstat">${mHacks.HACK_E.map((E,i)=>`<tr class="${i+1<=r?'':'jdim'}"><th>RANG ${i+1}</th><td>${jnE(H.eff(E,i+1))}</td></tr>`).join('')}</table>`;
+    :`<table class="jstat">${mDObjets.HACK_E.map((E,i)=>`<tr class="${i+1<=r?'':'jdim'}"><th>RANG ${i+1}</th><td>${jnE(H.eff(E,i+1))}</td></tr>`).join('')}</table>`;
   return `<div class="jfobj"><pre class="iart" aria-hidden="true">${mInventaire.artHTML(a)}</pre><h3>${jnE(H.n)}</h3>`+
     `<p style="color:${F.v}">FAMILLE ${F.n}${H.f==='noyau'?'':` · RANG VU : ${r}`}</p>${rangs}<p class="jdesc">${jnE(H.d)}</p></div>`;}
 function jnFichePage(id){const t=jnTexte(id),pg=ET.JN.pg[id],L=jnLignes(t,pg&&pg.n!=null?pg.n:null);
@@ -263,7 +265,7 @@ mBase.$('jdbListe').addEventListener('click',ev=>{const b=ev.target.closest('.jl
 
 /* ----- Lab : tout débloquer, effacer (confirmation dans la page : le bouton demande un second clic) ----- */
 function jnToutDebloquer(){for(const [k] of mGroupes.ESPECES()){const r=jnRob(k);r.vu=1;r.s=1;r.c=1;r.o=1;r.det=Math.max(r.det,JN_STATS);}
-  for(const k of jnObjets())ET.JN.obj[k]=1;for(const h of jnHacks())ET.JN.hk[h]=mHacks.HACKS[h].f==='noyau'?1:10;
+  for(const k of jnObjets())ET.JN.obj[k]=1;for(const h of jnHacks())ET.JN.hk[h]=mDObjets.HACKS[h].f==='noyau'?1:10;
   for(const t of jnTous())if(!ET.JN.pg[t.id])ET.JN.pg[t.id]=/\{NUM\}/.test(t.titre)?{n:0}:{};jnSauve();jnBouton();}
 function jnEfface(){const raz=Date.now(),u=ET.JN.u,reg=ET.JN.reg;ET.JN=jnVide();ET.JN.raz=raz;ET.JN.u=u;ET.JN.reg=reg;   // le numéro d'unité et le registre restent
  ET.JN_SEL={};jnSauve();jnBaseEcrit();jnBouton();}
