@@ -692,36 +692,40 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .ihk.ieq{margin-top:6px;padding-top:4px}
 .ihk.ieq:first-child{margin-top:0;border-top:0;padding-top:0}
 
-/* ---------- Fenêtres du bureau (29 novembre 2026) ---------- */
-.fen{position:absolute;display:flex;flex-direction:column;background:var(--black);border:1px solid var(--line);padding:0 10px 10px;
-  min-width:200px;min-height:30px;resize:both;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;
-  -webkit-user-select:none;user-select:none}
-details.fen{display:block}
+/* ---------- Fenêtres du bureau (29 novembre 2026) ----------
+   Une fenêtre = une barre de titre (.fentete, toute la largeur, filet dessous) + un corps (.fencorps) qui seul défile :
+   la barre de défilement ne touche jamais la barre de titre. */
+.fen{position:absolute;display:flex;flex-direction:column;background:var(--black);border:1px solid var(--line);padding:0;
+  min-width:200px;min-height:30px;resize:both;overflow:hidden;-webkit-user-select:none;user-select:none}
 .fen input,.fen textarea{-webkit-user-select:text;user-select:text}
-.fen>*{flex:none}
 .fen h2{font-family:var(--display);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:0}
-.fentete{height:28px;flex:none;display:flex;align-items:center;cursor:grab;margin:0 -10px 8px;padding:0 10px;border-bottom:1px solid var(--line)}
-.fen.glisse{border-color:var(--c1);opacity:1}
-.fen.glisse .fentete{cursor:grabbing}
+.fen>.fentete{height:28px;flex:none;display:flex;align-items:center;cursor:grab;margin:0;padding:0 10px;border-bottom:1px solid var(--line);
+  box-sizing:border-box}
+.fold.fen[open]>summary{margin:0}
+.fencorps{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 10px 10px;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;
+  display:flex;flex-direction:column}
+.fencorps>*{flex:none}
+.fen.glisse{border-color:var(--c1)}
+.fen.glisse>.fentete{cursor:grabbing}
 .fen>h2.fentete::before{content:"";width:0;height:0;margin-right:8px;border-style:solid;border-width:4px 0 4px 6px;
   border-color:transparent transparent transparent var(--dim);transform:rotate(90deg);transition:transform .15s}
 .fen.reduit>h2.fentete::before{transform:none}
 #fen-vue>h2.fentete::before{display:none}
-.fen.reduit,details.fen:not([open]){height:auto!important;min-height:0;resize:horizontal;padding-bottom:0}
-.fen.reduit>.fentete,details.fen:not([open])>.fentete{margin-bottom:0;border-bottom:0}
-.fen.reduit>:not(h2){display:none!important}
-.fold.fen[open] summary{margin-bottom:8px}
-/* la vue et le journal remplissent leur fenêtre */
-#fen-vue{padding:0}
-#fen-vue>.fentete{margin:0}
-#fen-vue>#mapwrap,#fen-log>.log{flex:1 1 auto;min-height:0}
-#fen-log{padding:0}
-#fen-log>.fentete{margin:0}
-#fen-log>.log{border-top:0}
+.fen.reduit,details.fen:not([open]){height:auto!important;min-height:0;resize:horizontal}
+.fen.reduit>.fentete,details.fen:not([open])>.fentete{border-bottom:0}
+.fen.reduit>.fencorps{display:none}
+/* la vue, le journal et la mini-carte remplissent leur fenêtre, sans marge */
+#fen-vue>.fencorps,#fen-log>.fencorps{padding:0;overflow:hidden}
+#fen-vue #mapwrap,#fen-log .log{flex:1 1 auto;min-height:0}
+#fen-log .log{border-top:0}
+#fd-carte>.fencorps{padding:8px 0 0}
+#fd-carte .carteinfo{padding:0 10px}
+#fd-carte .carteamb{margin:8px 0}
+#fd-carte #mini{outline:0}
 /* la foreuse : le chiffre suit la barre ; stats et boutons sur la même largeur */
 .jauges{max-width:480px}
 .carteinfo{margin-bottom:8px}
-.carteamb{display:block;margin:8px 0 0}
+.carteamb{display:block}
 .bar2{grid-template-columns:4.6em minmax(0,1fr) 8ch}
 .bnum{text-align:left;min-width:0}
 .abar.mat{color:var(--c1)}
@@ -734,27 +738,21 @@ details.fen{display:block}
 /* créatures en vue : tout à gauche */
 .seen .an,.seen .hd{grid-template-columns:20px 24px minmax(0,200px) 8ch 8ch;justify-content:start}
 .seen .hd span:nth-child(n+4),.seen .an .n{text-align:left}
-/* inspection */
+/* inspection : la fiche écrite directement dans la fenêtre */
 .fiche{margin-top:0;overflow:visible;flex:none}
+#fiche .insp{border:0;padding:0}
 .fichevide{color:var(--dim);font-size:12px}
 .fichevide[hidden]{display:none}
-/* Lab : boutons sur toute la largeur, disposition des fenêtres */
-.dispmsg{font-size:11px;color:var(--c1);min-height:1em}
 #mini{max-width:100%}
-/* Carte et Inspection sans cadre intérieur : la mini-carte prend toute la largeur, comme la vue (29 novembre 2026) */
-#fd-carte{padding:0}
-#fd-carte>.fentete{margin:0 0 8px}
-#fd-carte .carteinfo{padding:0 10px}
-#fd-carte .carteamb{margin:8px 0}
-#fd-carte #mini{outline:0}
-#fiche .insp{border:0;padding:0}
-/* Lab : tous les boutons de la même taille ; génération en tête ; sous-menu Interface */
-#fd-lab .labbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-auto-rows:1fr;gap:6px}
-#fd-lab .labbtns>button,#fd-lab .labbtns>.labbtn{width:100%;min-height:26px;justify-content:center;text-align:center;padding:2px 6px;
-  font-size:11px;letter-spacing:.1em;white-space:normal;line-height:1.2}
-#fd-lab .labsous{margin-top:-4px;padding-top:8px;border-top:1px dashed var(--line)}
-#fd-lab .labsous[hidden]{display:none}
-#uiBtn[aria-expanded="true"]{color:var(--fg);border-color:var(--fg)}
 .optvide{color:var(--dim);font-size:12px}
-#fd-lab .labbtns>button.gen{border-color:var(--c1);color:var(--fg)}
-#fd-lab .labbtns>button.go.gen{border-color:var(--c3);color:var(--c3)}
+/* Lab : petits boutons à la suite, fer à gauche ; génération en couleur accent, REGEN compris */
+#fd-lab .labbtns>button.genb,#fd-lab .labbtns>button.go.genb{border-color:var(--c1);color:var(--c1)}
+.dispmsg{font-size:11px;color:var(--c1);min-height:1em}
+/* Interface : les boutons de la fenêtre de menu */
+#uiMenu .labbtns button{padding:6px 12px;font-size:12px}
+/* Journal de bord : Débloquer et Effacer à gauche de Fermer */
+.jdbbtns{display:flex;gap:8px;align-items:center}
+.jdbbtns #jnLabTout,.jdbbtns #jnLabEff{padding:6px 10px;font-size:11px;letter-spacing:.1em;border-color:var(--c3);color:var(--c3)}
+/* Menus du Lab : tous de la largeur du menu Modules */
+#bestiary .mcard,#discretion .mcard,#viseurs .mcard,#monde .mcard,#items .mcard,#modules .mcard,#artefacts .mcard,#groupes .mcard,
+#faune .mcard,#uiMenu .mcard{width:min(945px,100%)}

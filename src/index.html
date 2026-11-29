@@ -101,6 +101,20 @@
   </div>
 </div>
 <!-- Fenêtre Artefacts (Lab, 20 novembre 2026) : les systèmes greffés sur chaque carte, avec leur fréquence. -->
+<!-- Interface (29 novembre 2026) : disposition des fenêtres et plein écran -->
+<div class="modal" id="uiMenu" role="dialog" aria-modal="true" aria-labelledby="uiTitle" hidden>
+  <div class="mcard" tabindex="-1">
+    <div class="mhead"><h2 id="uiTitle">Interface</h2><button id="uiClose" aria-label="Fermer l’interface">Fermer</button></div>
+    <p class="mnote">Chaque fenêtre se déplace par sa barre de titre et se redimensionne par son coin. SAVE HUD enregistre la place, la taille et l’état ouvert ou fermé de chacune ; LOAD HUD y revient ; ORIGIN HUD revient à la disposition d’origine. F11 passe aussi en plein écran.</p>
+    <div class="labbtns">
+      <button id="dispSave" title="Enregistrer la place, la taille et l’état ouvert ou fermé de chaque fenêtre">SAVE HUD</button>
+      <button id="dispMienne" title="Revenir à la disposition enregistrée">LOAD HUD</button>
+      <button id="dispOrig" title="Revenir à la disposition d’origine">ORIGIN HUD</button>
+      <button id="pleinBtn" title="Plein écran : le jeu occupe tout l’écran (Échap pour en sortir)">PLEIN ÉCRAN</button>
+    </div>
+    <div class="dispmsg" id="dispMsg" aria-live="polite"></div>
+  </div>
+</div>
 <div class="modal" id="artefacts" role="dialog" aria-modal="true" aria-labelledby="artTitle" hidden>
   <div class="mcard" tabindex="-1">
     <div class="mhead"><h2 id="artTitle">Artefacts</h2><button id="artClose" aria-label="Fermer les artefacts">Fermer</button></div>
@@ -120,7 +134,7 @@
      Rien à voir avec le journal des messages en bas de l'écran. -->
 <div class="modal" id="jdb" role="dialog" aria-modal="true" aria-labelledby="jdbTitre" hidden>
   <div class="mcard" tabindex="-1">
-    <div class="mhead"><h2 id="jdbTitre">Journal de bord</h2><button id="jdbClose" aria-label="Fermer le journal de bord">Fermer</button></div>
+    <div class="mhead"><h2 id="jdbTitre">Journal de bord</h2><span class="jdbbtns"><button id="jnLabTout" title="Journal de bord : toutes les fiches et pages acquises (essai)">Débloquer</button><button id="jnLabEff" title="Journal de bord : tout effacer (navigateur et base de l’artefact) ; un second clic confirme">Effacer</button><button id="jdbClose" aria-label="Fermer le journal de bord">Fermer</button></span></div>
     <div class="jdbtabs" id="jdbTabs" role="tablist" aria-label="Onglets du journal de bord"></div>
     <div class="jdbwrap"><div id="jdbFiche" class="jdbfiche" aria-live="polite"></div><div id="jdbListe" class="jdbliste" role="listbox" aria-label="Entrées"></div></div>
   </div>
@@ -237,13 +251,13 @@
         <!-- Lab (29 novembre 2026) : tous les boutons de la même taille ; génération en tête, puis l'interface (sous-menu :
              disposition des fenêtres et plein écran), puis les outils -->
         <div class="labbtns">
-          <button class="go gen" id="restart" title="Relancer une carte avec les réglages en cours du menu Monde">REGEN</button>
-          <button class="gen" id="mondeBtn" aria-haspopup="dialog" title="Relief, taille et archétypes de monde">MONDE</button>
-          <button class="gen" id="lifeBtn" aria-haspopup="dialog" title="Faune : budget de menace et groupes d’ennemis">LIFE</button>
-          <button class="gen" id="niv1Btn" title="Rejouer la cinématique d’arrivée, puis un niveau 1 aux réglages tirés au hasard">Niv1</button>
-          <button class="gen" id="niv2Btn" title="Jouer la cinématique de forage, puis un niveau 2 aux réglages tirés au hasard">Niv2</button>
-          <button class="gen" id="niv3Btn" title="Jouer la seconde descente (le mini-jeu des mines), puis un niveau 3 aux réglages tirés au hasard">Niv3</button>
-          <button id="uiBtn" aria-expanded="false" aria-controls="labUI" title="Disposition des fenêtres et plein écran">Interface</button>
+          <button class="go genb" id="restart" title="Relancer une carte avec les réglages en cours du menu Monde">REGEN</button>
+          <button class="genb" id="mondeBtn" aria-haspopup="dialog" title="Relief, taille et archétypes de monde">MONDE</button>
+          <button class="genb" id="lifeBtn" aria-haspopup="dialog" title="Faune : budget de menace et groupes d’ennemis">LIFE</button>
+          <button class="genb" id="niv1Btn" title="Rejouer la cinématique d’arrivée, puis un niveau 1 aux réglages tirés au hasard">Niv1</button>
+          <button class="genb" id="niv2Btn" title="Jouer la cinématique de forage, puis un niveau 2 aux réglages tirés au hasard">Niv2</button>
+          <button class="genb" id="niv3Btn" title="Jouer la seconde descente (le mini-jeu des mines), puis un niveau 3 aux réglages tirés au hasard">Niv3</button>
+          <button id="uiBtn" aria-haspopup="dialog" title="Disposition des fenêtres et plein écran">Interface</button>
           <button id="bestBtn">Bestiaire</button>
           <button id="grBtn" aria-haspopup="dialog" title="Créer et régler les groupes d’ennemis">Groupes</button>
           <button id="artBtn" aria-haspopup="dialog" title="Antennes, pièces d’herbe, machines, terminaux">Artefacts</button>
@@ -252,18 +266,9 @@
           <button id="hkBtn" aria-haspopup="dialog" title="Essai des hacks : un choix parmi 3 au rang du niveau, comme au terminal">Hacks</button>
           <button id="bpBtn" aria-haspopup="dialog" title="Essai des blueprints : un choix parmi 3 au rang du niveau, comme au terminal ; le plan choisi est appris">Blueprints</button>
           <button id="discBtn">Discrétion</button>
-          <button id="jnLabTout" title="Journal de bord : toutes les fiches et pages acquises (essai)">Journal : tout débloquer</button>
-          <button id="jnLabEff" title="Journal de bord : tout effacer (navigateur et base de l’artefact) ; un second clic confirme">Journal : effacer</button>
           <button id="curBtn">Tile editor</button>
           <a class="labbtn" id="combatBtn" href="https://claude.ai/artifact/9BKRaoB4hzgdWhzYFx5A6q" target="_blank" rel="noopener" title="Ouvrir le banc de combat (un autre onglet) : il rejoue des combats dans le moteur du jeu, republié à jour">Combat</a>
         </div>
-        <div class="labbtns labsous" id="labUI" hidden>
-          <button id="dispSave" title="Enregistrer la place, la taille et l’état ouvert ou fermé de chaque fenêtre">SAVE HUD</button>
-          <button id="dispMienne" title="Revenir à la disposition enregistrée">LOAD HUD</button>
-          <button id="dispOrig" title="Revenir à la disposition d’origine">ORIGIN HUD</button>
-          <button id="pleinBtn" title="Plein écran : le jeu occupe tout l’écran (Échap pour en sortir)">PLEIN ÉCRAN</button>
-        </div>
-        <div class="dispmsg" id="dispMsg" aria-live="polite"></div>
       </div>
     </details>
     <details class="fold" id="fd-pal">

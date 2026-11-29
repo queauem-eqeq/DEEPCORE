@@ -264,11 +264,12 @@ function jnToutDebloquer(){for(const [k] of ESPECES()){const r=jnRob(k);r.vu=1;r
   for(const t of jnTous())if(!JN.pg[t.id])JN.pg[t.id]=/\{NUM\}/.test(t.titre)?{n:0}:{};jnSauve();jnBouton();}
 function jnEfface(){const raz=Date.now(),u=JN.u,reg=JN.reg;JN=jnVide();JN.raz=raz;JN.u=u;JN.reg=reg;   // le numéro d'unité et le registre restent
  JN_SEL={};jnSauve();jnBaseEcrit();jnBouton();}
-$('jnLabTout').onclick=()=>{jnToutDebloquer();$('jnLabTout').textContent='Journal : tout débloqué';
-  setTimeout(()=>{$('jnLabTout').textContent='Journal : tout débloquer';},2000);};
+// boutons d'essai dans la fenêtre du journal, à gauche de Fermer (29 novembre 2026 ; avant : dans le Lab)
+$('jnLabTout').onclick=()=>{jnToutDebloquer();if(!$('jdb').hidden)jnRendu();$('jnLabTout').textContent='Débloqué';
+  setTimeout(()=>{$('jnLabTout').textContent='Débloquer';},2000);};
 $('jnLabEff').onclick=()=>{const b=$('jnLabEff');
-  if(!JN_CONF){JN_CONF=setTimeout(()=>{JN_CONF=0;b.textContent='Journal : effacer';b.classList.remove('conf');},4000);
-    b.textContent='Confirmer l’effacement ?';b.classList.add('conf');return;}
-  clearTimeout(JN_CONF);JN_CONF=0;jnEfface();b.textContent='Journal effacé';b.classList.remove('conf');
-  setTimeout(()=>{b.textContent='Journal : effacer';},2000);};
+  if(!JN_CONF){JN_CONF=setTimeout(()=>{JN_CONF=0;b.textContent='Effacer';b.classList.remove('conf');},4000);
+    b.textContent='Confirmer ?';b.classList.add('conf');return;}
+  clearTimeout(JN_CONF);JN_CONF=0;jnEfface();if(!$('jdb').hidden)jnRendu();b.textContent='Effacé';b.classList.remove('conf');
+  setTimeout(()=>{b.textContent='Effacer';},2000);};
 jnBouton();

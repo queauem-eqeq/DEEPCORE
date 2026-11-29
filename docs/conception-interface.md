@@ -93,45 +93,55 @@ Partie du document de conception (sommaire et règles à ne pas casser : `concep
 ## 9. Interface
 
 ### Bureau et fenêtres (29 novembre 2026, `14n-cadres.js`)
-Tout l'écran est un fond noir où chaque fenêtre est un cadre avec sa barre de titre. Pensé pour 1920 × 1200 ; la tablette est
-mise de côté pour l'instant.
+Tout l'écran est un fond noir où chaque fenêtre est un cadre. La tablette est mise de côté pour l'instant.
+
+**Forme d'une fenêtre**
+- Une barre de titre sur toute la largeur, avec un filet dessous.
+- Un corps qui seul défile : la barre de défilement ne touche jamais le titre.
 
 **Les fenêtres**
 
 | Fenêtre | Contenu |
 |---|---|
-| **Vue** | 22 × 22 cases à l'origine |
+| **Vue** | |
 | **Journal** | |
 | **F467** | titre = numéro d’unité ; jauges, Stats (repliable), boutons, statuts |
 | **Créatures en vue** | |
 | **Carte** | niveau · profondeur · taille, la mini-carte sur toute la largeur (sans cadre intérieur), puis les deux archétypes sur une ligne |
 | **Inspection** | fiche de la case visée (X, phaseur, tir, capsule), sinon de la case survolée, écrite directement dans la fenêtre |
 | **Inventaire** | |
-| **Lab** | tous les boutons de la même taille. REGEN, MONDE, LIFE et Niv1-3 en tête (petits, couleur accent). « Interface » ouvre un sous-menu : SAVE HUD, LOAD HUD, ORIGIN HUD, PLEIN ÉCRAN |
+| **Lab** | petits boutons à la suite, fer à gauche : REGEN, MONDE, LIFE, Niv1-3 (couleur accent), Interface, puis les outils |
 | **Palette** | |
 | **Contrôles** | |
 | **Options** | vide pour l'instant |
 
+**Autres menus**
+- **Lab → Interface** est une fenêtre de menu, comme Modules ou Groupes : SAVE HUD, LOAD HUD, ORIGIN HUD, PLEIN ÉCRAN.
+- **F11** fait le même plein écran que le bouton.
+- **Débloquer** et **Effacer** (journal de bord, essais) sont dans la fenêtre du Journal de bord, à gauche de Fermer.
+- **Largeur commune** : les menus du Lab (Bestiaire, Discrétion, Tile editor, Monde, LIFE, Items, Modules, Artefacts,
+  Groupes, Interface) ont tous la largeur du menu Modules, 945 px.
+
 **Manipuler une fenêtre**
 - **Déplacer** : on la saisit n'importe où sur sa barre de titre.
 - **Replier ou déplier** : un simple clic sur le titre (sauf la Vue).
-- **Redimensionner** : par le coin bas droit. La Vue montre alors plus ou moins de cases.
-- **Premier plan** : un clic sur une fenêtre l'y passe.
+- **Redimensionner** : par le coin bas droit.
+- **Premier plan** : un clic sur une fenêtre l'y passe, toujours sous les menus.
 
-**Disposition d'origine** (`dispOrigine`, calculée pour l'écran)
-- **Au centre** : la Vue, le Journal dessous jusqu'en bas.
-- **À gauche** : F467 à sa hauteur naturelle, puis Créatures en vue jusqu'en bas.
-- **À droite**, de haut en bas : Carte, Inspection (300 px), Inventaire, puis Lab, Palette et Contrôles, repliés.
-- **Tout est déplié**, sauf Lab, Palette et Contrôles.
-- Tant que le joueur n'a rien touché, elle suit la taille de la fenêtre du navigateur.
+**Disposition d'origine** (`FEN_DEFAUT`)
+- C'est celle que le joueur a enregistrée le 29 novembre 2026 (relue dans la base, `hud/joueur`), bords alignés sur 8 px.
+- Pour 1920 × 1200, mise à l'échelle sur un autre écran.
+- **À gauche** : F467, Créatures en vue.
+- **Au centre** : Vue (977 × 852), Journal dessous.
+- **Colonne de droite 1** : Contrôles (replié), Carte, Inspection, Lab.
+- **Colonne de droite 2** : Options (replié), Inventaire, Palette.
 
 **Mémoire**
 - **En cours** : dès qu'on déplace, redimensionne ou replie une fenêtre, la disposition est retenue (`np-fenetres`).
 - **Enregistrée** : SAVE HUD la garde à part (`np-fenetres-mienne`).
-- **Retour** : LOAD HUD revient à la disposition enregistrée, ORIGIN HUD à la disposition calculée.
-- **Base de l'artefact** : la disposition en cours et l'enregistrée y partent aussi (`hud/joueur`), au chargement et à chaque
-  SAVE HUD, pour que la session puisse les relire.
-- **Au chargement** : la disposition en cours, sinon la mienne, sinon celle d'origine.
+- **Retour** : LOAD HUD revient à la disposition enregistrée, ORIGIN HUD à celle d'origine.
+- **Base de l'artefact** : la disposition en cours et l'enregistrée y partent aussi (`hud/joueur`), au chargement et à chaque SAVE HUD.
+- **Au chargement** : la disposition en cours, sinon l'enregistrée, sinon celle d'origine.
 
 **Contenu de F467**
 - **Jauges** : Vie (bio), Énergie (blanc), Fuel (monde), Matière (accent, sur 300). Le plafond de 300 n'est qu'affiché.

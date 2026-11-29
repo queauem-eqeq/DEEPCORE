@@ -246,6 +246,9 @@ addEventListener('keydown',ev=>{
   if(ev.key==='F9'){ev.preventDefault();if(G&&!G.over)f9Consos();return;}
   // F6 (24 novembre 2026) : enregistre tout dans l'artefact — bestiaire, tuiles, palettes, stats, LIFE, Monde, objets, artefacts
   if(ev.key==='F6'){ev.preventDefault();saveSettings($('palSave'),$('palMsg'),true);return;}
+  // F11 (29 novembre 2026) : le vrai plein écran du jeu, comme le bouton PLEIN ÉCRAN (Lab → Interface)
+  if(ev.key==='F11'){ev.preventDefault();if($('pleinBtn'))$('pleinBtn').click();return;}
+  if($('uiMenu')&&!$('uiMenu').hidden){if(ev.key==='Escape'){ev.preventDefault();uiFerme();}return;}
   if(!$('inventaire').hidden){invKey(ev);return;}
   // navigation au clavier dans le sous-menu Inventaire
   if(SAC_NAV&&$('overlay').hidden&&ev.target.tagName!=='INPUT'){if(sacKey(ev))return;}
