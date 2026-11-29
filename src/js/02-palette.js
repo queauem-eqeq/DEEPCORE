@@ -1,3 +1,5 @@
+NP.module('palette',function(NP,ET,ACC){
+Object.assign(NP.m.palette,{palNiveauSuivant,palNiveauRaz,teinter,palBiome});
 /* ---------- Palette ---------- */
 /* 22 novembre 2026 : cinq couleurs par palette — accent, bio, monde, danger, bâti — toutes prises dans LACKING64
    (lospec.com/palette-list/lacking64, 64 couleurs), qui est aussi le nuancier du sélecteur de teinte (LACKING64, plus bas).
@@ -19,7 +21,7 @@ const PRESETS=[   // c : accent, bio, monde, danger, bâti ; palettes du joueur 
 // Les palettes prédéfinies sont modifiables : la palette sélectionnée suit les sélecteurs de couleur
 const PRESETS_DEF=PRESETS.map(p=>({n:p.n,c:p.c.slice()}));
 const palDe=c=>({'1':c[0],'2':c[1],'3':c[2],'4':c[3],'5':c[4]});
-let PRESET_ACTIVE=0;   // Braise : palette de départ, toujours, sauf demande contraire du joueur (28 novembre 2026)
+ET.PRESET_ACTIVE=0;   // Braise : palette de départ, toujours, sauf demande contraire du joueur (28 novembre 2026)
 try{const sv=JSON.parse(localStorage.getItem('np-presets')||'null');
   // une entrée est soit les cinq couleurs (ancien format), soit {n, c} : le nom de la palette est modifiable depuis le 24 novembre 2026
   if(Array.isArray(sv))sv.forEach((e,i)=>{if(!PRESETS[i])return;const c=Array.isArray(e)?e:e&&e.c;
@@ -29,19 +31,19 @@ try{const sv=JSON.parse(localStorage.getItem('np-presets')||'null');
 // Depuis le 28 novembre 2026, la partie démarre toujours sur Braise : la dernière palette choisie (np-preset-active) n'est plus
 // reprise au lancement ; on peut toujours en changer en jeu.
 try{if(!localStorage.getItem('np-pal5'))localStorage.setItem('np-pal5','1');}catch(e){}
-let PAL=palDe(PRESETS[PRESET_ACTIVE].c);   // les couleurs de la palette par défaut
-try{const p=JSON.parse(localStorage.getItem('np-palette')||'null');if(p&&p['1']&&p['5'])PAL=p;}catch(e){}
+ET.PAL=palDe(PRESETS[ET.PRESET_ACTIVE].c);   // les couleurs de la palette par défaut
+try{const p=JSON.parse(localStorage.getItem('np-palette')||'null');if(p&&p['1']&&p['5'])ET.PAL=p;}catch(e){}
 
 
 /* PAL : les couleurs affichées. PAL_U : la palette choisie par le joueur (celle des sélecteurs, celle qui est mémorisée).
    Chaque biome applique à PAL_U une petite variation : TEINTE = [rotation de teinte accent, bio, monde (degrés), clarté monde, saturation monde (points)]. */
-let PAL_U=PAL,TEINTE=[0,0,0,0,0];
+ET.PAL_U=ET.PAL,ET.TEINTE=[0,0,0,0,0];
 /* Palette du niveau (23 novembre 2026) : à chaque niveau, la foreuse change de palette, tirée au hasard parmi les palettes prédéfinies,
    jamais deux fois la même de suite. Elle ne touche pas à la palette choisie par le joueur (PAL_U, mémorisée) : le niveau 1 la reprend. */
-let PAL_NIV=null,PAL_NIV_I=-1;
-function palNiveauSuivant(){const exclu=PAL_NIV_I>=0?PAL_NIV_I:PRESET_ACTIVE,l=PRESETS.map((_,i)=>i).filter(i=>i!==exclu);
-  PAL_NIV_I=l[Math.floor(Math.random()*l.length)];PAL_NIV=palDe(PRESETS[PAL_NIV_I].c);}
-function palNiveauRaz(){PAL_NIV=null;PAL_NIV_I=-1;}
+ET.PAL_NIV=null,ET.PAL_NIV_I=-1;
+function palNiveauSuivant(){const exclu=ET.PAL_NIV_I>=0?ET.PAL_NIV_I:ET.PRESET_ACTIVE,l=PRESETS.map((_,i)=>i).filter(i=>i!==exclu);
+  ET.PAL_NIV_I=l[Math.floor(Math.random()*l.length)];ET.PAL_NIV=palDe(PRESETS[ET.PAL_NIV_I].c);}
+function palNiveauRaz(){ET.PAL_NIV=null;ET.PAL_NIV_I=-1;}
 function teinter(hex,dh,dl,ds){if(!dh&&!dl&&!ds)return hex;
   const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
   let h=0,l=(mx+mn)/2,s=d?d/(1-Math.abs(2*l-1)):0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}
@@ -56,7 +58,9 @@ const HARD_CLAIR=16;   // la roche dure : la couleur monde en plus sombre (clart
 const EAU_TUILES=['liq0','liq1','deep0','deep1','wade','wadeDeep'];
 // dessinées en couleur bâti : l'encre '3' y est lue '5'
 const BATI_TUILES=['wall','wallFace','floor','solPont','door','doorOpen','doorOpenV','pillar','vitre','lock','niche','nicheOuverte','piegeMine'];
-function palBiome(t){TEINTE=t||[0,0,0,0,0];const U=PAL_NIV||PAL_U;
-  PAL={'1':teinter(U['1'],TEINTE[0]),'2':teinter(U['2'],TEINTE[1]),'3':teinter(U['3'],TEINTE[2],TEINTE[3],TEINTE[4]),
-  '4':U['4']||'#d8180b','5':U['5']||U['3']};PAL['e']=teinter(PAL['3'],EAU[0],EAU[1],EAU[2]);
-  PAL['d']=teinter(PAL['3'],0,-HARD_CLAIR,0);}
+function palBiome(t){ET.TEINTE=t||[0,0,0,0,0];const U=ET.PAL_NIV||ET.PAL_U;
+  ET.PAL={'1':teinter(U['1'],ET.TEINTE[0]),'2':teinter(U['2'],ET.TEINTE[1]),'3':teinter(U['3'],ET.TEINTE[2],ET.TEINTE[3],ET.TEINTE[4]),
+  '4':U['4']||'#d8180b','5':U['5']||U['3']};ET.PAL['e']=teinter(ET.PAL['3'],EAU[0],EAU[1],EAU[2]);
+  ET.PAL['d']=teinter(ET.PAL['3'],0,-HARD_CLAIR,0);}
+return {LACKING64,PAL_N,PAL_CLES,PRESETS,PRESETS_DEF,palDe,palNiveauSuivant,palNiveauRaz,teinter,EAU,HARD_CLAIR,EAU_TUILES,BATI_TUILES,palBiome};
+});

@@ -1,20 +1,23 @@
+NP.module('reglages',function(NP,ET,ACC){
+Object.assign(NP.m.reglages,{rowsOf,curCanvas,phaseCurseur,buildCursor,ambiance,ambMonde,obtenuTxt,recRange,recPrend,hasardReglages,setTaille,setGen,setCA,setRel,caState,setS,persoAmb,buildStruct,buildGen,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,lifeOpen,lifeClose,mondeClose});
+const mBase=NP.m.base,mTuilesEditables=NP.m.tuilesEditables,mSouris=NP.m.souris,mGroupes=NP.m.groupes,mRendu=NP.m.rendu,mSons=NP.m.sons,mGeneration=NP.m.generation;
 /* ---------- Viseur (curseur de la souris et du mode inspection) ---------- */
-let CURT=null,CURT_DIM=null,CURT_PH=null,CURT_PHX=null;
-function rowsOf(k){const f=TF(k),[w,h]=tileDim(k),r=[];for(let y=0;y<h;y++){let l='';for(let x=0;x<w;x++)l+=f(x,y)||'.';
+ET.CURT=null,ET.CURT_DIM=null,ET.CURT_PH=null,ET.CURT_PHX=null;
+function rowsOf(k){const f=mTuilesEditables.TF(k),[w,h]=mTuilesEditables.tileDim(k),r=[];for(let y=0;y<h;y++){let l='';for(let x=0;x<w;x++)l+=f(x,y)||'.';
   r.push(l);}return r;}
 function curCanvas(rows,ink){const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
-  for(let j=0;j<16;j++)for(let i=0;i<16;i++){const ch=rows[j][i];if(ch==='.')continue;x.fillStyle=ch==='w'&&ink?ink:inkCol(ch);
+  for(let j=0;j<16;j++)for(let i=0;i<16;i++){const ch=rows[j][i];if(ch==='.')continue;x.fillStyle=ch==='w'&&ink?ink:mTuilesEditables.inkCol(ch);
     x.fillRect(i,j,1,1);}return c;}
 // viseur tel que dessiné sur une case accessible ; ses pixels blancs passent en gris sur une case inexplorée ou hors d'atteinte
 /* Viseur du phaseur (28 novembre 2026) : le dessin du viseur habituel (mêmes pointillés, contour noir compris), mais tout en
    couleur bio ; sur une case interdite, en rouge danger avec une croix en X d'un coin à l'autre. */
 function phaseCurseur(rows,col,croix){const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
-  for(let j=0;j<16;j++)for(let i=0;i<16;i++){const ch=rows[j][i];if(ch==='.')continue;x.fillStyle=ch==='0'?inkCol('0'):col;x.fillRect(i,j,1,1);}
-  if(croix){x.fillStyle=inkCol('0');for(let k=2;k<=13;k++){for(const [a,b] of [[k,k],[k,15-k]]){x.fillRect(a-1,b,1,1);x.fillRect(a+1,b,1,1);}}
+  for(let j=0;j<16;j++)for(let i=0;i<16;i++){const ch=rows[j][i];if(ch==='.')continue;x.fillStyle=ch==='0'?mTuilesEditables.inkCol('0'):col;x.fillRect(i,j,1,1);}
+  if(croix){x.fillStyle=mTuilesEditables.inkCol('0');for(let k=2;k<=13;k++){for(const [a,b] of [[k,k],[k,15-k]]){x.fillRect(a-1,b,1,1);x.fillRect(a+1,b,1,1);}}
     x.fillStyle=col;for(let k=3;k<=12;k++){x.fillRect(k,k,1,1);x.fillRect(k,15-k,1,1);}}
   return c;}
-function buildCursor(){const r=rowsOf('cursor');CURT=curCanvas(r);CURT_DIM=curCanvas(r,'#8aa9a2');
-  CURT_PH=phaseCurseur(r,PAL['2'],0);CURT_PHX=phaseCurseur(r,PAL['4'],1);}
+function buildCursor(){const r=rowsOf('cursor');ET.CURT=curCanvas(r);ET.CURT_DIM=curCanvas(r,'#8aa9a2');
+  ET.CURT_PH=phaseCurseur(r,ET.PAL['2'],0);ET.CURT_PHX=phaseCurseur(r,ET.PAL['4'],1);}
 
 /* ---------- Réglages de génération ---------- */
 // Maximums par terrain : au-delà, la planète perd son intérêt (eau : plus assez de terre ferme ; montagne : le jeu doit percer
@@ -22,11 +25,11 @@ function buildCursor(){const r=rowsOf('cursor');CURT=curCanvas(r);CURT_DIM=curCa
 const GEN_LBL=[['eau','Eau',60],['montagne','Montagne',70],['gouffre','Gouffre',30],['herbe','Herbe',80]],GEN_SUM=80;
 const METHODS=[['automate','Automate cellulaire'],['bruit','Bruit (chaînes)'],['mixte','Mixte']];
 // structure : part de la carte occupée par les bâtiments (19 novembre 2026)
-let GEN={taille:4,eau:10,montagne:12,gouffre:4,herbe:15,methode:'automate',remplissage:55,iterations:5,structure:10,sNb:0,sStyle:'',
+ET.GEN={taille:4,eau:10,montagne:12,gouffre:4,herbe:15,methode:'automate',remplissage:55,iterations:5,structure:10,sNb:0,sStyle:'',
   sPieces:0,sEntrees:0,sOuvert:25,sVerrous:1,sSecrets:1,recette:'atterrissage',grain:65,regroupe:45,cvMont:4,cvGouf:3,cvRoc:2,ambM:''};
-try{const g=JSON.parse(localStorage.getItem('np-gen')||'null');if(g&&typeof g.eau==='number')GEN=Object.assign(GEN,g);}catch(e){}
-if(!(GEN.taille>=1&&GEN.taille<=5))GEN.taille=4;
-if(!(GEN.structure>=0&&GEN.structure<=30))GEN.structure=10;
+try{const g=JSON.parse(localStorage.getItem('np-gen')||'null');if(g&&typeof g.eau==='number')ET.GEN=Object.assign(ET.GEN,g);}catch(e){}
+if(!(ET.GEN.taille>=1&&ET.GEN.taille<=5))ET.GEN.taille=4;
+if(!(ET.GEN.structure>=0&&ET.GEN.structure<=30))ET.GEN.structure=10;
 /* Recettes de niveau (20 novembre 2026) : la carte est un plan de zones, décrit ici. « classique » est la génération d'avant la
    refonte (terrain partout, bâtiments posés dessus), gardée telle quelle. zones : la carte a une zone extérieure et un massif ;
    enfoui : le complexe est creusé dans le massif et relié au dehors par des tunnels.
@@ -136,20 +139,20 @@ const AMBIANCES={
 const ambNom=(rec,a)=>((AMBIANCES[rec]||{})[a]||{}).n||'';
 const ambMNom=a=>(AMB_MONDE[a]||{}).n||'';
 // le nom affiché dans le Statut et à l'arrivée
-const ambDouble=()=>[ambMNom(GEN.ambM),ambNom(GEN.recette,GEN.amb)].filter(Boolean).join(' · ');
+const ambDouble=()=>[ambMNom(ET.GEN.ambM),ambNom(ET.GEN.recette,ET.GEN.amb)].filter(Boolean).join(' · ');
 // gardé dans « regl » pour être rangé par recette ; affiché en haut du menu, pas dans la colonne
 const R_AMB=rec=>['sel','amb','Archétype bâti',[['',
   'Personnalisé']].concat(Object.keys(AMBIANCES[rec]||{}).map(k=>[k,AMBIANCES[rec][k].n])),''];
 // archétype bâti : la colonne de droite seulement
-function ambiance(a,rec){rec=rec||GEN.recette;const A=(AMBIANCES[rec]||{})[a];if(!A)return;
-  for(const l of recLignes(rec))if(l[1]!=='amb')GEN[l[1]]=recDef(l);
-  Object.assign(GEN,A.v);GEN.amb=a;}
+function ambiance(a,rec){rec=rec||ET.GEN.recette;const A=(AMBIANCES[rec]||{})[a];if(!A)return;
+  for(const l of recLignes(rec))if(l[1]!=='amb')ET.GEN[l[1]]=recDef(l);
+  Object.assign(ET.GEN,A.v);ET.GEN.amb=a;}
 // archétype monde : la colonne de gauche seulement
-function ambMonde(a){const A=AMB_MONDE[a];if(!A)return;Object.assign(GEN,AMB_DEF,A.v);GEN.ambM=a;}
+function ambMonde(a){const A=AMB_MONDE[a];if(!A)return;Object.assign(ET.GEN,AMB_DEF,A.v);ET.GEN.ambM=a;}
 // Ce que la dernière carte « cavernes » a donné, sous les réglages (G.obt, rempli par cvBilan)
-function obtenuTxt(){const r=n=>Math.round(n),N=SIZES[GEN.taille][0]*SIZES[GEN.taille][1],
-  v=Math.max(1,Math.min(30,Math.round(N*GEN.cvPart/100/Math.max(16,GEN.cvTaille*Math.max(.3,Math.min(1,N/6144))))));
-  let s=`Ces réglages visent environ ${v} caverne${v>1?'s':''}.`;const o=typeof G!=='undefined'&&G&&(RECETTES[G.recette]||{}).cavernes&&G.obt;
+function obtenuTxt(){const r=n=>Math.round(n),N=mBase.SIZES[ET.GEN.taille][0]*mBase.SIZES[ET.GEN.taille][1],
+  v=Math.max(1,Math.min(30,Math.round(N*ET.GEN.cvPart/100/Math.max(16,ET.GEN.cvTaille*Math.max(.3,Math.min(1,N/6144))))));
+  let s=`Ces réglages visent environ ${v} caverne${v>1?'s':''}.`;const o=typeof ET.G!=='undefined'&&ET.G&&(RECETTES[ET.G.recette]||{}).cavernes&&ET.G.obt;
   if(o)s+=` Carte en cours : ${r(o.cav)} % de cavernes (visé ${r(o.vise.cav)}) · ${o.nb} caverne${o.nb>1?'s':''} (${o.vise.nb}) · ${o.bat} bâtiment${o.bat>1?'s':''} (${o.vise.bat}) · ${r(o.surf)} % bâti (${r(o.vise.surf)}) · ${({mel:'zones mélangées',cote:'un côté chacun',cite:'cité au centre',cav:'cavernes au centre'})[o.dispo]}.`;
   return s;}
 const RECETTES={atterrissage:{n:'Extérieur, montagne, complexe enfoui',zones:true,enfoui:true,titre:'Massif, tunnels, complexe',
@@ -161,7 +164,7 @@ const RECETTES={atterrissage:{n:'Extérieur, montagne, complexe enfoui',zones:tr
       ['sub','Complexe'],R_STYLE,R_PIECES,R_OUVERT,R_VERROUS,R_SECRETS]},
   cavernes:{n:'Réseau de cavernes, bâtiments enchâssés',zones:true,enfoui:true,cavernes:true,sansVaisseau:true,
     titre:'Cavernes, boyaux, bâtiments',
-    aide:'Tout est sous roche : '+NOM_FOREUSE+' arrive par un puits. Chaque curseur donne un centre : la carte varie autour à chaque tirage. Le sol des cavernes (eau, herbe, montagne, gouffre, rochers) se règle dans la colonne Monde. '+R_AIDE,
+    aide:'Tout est sous roche : '+ET.NOM_FOREUSE+' arrive par un puits. Chaque curseur donne un centre : la carte varie autour à chaque tirage. Le sol des cavernes (eau, herbe, montagne, gouffre, rochers) se règle dans la colonne Monde. '+R_AIDE,
     regl:[R_AMB('cavernes'),
       ['sel','cvDispo','Disposition des zones',[['','Au hasard'],['mel','Mélangée'],['cote','Cavernes d’un côté, bâti de l’autre'],['cite','Cité au centre'],['cav','Cavernes au centre']],'',['mel','cote','cite','cav']],
       ['sub','Cavernes'],['num','cvPart','Part de cavernes (% de la carte)',10,60,32,[22,45]],['num','cvTaille','Taille des cavernes (cases)',30,800,240,[60,450]],
@@ -174,7 +177,7 @@ const RECETTES={atterrissage:{n:'Extérieur, montagne, complexe enfoui',zones:tr
       R_STYLE,R_OUVERT,R_VERROUS,R_SECRETS]},
   base:{n:'Grande base, poches extérieures, tunnels',zones:true,enfoui:true,cavernes:true,base:true,sansVaisseau:true,
     titre:'Base, poches, tunnels',
-    aide:''+NOM_FOREUSE+' débouche dans une aile de la base. Les ailes sont reliées par un réseau de tunnels ; une ou deux poches de terrain naturel servent d’extérieur. Les salles-machines (lasers, ponts, piles, dépôts) se règlent ici et dans Lab → Artefacts. Chaque curseur donne un centre. '+R_AIDE,
+    aide:''+ET.NOM_FOREUSE+' débouche dans une aile de la base. Les ailes sont reliées par un réseau de tunnels ; une ou deux poches de terrain naturel servent d’extérieur. Les salles-machines (lasers, ponts, piles, dépôts) se règlent ici et dans Lab → Artefacts. Chaque curseur donne un centre. '+R_AIDE,
     regl:[R_AMB('base'),['sel','cvDispo','Disposition',[['','Au hasard'],['mel','Ailes et poches mêlées'],['cote','Base d’un côté, poches de l’autre'],['cite','Base au centre'],['cav','Poche au centre']],'cite',['mel','cote','cite']],
       ['sub','Base'],['num','cvBati','Ailes de la base',2,6,5,[4,6]],['num','cvSurf','Surface bâtie (% de la carte)',18,45,38,[32,42]],
       ['num','cvPieces','Pièces par aile (0 : automatique)',0,25,0],['num','cvPortes','Portes par aile',1,3,2,[2,3]],['num','bsMachines','Salles-machines (% de la fréquence du Lab)',0,250,100,[70,160]],
@@ -186,147 +189,149 @@ const RECETTES={atterrissage:{n:'Extérieur, montagne, complexe enfoui',zones:tr
     regl:[R_AMB('classique'),R_STYLE,['sel','sNb','Nombre de structures',[[0,'Une ou deux'],[1,'Une'],[2,'Deux']],0,[0,1,2]],['num',
       'structure','Surface bâtie (%)',0,70,10,[6,22]],
       R_PIECES,['num','sEntrees','Portes d’entrée',0,4,0],R_OUVERT,R_VERROUS,R_SECRETS]}};
-if(!RECETTES[GEN.recette])GEN.recette='atterrissage';
-const ENFOUI=()=>!!(RECETTES[GEN.recette]||{}).enfoui;
+if(!RECETTES[ET.GEN.recette])ET.GEN.recette='atterrissage';
+const ENFOUI=()=>!!(RECETTES[ET.GEN.recette]||{}).enfoui;
 const recLignes=r=>RECETTES[r].regl.filter(l=>l[0]!=='sub');
 const recBon=(l,v)=>l[0]==='num'?typeof v==='number'&&v>=l[3]&&v<=l[4]:l[3].some(([o])=>o===v);
 // valeur de départ ; ce qui suit est la fourchette dans laquelle le bouton REGEN tire au hasard (rien : réglage laissé tel quel)
 const recDef=l=>l[0]==='num'?l[5]:l[4];
 // range les réglages de la recette en cours dans GEN.rec
-function recRange(){if(!GEN.rec||typeof GEN.rec!=='object')GEN.rec={};const o=GEN.rec[GEN.recette]={};
-  for(const l of recLignes(GEN.recette))o[l[1]]=GEN[l[1]];}
+function recRange(){if(!ET.GEN.rec||typeof ET.GEN.rec!=='object')ET.GEN.rec={};const o=ET.GEN.rec[ET.GEN.recette]={};
+  for(const l of recLignes(ET.GEN.recette))o[l[1]]=ET.GEN[l[1]];}
 // passe à la recette r : ses valeurs gardées, sinon celles en cours (réglages communs), sinon les valeurs de départ
-function recPrend(r){if(!RECETTES[r])r='atterrissage';const s=(GEN.rec&&GEN.rec[r])||{};
+function recPrend(r){if(!RECETTES[r])r='atterrissage';const s=(ET.GEN.rec&&ET.GEN.rec[r])||{};
   // l'ambiance ne se transmet pas d'une recette à l'autre : deux recettes ont des ambiances de même clé
-  for(const l of recLignes(r)){const k=l[1],d=recDef(l);GEN[k]=recBon(l,s[k])?s[k]:k!=='amb'&&recBon(l,GEN[k])?GEN[k]:d;}
-  GEN.recette=r;}
-recPrend(GEN.recette);
+  for(const l of recLignes(r)){const k=l[1],d=recDef(l);ET.GEN[k]=recBon(l,s[k])?s[k]:k!=='amb'&&recBon(l,ET.GEN[k])?ET.GEN[k]:d;}
+  ET.GEN.recette=r;}
+recPrend(ET.GEN.recette);
 /* Tirage au hasard (22 novembre 2026 ; avant : case « Réglages au hasard » sous REGEN, retirée) : un archétype monde et un
    archétype bâti de la recette en cours, tirés chacun dans sa liste. Seuls les boutons Lab → Niv1/Niv2/Niv3 s'en servent ;
    REGEN relance les réglages en cours, la descente aussi. Les curseurs donnant un centre, chaque carte varie déjà autour. */
-function hasardReglages(){const m=Object.keys(AMB_MONDE),b=Object.keys(AMBIANCES[GEN.recette]||{});
-  ambMonde(m[rnd(0,m.length-1)]);if(b.length)ambiance(b[rnd(0,b.length-1)]);saveGen();buildGen();}
+function hasardReglages(){const m=Object.keys(AMB_MONDE),b=Object.keys(AMBIANCES[ET.GEN.recette]||{});
+  ambMonde(m[mBase.rnd(0,m.length-1)]);if(b.length)ambiance(b[mBase.rnd(0,b.length-1)]);saveGen();buildGen();}
 // valeur tirée autour du centre donné par un curseur : centre × (1 ± p)
-const autour=(k,p)=>GEN[k]*(1+(Math.random()*2-1)*p);
-const setv=(id,v)=>{const e=$(id);if(e)e.value=v;};
-function setTaille(v){v=Math.max(1,Math.min(5,Math.round(+v||4)));GEN.taille=v;setv('gr-taille',v);setv('gn-taille',v);
-  const e=$('genTaille');
-    if(e)e.textContent=`${SIZES[v][0]} × ${SIZES[v][1]} cases${v===4?' (taille d’origine)':''}. Pour GÉNÉRER LA CARTE ; en jeu, chaque niveau a sa taille (Astroport : 4, ensuite : 3).`;saveGen();}
-const saveGen=()=>{recRange();try{localStorage.setItem('np-gen',JSON.stringify(GEN));}catch(e){}touchLocal();};
+const autour=(k,p)=>ET.GEN[k]*(1+(Math.random()*2-1)*p);
+const setv=(id,v)=>{const e=mBase.$(id);if(e)e.value=v;};
+function setTaille(v){v=Math.max(1,Math.min(5,Math.round(+v||4)));ET.GEN.taille=v;setv('gr-taille',v);setv('gn-taille',v);
+  const e=mBase.$('genTaille');
+    if(e)e.textContent=`${mBase.SIZES[v][0]} × ${mBase.SIZES[v][1]} cases${v===4?' (taille d’origine)':''}. Pour GÉNÉRER LA CARTE ; en jeu, chaque niveau a sa taille (Astroport : 4, ensuite : 3).`;saveGen();}
+const saveGen=()=>{recRange();try{localStorage.setItem('np-gen',JSON.stringify(ET.GEN));}catch(e){}mBase.touchLocal();};
 // recettes souterraines : la montagne et le gouffre du sol sont ceux du « sol sous roche »
-const SOUS_ROCHE=()=>!!(RECETTES[GEN.recette]||{}).cavernes;
+const SOUS_ROCHE=()=>!!(RECETTES[ET.GEN.recette]||{}).cavernes;
 const GEN_VIS=()=>SOUS_ROCHE()?GEN_LBL.filter(([k])=>k==='eau'||k==='herbe'):GEN_LBL;
 const SOL_LBL=[['cvMont','Montagne',15],['cvGouf','Gouffre',10],['cvRoc','Rochers épars',8]];
-function setGen(k,v,muet){const others=GEN_VIS().reduce((a,[kk])=>a+(kk===k?0:GEN[kk]),0),mx=GEN_LBL.find(l=>l[0]===k)[2];
-  v=Math.max(0,Math.min(mx,GEN_SUM-others,Math.round(+v||0)));GEN[k]=v;setv('gr-'+k,v);setv('gn-'+k,v);if(!muet)persoAmb(k);saveGen();}
-function setCA(k,v,mn,mx){v=Math.max(mn,Math.min(mx,Math.round(+v||mn)));GEN[k]=v;setv('gn-'+k,v);persoAmb(k);saveGen();}
-function setRel(k,v,mx){v=Math.max(0,Math.min(mx||100,Math.round(+v||0)));GEN[k]=v;setv('gr-'+k,v);setv('gn-'+k,v);persoAmb(k);saveGen();}
-function caState(){const off=GEN.methode==='bruit';$('gn-remplissage').disabled=off;$('gn-iterations').disabled=off;}
+function setGen(k,v,muet){const others=GEN_VIS().reduce((a,[kk])=>a+(kk===k?0:ET.GEN[kk]),0),mx=GEN_LBL.find(l=>l[0]===k)[2];
+  v=Math.max(0,Math.min(mx,GEN_SUM-others,Math.round(+v||0)));ET.GEN[k]=v;setv('gr-'+k,v);setv('gn-'+k,v);if(!muet)persoAmb(k);saveGen();}
+function setCA(k,v,mn,mx){v=Math.max(mn,Math.min(mx,Math.round(+v||mn)));ET.GEN[k]=v;setv('gn-'+k,v);persoAmb(k);saveGen();}
+function setRel(k,v,mx){v=Math.max(0,Math.min(mx||100,Math.round(+v||0)));ET.GEN[k]=v;setv('gr-'+k,v);setv('gn-'+k,v);persoAmb(k);saveGen();}
+function caState(){const off=ET.GEN.methode==='bruit';mBase.$('gn-remplissage').disabled=off;mBase.$('gn-iterations').disabled=off;}
 // La faune se règle par groupes : voir 06b-groupes (19 novembre 2026 ; avant, une intensité par espèce).
 // Colonne de droite du menu Monde : les réglages que déclare la recette en cours (20 novembre 2026 ; avant, une liste fixe de « Structures »).
-function setS(k,v){const l=recLignes(GEN.recette).find(l=>l[1]===k);if(!l)return;v=Math.max(l[3],Math.min(l[4],Math.round(+v||0)));GEN[k]=v;
+function setS(k,v){const l=recLignes(ET.GEN.recette).find(l=>l[1]===k);if(!l)return;v=Math.max(l[3],Math.min(l[4],Math.round(+v||0)));ET.GEN[k]=v;
   setv('gr-'+k,v);setv('gn-'+k,v);persoAmb(k);saveGen();}
 // un curseur touché : la liste d'archétypes de SA colonne repasse sur « Personnalisé »
 function persoAmb(k){if(k==='amb'||k==='ambM'||APPLYING_AMB)return;const m=MONDE_KEYS.includes(k),c=m?'ambM':'amb';
-  if(GEN[c]){GEN[c]='';setv('gs-'+c,'');}const o=$('genObt');if(o)o.textContent=obtenuTxt();}
+  if(ET.GEN[c]){ET.GEN[c]='';setv('gs-'+c,'');}const o=mBase.$('genObt');if(o)o.textContent=obtenuTxt();}
 let APPLYING_AMB=false;
 const ligneNum=(k,lb,mn,mx,v)=>`<div class="g"><label for="gn-${k}">${lb}</label><input type="range" id="gr-${k}" min="${mn}" max="${mx}" step="1" value="${v}" aria-label="${lb}"><input type="number" id="gn-${k}" min="${mn}" max="${mx}" step="1" value="${v}"></div>`;
 /* Haut du menu Monde (22 novembre 2026) : la recette, puis les deux archétypes (monde, bâti) côte à côte. Viennent ensuite,
    dans le balisage, le preset de niveau (enregistrement), le bouton GÉNÉRER LA CARTE, puis les deux colonnes de réglages. */
 function buildStruct(){
-  recPrend(GEN.recette);const rec=RECETTES[GEN.recette],opt=(v,t,sel)=>`<option value="${v}"${sel===v?' selected':''}>${t}</option>`;
-  $('genR').innerHTML=`<label for="gs-recette">Recette de niveau</label><select id="gs-recette">${Object.keys(RECETTES).map(k=>opt(k,RECETTES[k].n,GEN.recette)).join('')}</select>`;
-  $('genA').innerHTML=`<label for="gs-ambM">Archétype monde</label><select id="gs-ambM">${opt('','Personnalisé',GEN.ambM||'')}${Object.keys(AMB_MONDE).map(k=>opt(k,AMB_MONDE[k].n,GEN.ambM)).join('')}</select>`
-   +`<label for="gs-amb">Archétype bâti</label><select id="gs-amb">${opt('','Personnalisé',GEN.amb||'')}${Object.keys(AMBIANCES[GEN.recette]||{}).map(k=>opt(k,AMBIANCES[GEN.recette][k].n,GEN.amb)).join('')}</select>`;
-  $('genSTitre').textContent=rec.titre||'Structures';
-  $('genS').innerHTML=rec.regl.map(l=>{const [ty,k,lb]=l;
+  recPrend(ET.GEN.recette);const rec=RECETTES[ET.GEN.recette],opt=(v,t,sel)=>`<option value="${v}"${sel===v?' selected':''}>${t}</option>`;
+  mBase.$('genR').innerHTML=`<label for="gs-recette">Recette de niveau</label><select id="gs-recette">${Object.keys(RECETTES).map(k=>opt(k,RECETTES[k].n,ET.GEN.recette)).join('')}</select>`;
+  mBase.$('genA').innerHTML=`<label for="gs-ambM">Archétype monde</label><select id="gs-ambM">${opt('','Personnalisé',ET.GEN.ambM||'')}${Object.keys(AMB_MONDE).map(k=>opt(k,AMB_MONDE[k].n,ET.GEN.ambM)).join('')}</select>`
+   +`<label for="gs-amb">Archétype bâti</label><select id="gs-amb">${opt('','Personnalisé',ET.GEN.amb||'')}${Object.keys(AMBIANCES[ET.GEN.recette]||{}).map(k=>opt(k,AMBIANCES[ET.GEN.recette][k].n,ET.GEN.amb)).join('')}</select>`;
+  mBase.$('genSTitre').textContent=rec.titre||'Structures';
+  mBase.$('genS').innerHTML=rec.regl.map(l=>{const [ty,k,lb]=l;
     if(ty==='sub')return `<div class="sub">${k}</div>`;
     if(k==='amb')return '';
-    if(ty==='sel')return `<div class="g2"><label for="gs-${k}">${lb}</label><select id="gs-${k}">${l[3].map(([v,t])=>`<option value="${v}"${GEN[k]===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
-    return ligneNum(k,lb,l[3],l[4],GEN[k]);}).join('')
+    if(ty==='sel')return `<div class="g2"><label for="gs-${k}">${lb}</label><select id="gs-${k}">${l[3].map(([v,t])=>`<option value="${v}"${ET.GEN[k]===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
+    return ligneNum(k,lb,l[3],l[4],ET.GEN[k]);}).join('')
    +(rec.cavernes?`<div class="sum" id="genObt">${obtenuTxt()}</div>`:'')+`<div class="sum">${rec.aide||''}</div>`;
-  $('gs-recette').addEventListener('change',e=>{recRange();recPrend(e.target.value);saveGen();buildGen();mondeListe('');$('gs-recette').focus();});
-  $('gs-ambM').addEventListener('change',e=>{const v=e.target.value;if(v)ambMonde(v);else GEN.ambM='';saveGen();buildGen();$('gs-ambM').focus();});
-  $('gs-amb').addEventListener('change',e=>{const v=e.target.value;if(v)ambiance(v);else GEN.amb='';saveGen();buildGen();$('gs-amb').focus();});
-  for(const l of recLignes(GEN.recette)){const k=l[1];if(k==='amb')continue;
-    if(l[0]==='sel')$('gs-'+k).addEventListener('change',e=>{const v=e.target.value;GEN[k]=typeof l[4]==='number'?+v:v;persoAmb(k);saveGen();});
-    else{$('gr-'+k).addEventListener('input',e=>setS(k,e.target.value));$('gn-'+k).addEventListener('change',e=>setS(k,e.target.value));}}
+  mBase.$('gs-recette').addEventListener('change',e=>{recRange();recPrend(e.target.value);saveGen();buildGen();mondeListe('');mBase.$('gs-recette').focus();});
+  mBase.$('gs-ambM').addEventListener('change',e=>{const v=e.target.value;if(v)ambMonde(v);else ET.GEN.ambM='';saveGen();buildGen();mBase.$('gs-ambM').focus();});
+  mBase.$('gs-amb').addEventListener('change',e=>{const v=e.target.value;if(v)ambiance(v);else ET.GEN.amb='';saveGen();buildGen();mBase.$('gs-amb').focus();});
+  for(const l of recLignes(ET.GEN.recette)){const k=l[1];if(k==='amb')continue;
+    if(l[0]==='sel')mBase.$('gs-'+k).addEventListener('change',e=>{const v=e.target.value;ET.GEN[k]=typeof l[4]==='number'?+v:v;persoAmb(k);saveGen();});
+    else{mBase.$('gr-'+k).addEventListener('input',e=>setS(k,e.target.value));mBase.$('gn-'+k).addEventListener('change',e=>setS(k,e.target.value));}}
 }
 // Colonne de gauche : le monde. Recettes souterraines : la montagne et le gouffre du dehors n'y servent pas, le « sol sous roche » les remplace.
 function buildGen(){const sr=SOUS_ROCHE();
-  $('gen').innerHTML=`<div class="g"><label for="gn-taille">Taille de la carte</label><input type="range" id="gr-taille" min="1" max="5" step="1" value="${GEN.taille}" aria-label="Taille de la carte, de 1 à 5"><input type="number" id="gn-taille" min="1" max="5" step="1" value="${GEN.taille}"></div><div class="sum" id="genTaille"></div>`
+  mBase.$('gen').innerHTML=`<div class="g"><label for="gn-taille">Taille de la carte</label><input type="range" id="gr-taille" min="1" max="5" step="1" value="${ET.GEN.taille}" aria-label="Taille de la carte, de 1 à 5"><input type="number" id="gn-taille" min="1" max="5" step="1" value="${ET.GEN.taille}"></div><div class="sum" id="genTaille"></div>`
    +(sr?'<div class="sub">Sol des cavernes</div>':'<div class="sub">Terrain</div>')
-   +GEN_VIS().map(([k,l,mx])=>ligneNum(k,l+' (%)',0,mx,GEN[k])).join('')
-   +(sr?SOL_LBL.map(([k,l,mx])=>ligneNum(k,l+' (%)',0,mx,GEN[k]??AMB_DEF[k])).join(''):'')
+   +GEN_VIS().map(([k,l,mx])=>ligneNum(k,l+' (%)',0,mx,ET.GEN[k])).join('')
+   +(sr?SOL_LBL.map(([k,l,mx])=>ligneNum(k,l+' (%)',0,mx,ET.GEN[k]??AMB_DEF[k])).join(''):'')
    +'<div class="sub">Relief (montagnes et gouffres)</div>'
-   +`<div class="g2"><label for="gm">Méthode</label><select id="gm">${METHODS.map(([v,l])=>`<option value="${v}"${GEN.methode===v?' selected':''}>${l}</option>`).join('')}</select></div>`
-   +`<div class="g2"><label for="gn-remplissage">Remplissage initial (%)</label><input type="number" id="gn-remplissage" min="35" max="70" value="${GEN.remplissage}"></div>`
-   +`<div class="g2"><label for="gn-iterations">Itérations</label><input type="number" id="gn-iterations" min="1" max="10" value="${GEN.iterations}"></div>`
-   +[['grain','Grain (0 : émietté · 100 : massif)'],['regroupe','Regroupement par régions']].map(([k,l])=>ligneNum(k,l,0,100,GEN[k])).join('');
-  GEN_VIS().forEach(([k])=>{$('gr-'+k).addEventListener('input',e=>setGen(k,e.target.value));$('gn-'+k).addEventListener('change',e=>setGen(k,e.target.value));});
-  if(sr)SOL_LBL.forEach(([k,,mx])=>{$('gr-'+k).addEventListener('input',e=>setRel(k,e.target.value,mx));$('gn-'+k).addEventListener('change',e=>setRel(k,e.target.value,mx));});
-  $('gr-taille').addEventListener('input',e=>setTaille(e.target.value));
-    $('gn-taille').addEventListener('change',e=>setTaille(e.target.value));setTaille(GEN.taille);
+   +`<div class="g2"><label for="gm">Méthode</label><select id="gm">${METHODS.map(([v,l])=>`<option value="${v}"${ET.GEN.methode===v?' selected':''}>${l}</option>`).join('')}</select></div>`
+   +`<div class="g2"><label for="gn-remplissage">Remplissage initial (%)</label><input type="number" id="gn-remplissage" min="35" max="70" value="${ET.GEN.remplissage}"></div>`
+   +`<div class="g2"><label for="gn-iterations">Itérations</label><input type="number" id="gn-iterations" min="1" max="10" value="${ET.GEN.iterations}"></div>`
+   +[['grain','Grain (0 : émietté · 100 : massif)'],['regroupe','Regroupement par régions']].map(([k,l])=>ligneNum(k,l,0,100,ET.GEN[k])).join('');
+  GEN_VIS().forEach(([k])=>{mBase.$('gr-'+k).addEventListener('input',e=>setGen(k,e.target.value));mBase.$('gn-'+k).addEventListener('change',e=>setGen(k,e.target.value));});
+  if(sr)SOL_LBL.forEach(([k,,mx])=>{mBase.$('gr-'+k).addEventListener('input',e=>setRel(k,e.target.value,mx));mBase.$('gn-'+k).addEventListener('change',e=>setRel(k,e.target.value,mx));});
+  mBase.$('gr-taille').addEventListener('input',e=>setTaille(e.target.value));
+    mBase.$('gn-taille').addEventListener('change',e=>setTaille(e.target.value));setTaille(ET.GEN.taille);
   buildStruct();
-  $('gm').addEventListener('change',e=>{GEN.methode=e.target.value;persoAmb('methode');saveGen();caState();});
-  $('gn-remplissage').addEventListener('change',e=>setCA('remplissage',e.target.value,35,70));
-  $('gn-iterations').addEventListener('change',e=>setCA('iterations',e.target.value,1,10));
-  for(const k of ['grain','regroupe']){$('gr-'+k).addEventListener('input',e=>setRel(k,e.target.value));
-    $('gn-'+k).addEventListener('change',e=>setRel(k,e.target.value));}
-  GEN_LBL.forEach(([k,,mx])=>{if(GEN[k]>mx)GEN[k]=mx;});setGen('eau',GEN.eau,true);caState();
+  mBase.$('gm').addEventListener('change',e=>{ET.GEN.methode=e.target.value;persoAmb('methode');saveGen();caState();});
+  mBase.$('gn-remplissage').addEventListener('change',e=>setCA('remplissage',e.target.value,35,70));
+  mBase.$('gn-iterations').addEventListener('change',e=>setCA('iterations',e.target.value,1,10));
+  for(const k of ['grain','regroupe']){mBase.$('gr-'+k).addEventListener('input',e=>setRel(k,e.target.value));
+    mBase.$('gn-'+k).addEventListener('change',e=>setRel(k,e.target.value));}
+  GEN_LBL.forEach(([k,,mx])=>{if(ET.GEN[k]>mx)ET.GEN[k]=mx;});setGen('eau',ET.GEN.eau,true);caState();
 }
 
 
 /* ---------- Menu Monde (15 novembre 2026) : Génération et Life réunis dans une fenêtre, comme le Tile editor ----------
    Archétype de monde : les réglages en cours (relief, taille, faune) enregistrés sous un nom ; MONDES = {nom:{gen:{…},vie:{…}}}, mémorisé
    sous np-mondes. (Les six biomes de la descente ont disparu de la liste le 16 novembre 2026, avec la descente elle-même.) */
-let MONDES={};try{const m=JSON.parse(localStorage.getItem('np-mondes')||'null');if(m&&typeof m==='object')MONDES=m;}catch(e){}
+ET.MONDES={};try{const m=JSON.parse(localStorage.getItem('np-mondes')||'null');if(m&&typeof m==='object')ET.MONDES=m;}catch(e){}
 /* Archétypes enregistrés avant le 21 novembre 2026 : effacés une fois, à la demande de l'utilisateur (les ambiances les remplacent). */
-try{if(localStorage.getItem('np-mondes-v')!=='2'){MONDES={};localStorage.setItem('np-mondes','{}');
+try{if(localStorage.getItem('np-mondes-v')!=='2'){ET.MONDES={};localStorage.setItem('np-mondes','{}');
   localStorage.setItem('np-mondes-v','2');}}catch(e){}
 // archétypes d'avant le 18 novembre 2026 : la faune qu'ils portaient est jetée
-let mdPurge=false;for(const n in MONDES)if(MONDES[n]&&MONDES[n].vie){delete MONDES[n].vie;mdPurge=true;}
-const saveMondes=()=>{try{localStorage.setItem('np-mondes',JSON.stringify(MONDES));}catch(e){}touchLocal();};
-if(mdPurge)saveMondes();
+ET.mdPurge=false;for(const n in ET.MONDES)if(ET.MONDES[n]&&ET.MONDES[n].vie){delete ET.MONDES[n].vie;ET.mdPurge=true;}
+const saveMondes=()=>{try{localStorage.setItem('np-mondes',JSON.stringify(ET.MONDES));}catch(e){}mBase.touchLocal();};
+if(ET.mdPurge)saveMondes();
 const mdEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 /* Presets de niveau (22 novembre 2026 ; avant, « archétypes de monde ») : la recette, les deux archétypes choisis (monde et
    bâti) et tous les curseurs des deux colonnes, enregistrés sous un nom : MONDES = {nom:{recette,gen:{…}}}, mémorisé sous
    np-mondes. La liste ne montre que les presets de la recette en cours (et ceux d'avant, sans recette). La taille de la carte
    n'est ni enregistrée ni rechargée. */
-const mondeDeRec=m=>!m.recette||m.recette===GEN.recette;
-function mondeListe(sel){const noms=Object.keys(MONDES).filter(n=>MONDES[n]&&mondeDeRec(MONDES[n])).sort((a,b)=>a.localeCompare(b,'fr')),
+const mondeDeRec=m=>!m.recette||m.recette===ET.GEN.recette;
+function mondeListe(sel){const noms=Object.keys(ET.MONDES).filter(n=>ET.MONDES[n]&&mondeDeRec(ET.MONDES[n])).sort((a,b)=>a.localeCompare(b,'fr')),
   o=(v,l)=>`<option value="${mdEsc(v)}">${mdEsc(l)}</option>`;
-  $('mdSel').innerHTML=o('','— Réglages en cours —')+(noms.length?`<optgroup label="Mes presets">${noms.map(n=>o('u:'+n,n)).join('')}</optgroup>`:'');
-  $('mdSel').value=sel||'';if($('mdSel').selectedIndex<0)$('mdSel').value='';}
-function mondeMsg(t,err){const m=$('mdMsg');m.textContent=t;m.className='saved'+(err?' err':'');}
+  mBase.$('mdSel').innerHTML=o('','— Réglages en cours —')+(noms.length?`<optgroup label="Mes presets">${noms.map(n=>o('u:'+n,n)).join('')}</optgroup>`:'');
+  mBase.$('mdSel').value=sel||'';if(mBase.$('mdSel').selectedIndex<0)mBase.$('mdSel').value='';}
+function mondeMsg(t,err){const m=mBase.$('mdMsg');m.textContent=t;m.className='saved'+(err?' err':'');}
 // applique un preset : sa recette, puis les réglages des deux colonnes et les deux archétypes (les champs absents gardent leur valeur)
 function mondeApplique(m){const gen=m.gen||{};
-  if(m.recette&&RECETTES[m.recette]&&m.recette!==GEN.recette){recRange();recPrend(m.recette);}
-  for(const k of MONDE_KEYS.concat(recLignes(GEN.recette).map(l=>l[1]),['ambM']))if(gen[k]!=null)GEN[k]=gen[k];
+  if(m.recette&&RECETTES[m.recette]&&m.recette!==ET.GEN.recette){recRange();recPrend(m.recette);}
+  for(const k of MONDE_KEYS.concat(recLignes(ET.GEN.recette).map(l=>l[1]),['ambM']))if(gen[k]!=null)ET.GEN[k]=gen[k];
   saveGen();buildGen();}
 function mondeCharge(v){
-  if(v.startsWith('u:')){const n=v.slice(2),m=MONDES[n];if(!m)return;mondeApplique(m);mondeListe(v);$('mdNom').value=n;
+  if(v.startsWith('u:')){const n=v.slice(2),m=ET.MONDES[n];if(!m)return;mondeApplique(m);mondeListe(v);mBase.$('mdNom').value=n;
     mondeMsg(`« ${n} » chargé.`);}
   else mondeMsg('');}
-function mondeSave(){const n=$('mdNom').value.trim().replace(/\s+/g,' ');if(!n){mondeMsg('Donnez un nom à ce preset.',true);
-  $('mdNom').focus();return;}
-  const g=Object.assign({},GEN);delete g.rec;delete g.taille;
-  const neuf=!MONDES[n];MONDES[n]={recette:GEN.recette,gen:g};saveMondes();mondeListe('u:'+n);
+function mondeSave(){const n=mBase.$('mdNom').value.trim().replace(/\s+/g,' ');if(!n){mondeMsg('Donnez un nom à ce preset.',true);
+  mBase.$('mdNom').focus();return;}
+  const g=Object.assign({},ET.GEN);delete g.rec;delete g.taille;
+  const neuf=!ET.MONDES[n];ET.MONDES[n]={recette:ET.GEN.recette,gen:g};saveMondes();mondeListe('u:'+n);
     mondeMsg(neuf?`« ${n} » enregistré.`:`« ${n} » mis à jour.`);}
-function mondeDel(){const v=$('mdSel').value;if(!v.startsWith('u:')){mondeMsg('Choisissez un de vos presets dans la liste.',true);return;}
-  const n=v.slice(2);delete MONDES[n];saveMondes();mondeListe('');$('mdNom').value='';mondeMsg(`« ${n} » supprimé.`);}
-function mondeOpen(){if(TRAV)stopTravel();if(REST)stopRest();if(EXPL)stopExplore();mondeListe($('mdSel').value);mondeMsg('');
-  $('monde').hidden=false;$('monde').querySelector('.mcard').focus();}
+function mondeDel(){const v=mBase.$('mdSel').value;if(!v.startsWith('u:')){mondeMsg('Choisissez un de vos presets dans la liste.',true);return;}
+  const n=v.slice(2);delete ET.MONDES[n];saveMondes();mondeListe('');mBase.$('mdNom').value='';mondeMsg(`« ${n} » supprimé.`);}
+function mondeOpen(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();mondeListe(mBase.$('mdSel').value);mondeMsg('');
+  mBase.$('monde').hidden=false;mBase.$('monde').querySelector('.mcard').focus();}
 // Fenêtre Life : la faune, sortie du menu Monde le 18 novembre 2026
-function lifeOpen(){if(TRAV)stopTravel();if(REST)stopRest();if(EXPL)stopExplore();LIFE_NIV=nivBorne(G&&G.niv);buildLife();
-  $('faune').hidden=false;$('faune').querySelector('.mcard').focus();}
-function lifeClose(){$('faune').hidden=true;$('lifeBtn').focus();render();}
-$('lifeBtn').onclick=lifeOpen;$('lfClose').onclick=lifeClose;
-$('faune').addEventListener('pointerdown',ev=>{if(ev.target===$('faune'))lifeClose();});
-function mondeClose(){$('monde').hidden=true;$('mondeBtn').focus();render();}
-$('mondeBtn').onclick=mondeOpen;$('mdClose').onclick=mondeClose;$('mdSave').onclick=mondeSave;$('mdDel').onclick=mondeDel;
-$('mdSel').addEventListener('change',e=>mondeCharge(e.target.value));
+function lifeOpen(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();ET.LIFE_NIV=mBase.nivBorne(ET.G&&ET.G.niv);mGroupes.buildLife();
+  mBase.$('faune').hidden=false;mBase.$('faune').querySelector('.mcard').focus();}
+function lifeClose(){mBase.$('faune').hidden=true;mBase.$('lifeBtn').focus();ACC.render();}
+mBase.$('lifeBtn').onclick=lifeOpen;mBase.$('lfClose').onclick=lifeClose;
+mBase.$('faune').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('faune'))lifeClose();});
+function mondeClose(){mBase.$('monde').hidden=true;mBase.$('mondeBtn').focus();ACC.render();}
+mBase.$('mondeBtn').onclick=mondeOpen;mBase.$('mdClose').onclick=mondeClose;mBase.$('mdSave').onclick=mondeSave;mBase.$('mdDel').onclick=mondeDel;
+mBase.$('mdSel').addEventListener('change',e=>mondeCharge(e.target.value));
 // les réglages en cours, tels quels
-$('essaiBtn').onclick=()=>{$('monde').hidden=true;unlock();SFX.start();newGame();started=true;$('overlay').hidden=true;render();};
-$('mdNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mondeSave();}});
-$('monde').addEventListener('pointerdown',ev=>{if(ev.target===$('monde'))mondeClose();});
+mBase.$('essaiBtn').onclick=()=>{mBase.$('monde').hidden=true;mSons.unlock();mSons.SFX.start();mGeneration.newGame();ET.started=true;mBase.$('overlay').hidden=true;ACC.render();};
+mBase.$('mdNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mondeSave();}});
+mBase.$('monde').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('monde'))mondeClose();});
+return {rowsOf,curCanvas,phaseCurseur,buildCursor,GEN_LBL,GEN_SUM,METHODS,STYLES_LBL,R_STYLE,R_PIECES,R_OUVERT,R_VERROUS,R_SECRETS,R_AIDE,MONDE_KEYS,AMB_DEF,AMB_MONDE,AMBIANCES,ambNom,ambMNom,ambDouble,R_AMB,ambiance,ambMonde,obtenuTxt,RECETTES,ENFOUI,recLignes,recBon,recDef,recRange,recPrend,hasardReglages,autour,setv,setTaille,saveGen,SOUS_ROCHE,GEN_VIS,SOL_LBL,setGen,setCA,setRel,caState,setS,persoAmb,APPLYING_AMB,ligneNum,buildStruct,buildGen,saveMondes,mdEsc,mondeDeRec,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,lifeOpen,lifeClose,mondeClose};
+});

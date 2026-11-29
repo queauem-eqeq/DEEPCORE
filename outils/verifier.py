@@ -17,7 +17,7 @@ import os, pathlib, subprocess, sys
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 REF = RACINE / 'outils' / 'empreinte-reference.txt'
-ESSAIS = ['test-machines', 'test-ennemis', 'test-forage', 'test-descente', 'test-astroport', 'test-ouvrage', 'test-terminaux', 'test-hacks', 'test-blueprints', 'test-journal', 'test-histoire', 'test-survie', 'test-tir']
+ESSAIS = ['test-machines', 'test-ennemis', 'test-forage', 'test-descente', 'test-astroport', 'test-ouvrage', 'test-terminaux', 'test-hacks', 'test-blueprints', 'test-journal', 'test-histoire', 'test-survie', 'test-tir', 'test-niveaux']
 ECHECS_CONNUS = ['lieux : les groupes d’extérieur naissent dehors']   # déjà en échec avant le 23 novembre 2026
 
 
@@ -42,6 +42,9 @@ def main():
         s = jeu(RACINE / 'outils' / 'scripts' / (e + '.js'))
         echecs = [l for l in s.splitlines() if 'ÉCHEC' in l and not any(c in l for c in ECHECS_CONNUS)]
         page = 'erreurs de la page : aucune' in s
+        # un script d'essai qui plante en route ne rend aucune ligne : c'est un échec, pas un succès (29 novembre 2026)
+        if 'le script a échoué' in s:
+            echecs.append('le script d’essai ne s’est pas déroulé : ' + ' '.join(l for l in s.splitlines() if 'échoué' in l)[:300])
         if echecs or not page:
             bon = False
         print(f'{e} :', 'ok' if not echecs and page else 'ÉCHEC')

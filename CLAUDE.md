@@ -66,10 +66,16 @@ Artefact à part (https://claude.ai/artifact/9BKRaoB4hzgdWhzYFx5A6q) qui rejoue 
 ## Organisation
 - `src/index.html` : la page (balisage) ; elle charge `style.css` et chaque `js/NN-nom.js` par une balise `<script>`.
 - `src/style.css` : tout le style.
-- `src/js/NN-nom.js` : le script, découpé par thème. **Scripts classiques chargés dans l'ordre des numéros, même portée
-  globale (pas de modules, pas d'import/export)** : une constante déclarée dans un fichier est visible dans les suivants ;
-  attention aux noms en double (`const` redéclarée = erreur de syntaxe) et aux noms qui existent déjà dans `window`.
-  Un nouveau fichier doit aussi être ajouté en balise `<script>` dans `index.html`.
+- `src/js/NN-nom.js` : le script, découpé par thème, chargé dans l'ordre des numéros. **Depuis la refonte du 29 novembre 2026
+  (`docs/refonte.md`, à lire avant de toucher au code), chaque fichier est un module fermé** : `NP.module('nom', function(NP, ET, ACC){ …
+  return {ce qu'il offre}; })`. Le seul nom global est `NP` (`00a-noyau.js`). Un nom d'un autre fichier se lit par son module
+  (`mBase.idx(x,y)`, alias déclarés en tête de fichier) ; **tout ce qui change vit dans `ET`** (`ET.G` la partie, `ET.W`, `ET.GEN`…) ;
+  une fonction qu'un outil ou un autre module remplace est une **accroche** `ACC.nom` (`outils/refonte/accrocher.js`). Offrir deux
+  fois le même nom arrête le chargement. Un nouveau fichier s'ajoute en balise `<script>` dans `index.html`, avant `99-fin.js`, et le
+  lancement du jeu passe par `NP.demarrage`. **Dans les scripts d'essai** (`outils/scripts`, banc), les noms restent lisibles tels
+  quels (`G`, `idx`, `render`…) : le noyau les expose quand la page est pilotée par un outil, jamais en jeu.
+  **Un niveau = une ligne de `NIVEAUX`** (`00-base.js`) : recette, taille, briques de génération, mécaniques ; pas de « si niveau 1 »
+  dans le moteur. **Partie enregistrée** : `G.ver` / `SAUVE_VERSION`, conversions dans `SAUVE_CONV` (`15-intro.js`).
   00 base · 01 sons · 02 palette · 02b police DOS (Modern DOS 8x16, CP437, domaine public : annonces des descentes) · 03 tuiles (motifs 16×16) · 03b tuiles des machines · 04 vaisseau · 05 tuiles éditables · 06 réglages et ambiances ·
   06b groupes · 07 génération de la carte · 07b bâtiments · 07c artefacts · 07d zones et tunnels · 07e cavernes · 07f machines · 07g grande base · 07h Astroport · 07i terminaux et antennes (menu DATA / CONNEXION / ENCODAGE) · 08 faune et prédateurs · 09 vision, déplacement, forage · 10 rendu et gouffres ·
   11 interface (mode carte, « En vue », commandes, enregistrement) · 12 souris et inspection · 13 éditeur de tuiles ·
@@ -82,7 +88,7 @@ Artefact à part (https://claude.ai/artifact/9BKRaoB4hzgdWhzYFx5A6q) qui rejoue 
   (vaisseau, gouffres ; `intro-ascii/` : essai de l'arrivée en ASCII, artefact à part https://claude.ai/artifact/NqyAPH2j2Nxi5AxgQX5ZSX). `outils/` : scripts de vérification (voir plus haut).
 
 ## Après chaque modification
-1. Syntaxe : `for f in src/js/*.js; do node --check "$f"; done`.
+1. `python3 outils/verifier.py` (syntaxe, tous les essais automatiques, empreinte ; environ 6 minutes). Un essai qui plante est un échec.
 2. Vérifier le rendu quand c'est visuel, avec les outils ci-dessus (le jeu est lu directement dans `src/`).
    Après un changement d'équilibrage, relancer `outils/simul.py` et mettre `docs/mesures.md` à jour.
 3. **Mettre à jour `docs/conception-*.md`** (le fichier du thème, section concernée) pour décrire le nouveau comportement.

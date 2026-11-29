@@ -13,7 +13,7 @@
     G.st.capteur=10;computeFOV();};
   const bete=(k,x,y,o)=>{const b=Object.assign(newBeast(E(k),x,y,-1,-1),o||{});b.pret=1e12;G.beasts.push(b);computeFOV();return b;};
   const met=k=>{const o={k,eq:0};G.inv.push(o);invEquip(G.inv.indexOf(o));return o;};
-  const tire=(x,y)=>{G.st.energie=G.st.energieMax;return tirFeu(x,y);};
+  const tire=(x,y)=>{G.st.energie=G.st.energieMax;G.st.matiere=Math.max(G.st.matiere||0,5);return tirFeu(x,y);};
   const arme=()=>tirArme();
 
   // 1. canon au départ
@@ -97,9 +97,17 @@
   // 15. fiche et visée
   arene();{bete('mastok',35,24);tirStart();const ok=TIR&&TIR.x===35;tirStop();
     v('visée : cible par défaut = l’ennemi en vue le plus proche',ok);
-    v('fiche du canon : dégâts, énergie, portée en clair',/DÉGÂTS : \d+–\d+ · ÉNERGIE : 20 · PORTÉE : VUE/.test(tirFicheTxt(ITEMS.canon)),tirFicheTxt(ITEMS.canon));
+    v('fiche du canon : dégâts, énergie, portée en clair',/DÉGÂTS : \d+–\d+ · ÉNERGIE : 20 · MATIÈRE : 1 · PORTÉE : 8 CASES/.test(tirFicheTxt(ITEMS.canon)),tirFicheTxt(ITEMS.canon));
     v('journal de bord : 17 sortes de hacks',typeof jnHacks!=='function'||jnHacks().length===17,typeof jnHacks==='function'?jnHacks().length:'');}
 
+  // Refonte du 29 novembre 2026 : Matière et portée du canon
+  arene();v('départ : 10 de Matière',G.st.matiere===REGLES.MATIERE_DEPART&&REGLES.MATIERE_DEPART===10,G.st.matiere);
+  arene();{bete('mastok',35,24,{hunt:1});G.st.energie=100;const m0=G.st.matiere;tirFeu(35,24);v('un tir brûle 1 Matière',G.st.matiere===m0-1,`${m0} → ${G.st.matiere}`);}
+  arene();{const b=bete('mastok',35,24,{hunt:1});G.st.energie=100;G.st.matiere=0;const h=b.hp,n=G.turn,r=tirFeu(35,24);
+    v('sans Matière : tir refusé, rien ne se passe',r===false&&b.hp===h&&G.turn===n&&G.st.energie===100,G.log&&G.log.length?String((G.log[G.log.length-1]||{}).t||'').slice(0,60):'');}
+  arene();{bete('mastok',38,24,{hunt:1});v('canon : portée 8 (8 cases : accepté)',!tirRefus(38,24),tirRefus(38,24));
+    bete('crabos',39,24,{hunt:1});v('canon : portée 8 (9 cases : refusé)',/portée/.test(tirRefus(39,24)||''),tirRefus(39,24));}
+  arene();{G.st.matiere=295;const g=matierePlus(15);v('Matière : plafond à 300',G.st.matiere===300&&g===5&&REGLES.MATIERE_MAX===300,`${G.st.matiere}, entré ${g}`);}
   window.requestAnimationFrame=raf;Object.assign(GEN,sauve);
   return '\n'+out.join('\n');
 })()

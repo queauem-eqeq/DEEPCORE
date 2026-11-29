@@ -482,3 +482,15 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
 
 
 - **29 novembre 2026** : une carte sans roche tendre (certaines ambiances de la recette classique, 1 carte sur 25) n'avait aucun gisement de métal, donc aucun fuel à miner. À la demande du joueur, le fuel manquant est désormais posé en cellules de fuel au sol (`fuelGaranti`).
+
+## 29 novembre 2026 — refonte du moteur, première étape
+
+Le joueur trouvait le code fragile et a choisi un moteur neuf sur une branche à part (`docs/refonte.md`). Les 39 scripts à portée
+globale partagée (1 563 noms globaux, 165 réécrits en cours de route) sont devenus des modules fermés : un seul nom global (`NP`),
+un état unique (`ET`), des accroches déclarées (`ACC`). Le portage a été fait par un outil (`outils/refonte/porter.js`) et prouvé par
+l'empreinte, restée identique. Trouvés au passage : `termData` et `dataTirer` définis deux fois, `sx` et `sy` jamais déclarés dans la
+génération (un `let` avalé par un commentaire), et `test-ennemis` qui plantait sans que le vérificateur le voie.
+Un niveau est devenu une ligne de données (briques, mécaniques) ; la partie enregistrée porte un numéro de version.
+Règles changées le même jour (remarques « modifs TODO ») : canon à portée 8 (la vue avant), 1 Matière par tir, 10 Matière au départ,
+plafond de 300 appliqué.
+

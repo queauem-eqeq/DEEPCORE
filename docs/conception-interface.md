@@ -149,7 +149,7 @@ Tout l'écran est un fond noir où chaque fenêtre est un cadre. La tablette est
 - **Au chargement** : la disposition en cours, sinon l'enregistrée, sinon celle d'origine.
 
 **Contenu de F467**
-- **Jauges** : Vie (bio), Énergie (blanc), Fuel (monde), Matière (accent, sur 300). Le plafond de 300 n'est qu'affiché.
+- **Jauges** : Vie (bio), Énergie (blanc), Fuel (monde), Matière (accent, sur 300). Le plafond de 300 est appliqué (`matierePlus`, 29 novembre 2026).
 - **Alignement** : le chiffre suit la barre ; stats et boutons sur la même largeur (480 px au plus).
 - **Ligne CANON** : retirée. « TIR a-b » rejoint les stats.
 

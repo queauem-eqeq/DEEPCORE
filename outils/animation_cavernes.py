@@ -23,16 +23,8 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 JEU = 'file://' + str(RACINE / 'src' / 'index.html')
 DEFAUT = 'cvPart=28,cvTaille=220,cvBoyaux=2,cvBati=3,cvSurf=14'
 
-# (texte à trouver dans cavernes(), remplacement) : chaque remplacement ajoute un point de capture SNAP(nom, t, centres)
-MARQUEURS = [
-    ('t.fill(MOUNT);', 't.fill(MOUNT);SNAP("roche",t);'),
-    ('cen.push([c0%W,(c0/W)|0]);cav.push(liste);tot+=liste.length;}}', 'cen.push([c0%W,(c0/W)|0]);cav.push(liste);tot+=liste.length;SNAP("caverne",t,cen);}}'),
-    ('CVT.nbPose=cen.length;', 'CVT.nbPose=cen.length;SNAP("complément",t,cen);'),
-    ('for(const [i,j] of arcs){boyau(i,c=>lab[c]===j+1,largeur());}',
-     'SNAP("centres",t,cen);for(const [i,j] of arcs){boyau(i,c=>lab[c]===j+1,largeur());SNAP("boyau",t,cen);}'),
-    ('if(bj>=0){arcs.push([i,bj]);boyau(i,c=>lab[c]===bj+1,largeur());}}', 'if(bj>=0){arcs.push([i,bj]);boyau(i,c=>lab[c]===bj+1,largeur());SNAP("boucle",t,cen);}}'),
-    ('boyau(ka,c=>c===b,1);break;}}', 'boyau(ka,c=>c===b,1);SNAP("impasse",t,cen);break;}}'),
-]
+# Depuis la refonte du 29 novembre 2026, cavernes() annonce elle-même ses étapes (ACC.etape) : plus de texte à retrouver dans 07e.
+MARQUEURS = []
 
 JS = r"""
 (args => {
@@ -48,11 +40,8 @@ JS = r"""
     for (let i = 0; i < W * H; i++) a[i] = post ? cls1(t[i], i, nom === 'portes') : cls0(t[i]);
     __S.push({ nom, c: a, cen: extra ? extra.map(c => c.slice()) : null }); if (nom !== 'roche') __S.cvt = CVT;
   };
-  window.__cav0 = window.__cav0 || cavernes.toString();
   window.__rel0 = window.__rel0 || reliePortes;
-  let src = window.__cav0;
-  for (const [a, b] of marqueurs) { if (!src.includes(a)) throw new Error('marqueur absent : ' + a.slice(0, 50)); src = src.replace(a, b); }
-  (0, eval)(src);
+  etape = (nom, t, cen) => SNAP(nom, t, cen);   // étapes observables de la génération (ACC.etape, 00-base.js)
   window.reliePortes = function (t, B, strs) { SNAP('bâtiments', t); const r = __rel0(t, B, strs); if (r) SNAP('portes', t); return r; };
   Object.assign(GEN, { recette: 'cavernes', taille: 4 }, reglages);
   newGame();

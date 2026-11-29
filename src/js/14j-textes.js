@@ -1,3 +1,4 @@
+NP.module('textes',function(NP,ET,ACC){
 // Textes du niveau 1 « Astroport » — Noyau Profond.
 // Chaque ligne fait 60 caractères au plus. Les chaînes du journal et
 // des analyses peuvent contenir « \n » : chaque ligne reste <= 60.
@@ -738,3 +739,5 @@ const TEXTES_N1 = {
     emplacements_pleins: 'EMPLACEMENTS PLEINS'
   }
 };
+return {TEXTES_N1};
+});

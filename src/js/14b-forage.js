@@ -1,3 +1,6 @@
+NP.module('forage',function(NP,ET,ACC){
+Object.assign(NP.m.forage,{fgAmasForme,profNiv,fgMix,fgH,fgNz,fgMat,fgSonde,fgLerp,fgStart,fgTrace,fgLoc,fgCell,fgEmit,fgSmoke,fgChips,fgSparks,fgSound,fgBoom,fgCoupe,fgDecorCv,fgDecor,playForage,descendre,skipForage,fgMPose,fgMines,fgAmas,endForage,fgKey,fgPointer,forageFrame,fgExDegat,fgExplose,fgExploseForeuse,fgExploseMine,fgFond,fgChauffe,fgExAvance,fgExPut,fgExCases,fgExDebris,fgExNoir,fgEteint,fgDrill,fgGlyphNoir,fgRoche,fgDraw,fgAnnonce,fgCadre,fgRapport,fgHud});
+const mBase=NP.m.base,mSons=NP.m.sons,mSouris=NP.m.souris,mHistoire=NP.m.histoire,mGeneration=NP.m.generation,mRendu=NP.m.rendu,mHacks=NP.m.hacks,mVisionDeplacementForage=NP.m.visionDeplacementForage,mPoliceDos=NP.m.policeDos;
 /* ---------- Cinématique de forage (21 novembre 2026, environ 15 s) ----------
    Pour le passage au niveau suivant. Vue de côté, tout en caractères ASCII (comme les dessins d'équipement).
    La foreuse démarre couchée à l'horizontale sur le sol, se cabre, plante son nez et plonge à la verticale ;
@@ -75,14 +78,14 @@ const FG_ENT=.8,FG_ANN_T0=1,FG_ANN_T1=3,FG_ANNONCE=8,FG_T0=2.5,FG_PLG=1.3,FG_CAV
    vite (accélération 52 → 64, vitesse de côté 24 → 28, commande prise en compte plus tôt). */
 const FG_JEU_VIT=.85,FG_JEU_ACC=64,FG_JEU_VMAX=28;
 const FG_SMOKE=['#c4cdd0','#9aa5a9','#737f84','#4d585d','#2e373b'];
-let FORAGE=null,FG_CB=null;
+ET.FORAGE=null,ET.FG_CB=null;
 /* Profondeur du haut de chaque niveau, en mètres (22 novembre 2026) : 0 au niveau 1, puis la fin de chaque descente (le
    perçage et la chute dans la caverne, (D0 + FG_CAV) × 8,5 m). Le compteur PROFONDEUR des descentes part de là, et la
    Carte de la colonne affiche la même valeur : les chiffres se suivent d'un écran à l'autre. */
 const FG_M=8.5;
 function profNiv(n){let d=0;for(let k=1;k<(n||1);k++){const P=FG_NIV[Math.min(FG_NIV.length-1,k-1)];
   d+=Math.round((P.D0+FG_CAV)*FG_M);}return d;}
-const fgCv=$('forageCv'),fgx=fgCv.getContext('2d');
+const fgCv=mBase.$('forageCv'),fgx=fgCv.getContext('2d');
 function fgMix(hex,k){const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)||['','b5','c2','c6'],
   v=i=>Math.max(0,Math.min(255,Math.round(parseInt(m[i],16)*k)));return `rgb(${v(1)},${v(2)},${v(3)})`;}
 function fgH(F,x,y,k){let h=(x*374761393+y*668265263+(k||0)*1442695041+F.seed)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;
@@ -109,7 +112,7 @@ function fgLerp(a,b,u){const p=h=>{const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f
   A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*u).toString(16).padStart(2,'0')).join('');}
 // le gris des roches prend un peu de la couleur monde de la palette
 const fgGris=pal=>fgLerp('#b5c2c6',pal['3']||'#b5c2c6',.38);
-function fgStart(){const F=FORAGE,pa=F.palA,pb=F.palB,bas=(p,k)=>({'1':p['1'],'2':p['2'],'3':p['3'],g:fgGris(p)}[k]);
+function fgStart(){const F=ET.FORAGE,pa=F.palA,pb=F.palB,bas=(p,k)=>({'1':p['1'],'2':p['2'],'3':p['3'],g:fgGris(p)}[k]);
   F.mcT=[];for(let s=0;s<FG_PS;s++){const u=s/(FG_PS-1),base={};for(const k of ['1','2','3','g'])base[k]=fgLerp(bas(pa,k),bas(pb,k),u);
     F.mcT.push(FG_MAT.map(M=>[fgMix(base[M.k[0]],M.k[1]*.74),fgMix(base[M.k[0]],M.k[1]),fgMix(base[M.k[0]],Math.min(1.3,M.k[1]*1.25))]));}
   F.D0=F.P.D0;F.fl=F.D0+FG_CAV;F.oreCol=fgMix(pa['1'],1.35);F.cDim=fgMix(fgGris(pa),.26);F.cRock=fgMix(fgGris(pb),.24);
@@ -152,9 +155,9 @@ function fgChips(F,n,x,y,spread,up,g,mi,col){const k=mi==null?fgIci(F):mi,M=FG_M
     ch:M.ch[(Math.random()*M.ch.length)|0],col:col||fgMC(F,y)[k][(Math.random()*3)|0]});}
 function fgSparks(F,n,x,y,s){for(let i=0;i<n;i++)fgEmit(F,{type:'ch',x:x+fgRnd(-3,3),y,vx:fgRnd(-s,s),vy:-fgRnd(5,15),g:22,life:fgRnd(.25,.6),ch:'*+·'[(Math.random()*3)|0],col:Math.random()<.5?'#ffe9a8':'#ffffff'});}
 /* ---- son : synthèse Web Audio (moteur, grincement, grondement) ---- */
-function fgSound(){const a=audio();if(!a)return null;
+function fgSound(){const a=mSons.audio();if(!a)return null;
   const buf=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const out=a.createGain();out.gain.value=0;out.connect(MASTER);
+  const out=a.createGain();out.gain.value=0;out.connect(ET.MASTER);
   const nz=()=>{const s=a.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s;};
   const r=nz(),rf=a.createBiquadFilter(),rg=a.createGain();rf.type='lowpass';rf.frequency.value=120;rg.gain.value=0;r.connect(rf);
     rf.connect(rg);rg.connect(out);
@@ -169,33 +172,33 @@ function fgSound(){const a=audio();if(!a)return null;
     set(gf.frequency,o.grindF);set(lfo.frequency,o.rot);set(mg.gain,o.mot);set(m.frequency,o.motF);},
     stop(){set(out.gain,0,.15);setTimeout(()=>{try{r.stop();g.stop();m.stop();lfo.stop();}catch(e){}},700);}};}
 function fgBoom(F,k){
-  if(k==='start'){tone(55,1.6,'sawtooth',.16,140);noiz(1.4,.12,300,'lowpass',0,900);}
-  else if(k==='plonge'){noiz(.8,.3,500,'lowpass',0,120);tone(140,.5,'sawtooth',.14,70);}
-  else if(k==='strate'){noiz(.25,.2,900,'bandpass');tone(300,.12,'square',.04,150);}
-  else if(k==='roc'){noiz(.07,.16,400+Math.random()*700);}
-  else if(k==='perce'){noiz(1.4,.45,1200,'lowpass',0,80);tone(110,.9,'sawtooth',.2,30);}
-  else if(k==='impact'){noiz(1.8,.6,700,'lowpass',0,50);tone(75,.7,'sine',.5,25);tone(180,.35,'triangle',.12,90,.05);
-    for(let i=0;i<7;i++)noiz(.05,.09,3000,'highpass',.3+Math.random()*1.2);}
-  else if(k==='couche'){noiz(1.1,.45,420,'lowpass',0,60);tone(85,.5,'sine',.32,38);noiz(.3,.14,2200,'highpass',.05);}
-  else if(k==='petit'){noiz(.5,.25,500,'lowpass',0,60);tone(95,.3,'sine',.25,40);}}
+  if(k==='start'){mSons.tone(55,1.6,'sawtooth',.16,140);mSons.noiz(1.4,.12,300,'lowpass',0,900);}
+  else if(k==='plonge'){mSons.noiz(.8,.3,500,'lowpass',0,120);mSons.tone(140,.5,'sawtooth',.14,70);}
+  else if(k==='strate'){mSons.noiz(.25,.2,900,'bandpass');mSons.tone(300,.12,'square',.04,150);}
+  else if(k==='roc'){mSons.noiz(.07,.16,400+Math.random()*700);}
+  else if(k==='perce'){mSons.noiz(1.4,.45,1200,'lowpass',0,80);mSons.tone(110,.9,'sawtooth',.2,30);}
+  else if(k==='impact'){mSons.noiz(1.8,.6,700,'lowpass',0,50);mSons.tone(75,.7,'sine',.5,25);mSons.tone(180,.35,'triangle',.12,90,.05);
+    for(let i=0;i<7;i++)mSons.noiz(.05,.09,3000,'highpass',.3+Math.random()*1.2);}
+  else if(k==='couche'){mSons.noiz(1.1,.45,420,'lowpass',0,60);mSons.tone(85,.5,'sine',.32,38);mSons.noiz(.3,.14,2200,'highpass',.05);}
+  else if(k==='petit'){mSons.noiz(.5,.25,500,'lowpass',0,60);mSons.tone(95,.3,'sine',.25,40);}}
 /* Décor du plancher (23 novembre 2026). En haut de la descente, le plancher montre l'endroit où l'on fore ; en bas, celui du niveau
    d'arrivée. La carte (vue de dessus) est lue en coupe, sur une bande de cinq rangées autour de la foreuse, puis dressée de côté :
    une case de carte = FG_TW colonnes, un mur = FG_HM rangées. Murs et toit du bâtiment en couleur bâti, machines et roches en couleur
    monde, la porte percée dans le mur. fgCoupe rend des cellules {x (colonnes depuis la foreuse), h (rangées au-dessus du sol), ch, c}. */
 const FG_TW=4,FG_HM=14,FG_DM=22,FG_EAU_BAS=3,FG_EAU_FOND=7;   // profondeur de l'eau en cases : hauts-fonds, eau profonde
-const FG_MACH=new Set([MACHINE,ANTENNA,TERMINAL,TURRET,PYLON,PILE,FABRIC,LEVIER,GRILLE,STATION,CHARGEUR]);
+const FG_MACH=new Set([mBase.MACHINE,mBase.ANTENNA,mBase.TERMINAL,mBase.TURRET,mBase.PYLON,mBase.PILE,mBase.FABRIC,mBase.LEVIER,mBase.GRILLE,mBase.STATION,mBase.CHARGEUR]);
 function fgCoupe(cx,cy){
-  const T=(x,y)=>x<0||y<0||x>=W||y>=H?GROUND:G.t[idx(x,y)],col=[],cells=[],vu=new Set();
+  const T=(x,y)=>x<0||y<0||x>=ET.W||y>=ET.H?mBase.GROUND:ET.G.t[mBase.idx(x,y)],col=[],cells=[],vu=new Set();
   const put=(x,h,ch,c)=>{const k=x+','+h;if(vu.has(k))return;vu.add(k);cells.push({x,h,ch,c});};
   const hs=(a,b)=>{let v=(a*374761393+b*668265263)|0;v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296;};
   for(let d=-FG_DM;d<=FG_DM;d++){const k={b:0,porte:0,sol:0,m:0,ant:0,r:0};
     for(let j=-2;j<=2;j++){const v=T(cx+d,cy+j),c=j===0;   // murs, portes et sol : la rangée de la foreuse seule ; machines : une rangée de chaque côté
-      if(c&&bati(v))k.b=1;else if(c&&v===DOOR)k.porte=1;else if(c&&v===FLOOR)k.sol=1;
-      else if(Math.abs(j)<=1&&v===GRASS)k.herbe=1;
-      else if(Math.abs(j)<=1&&v===LIQ)k.eau=Math.max(k.eau||0,FG_EAU_BAS);
-      else if(Math.abs(j)<=1&&v===DEEP)k.eau=FG_EAU_FOND;
-      else if(Math.abs(j)<=1&&(v===ANTENNA||v===PYLON))k.ant=1;else if(Math.abs(j)<=1&&FG_MACH.has(v))k.m=1;
-      else if(v===HARD)k.r=Math.max(k.r,7);else if(v===MOUNT)k.r=Math.max(k.r,5);else if(v===ROCK)k.r=Math.max(k.r,3);}
+      if(c&&mBase.bati(v))k.b=1;else if(c&&v===mBase.DOOR)k.porte=1;else if(c&&v===mBase.FLOOR)k.sol=1;
+      else if(Math.abs(j)<=1&&v===mBase.GRASS)k.herbe=1;
+      else if(Math.abs(j)<=1&&v===mBase.LIQ)k.eau=Math.max(k.eau||0,FG_EAU_BAS);
+      else if(Math.abs(j)<=1&&v===mBase.DEEP)k.eau=FG_EAU_FOND;
+      else if(Math.abs(j)<=1&&(v===mBase.ANTENNA||v===mBase.PYLON))k.ant=1;else if(Math.abs(j)<=1&&FG_MACH.has(v))k.m=1;
+      else if(v===mBase.HARD)k.r=Math.max(k.r,7);else if(v===mBase.MOUNT)k.r=Math.max(k.r,5);else if(v===mBase.ROCK)k.r=Math.max(k.r,3);}
     col.push(k);}
   const K=d=>col[d+FG_DM];let L=null,R=null;
   for(let d=0;d>=-FG_DM;d--)if(K(d).b){L=d;break;}
@@ -238,13 +241,13 @@ function fgCoupe(cx,cy){
         put(x,q,ch,'v');}}}
   /* L'eau (24 novembre 2026) : la surface sur la ligne de sol, et sa profondeur en dessous — trois cases pour les hauts-fonds,
      sept pour l'eau profonde, de plus en plus sombres et denses vers le fond. */
-  {const ce=PAL['e']||PAL['3'];
+  {const ce=ET.PAL['e']||ET.PAL['3'];
    for(let d=-FG_DM;d<=FG_DM;d++){const k=K(d);if(!k.eau||k.b||(dedans&&d>=L&&d<=R))continue;
     for(let i=0;i<FG_TW;i++){const x=x0(d)+i,r=hs(x,31);
       put(x,0,r<.5?'~':'≈',ce);
       for(let q=1;q<k.eau;q++){const u=q/(k.eau-1);
         put(x,-q,u<.4?'▒':u<.75?'▓':'█',fgMix(ce,1-.72*u));}}}}
-  return {cells,cb:PAL['5'],cm:PAL['3'],cv:PAL['2'],ce:PAL['e']||PAL['3']};}
+  return {cells,cb:ET.PAL['5'],cm:ET.PAL['3'],cv:ET.PAL['2'],ce:ET.PAL['e']||ET.PAL['3']};}
 /* Le décor est dessiné une seule fois dans son propre canevas, puis posé d'un bloc à chaque image : sinon ce sont deux mille
    caractères à retracer soixante fois par seconde. */
 function fgDecorCv(F,D){if(D.img&&D.cwv===F.cw)return;
@@ -261,46 +264,46 @@ function fgDecor(F,D,gy,ox){if(!D)return;fgDecorCv(F,D);if(!D.img)return;
   if(px>F.w||px+D.img.width<0||py>F.h||py+D.img.height<0)return;
   F.x.drawImage(D.img,px,py);}
 function playForage(suite,niv,opt){
-  if(reduced||FORAGE){suite&&suite();return;}
-  unlock();if(typeof TRAV!=='undefined'&&TRAV)stopTravel();
+  if(mBase.reduced||ET.FORAGE){suite&&suite();return;}
+  mSons.unlock();if(typeof ET.TRAV!=='undefined'&&ET.TRAV)mSouris.stopTravel();
   // même échelle aux deux descentes (22 novembre 2026 ; la première était plus zoomée, h ÷ 36) ; 40 rangées depuis le
   // 26 novembre 2026 (52 avant) : caractères plus gros, environ 20 % de calcul en moins par image (docs/mesures.md)
   const jeu=(niv||1)>=2,dpr=Math.min(devicePixelRatio||1,2),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr),
     size=Math.max(9,Math.round(h/40)),chh=size,cw=Math.round(size*.6);
   fgCv.width=w;fgCv.height=h;
-  FORAGE={x:fgx,w,h,dpr,cw,chh,font:`${size}px ${FG_FONT}`,R:Math.ceil(h/chh)+1,C:Math.ceil(w/cw)+3,
+  ET.FORAGE={x:fgx,w,h,dpr,cw,chh,font:`${size}px ${FG_FONT}`,R:Math.ceil(h/chh)+1,C:Math.ceil(w/cw)+3,
     P:FG_NIV[Math.max(0,Math.min(FG_NIV.length-1,(niv||1)-1))],niv:niv||1,
     jeu,mines:[],mNext:30,touche:0,perdu:0,stun:0,amas:null,amasY:0,amasL:[],recolte:0,
     seed:(Math.random()*1e9)|0,atl:{},pt:[],t0:performance.now(),last:performance.now(),t:0,ph:0,d:0,cx:0,vx:0,hs:0,evit:0,
     th:90,nx:0,ny:-FG_POSE,side:1,camX:0,camY:0,imp:0,flash:0,matPrev:-1,kl:0,kr:0,man:0,
     snd:fgSound(),acc:{ex:0,dust:0,chip:0,spark:0,roc:0},vy:0,ox:null};
-  {const o=opt||{},pa=o.palA||Object.assign({},PAL);FORAGE.palA=pa;FORAGE.palB=o.palB||pa;FORAGE.decD=o.decD||null;FORAGE.decA=o.decA||null;
-    FORAGE.rap=o.rap||null;}   // rapport de mission (niveau 1 : rapportMission, 14l)
-  fgStart();FG_CB=suite||null;
+  {const o=opt||{},pa=o.palA||Object.assign({},ET.PAL);ET.FORAGE.palA=pa;ET.FORAGE.palB=o.palB||pa;ET.FORAGE.decD=o.decD||null;ET.FORAGE.decA=o.decA||null;
+    ET.FORAGE.rap=o.rap||null;}   // rapport de mission (niveau 1 : rapportMission, 14l)
+  fgStart();ET.FG_CB=suite||null;
   // première descente : les profondeurs des amas, proches et lointains, étalées sur toute la descente
-  if(!jeu){const F=FORAGE,D=F.D0,l=[];
+  if(!jeu){const F=ET.FORAGE,D=F.D0,l=[];
     for(let i=0;i<FG_AMAS_PRES;i++)l.push({y:Math.round(D*(.2+.6*(i+fgRnd(.15,.85))/FG_AMAS_PRES)),loin:0});
     for(let i=0;i<FG_AMAS_LOIN;i++)l.push({y:Math.round(D*(.1+.8*(i+fgRnd(.1,.9))/FG_AMAS_LOIN)),loin:i%2?1:-1});
     F.amasL=l.sort((a,b)=>a.y-b.y);F.amasY=l.find(a=>!a.loin).y;}
-  FORAGE.camY=-FORAGE.R*.62;
-  fgCv.hidden=false;$('forageSkip').hidden=false;$('forageSkip').textContent=jeu?`Échap : passer (−${FG_PASSE_DM} vie)`:'Échap : passer';
-    fgBoom(FORAGE,'start');
-  raf20(forageFrame);}
+  ET.FORAGE.camY=-ET.FORAGE.R*.62;
+  fgCv.hidden=false;mBase.$('forageSkip').hidden=false;mBase.$('forageSkip').textContent=jeu?`Échap : passer (−${FG_PASSE_DM} vie)`:'Échap : passer';
+    fgBoom(ET.FORAGE,'start');
+  mBase.raf20(forageFrame);}
 /* Descente complète (23 novembre 2026) : le décor du départ est lu sur la carte actuelle, le niveau d'arrivée est généré (palette tirée) AVANT la
    scène pour qu'on en voie le décor sur le plancher d'arrivée, puis la scène se joue par-dessus la partie déjà changée. prep : Lab (niveau forcé). */
 /* Le rapport de mission (28 novembre 2026) est rédigé avant que la carte ne change (état de l'unité, menaces, épaves du niveau),
    rangé au journal de bord, affiché pendant la descente (fgRapport) et signalé au journal du jeu à l'arrivée. */
 function descendre(niv,hasard,prep){
-  const rap=!prep&&typeof rapportMission==='function'?rapportMission():null,
-    envoi=()=>{if(rap&&typeof rapportEnvoye==='function')rapportEnvoye(rap);};
-  if(reduced||FORAGE){if(prep)prep();niveauSuivant(hasard);envoi();render();return;}
-  const A=Object.assign({},PAL),dep=fgCoupe(G.px,G.py);
-  if(prep)prep();niveauSuivant(hasard);envoi();
-  const arr=fgCoupe(G.px,G.py);
-  playForage(()=>{render();},niv,{palA:A,palB:Object.assign({},PAL),decD:dep,decA:arr,rap});}
-function skipForage(){const F=FORAGE;if(!F||F.ph>=4)return;
+  const rap=!prep&&typeof mHistoire.rapportMission==='function'?mHistoire.rapportMission():null,
+    envoi=()=>{if(rap&&typeof mHistoire.rapportEnvoye==='function')mHistoire.rapportEnvoye(rap);};
+  if(mBase.reduced||ET.FORAGE){if(prep)prep();mGeneration.niveauSuivant(hasard);envoi();ACC.render();return;}
+  const A=Object.assign({},ET.PAL),dep=fgCoupe(ET.G.px,ET.G.py);
+  if(prep)prep();mGeneration.niveauSuivant(hasard);envoi();
+  const arr=fgCoupe(ET.G.px,ET.G.py);
+  playForage(()=>{ACC.render();},niv,{palA:A,palB:Object.assign({},ET.PAL),decD:dep,decA:arr,rap});}
+function skipForage(){const F=ET.FORAGE;if(!F||F.ph>=4)return;
   // descente en aveugle : elle coûte, sans jamais tuer
-  if(F.jeu&&F.ph<2&&typeof G!=='undefined'&&G&&G.st){const dm=Math.max(0,Math.min(FG_PASSE_DM,Math.floor(G.st.vie)-1));G.st.vie-=dm;
+  if(F.jeu&&F.ph<2&&typeof ET.G!=='undefined'&&ET.G&&ET.G.st){const dm=Math.max(0,Math.min(FG_PASSE_DM,Math.floor(ET.G.st.vie)-1));ET.G.st.vie-=dm;
     F.perdu+=dm;F.passe=1;}
   F.ph=4;F.tFade=F.t;F.fadeLen=.35;}
 /* Mines du mini-jeu. Elles naissent une par une, juste sous le bas de l'écran : sept sur dix sont visées sur la route de la foreuse
@@ -329,9 +332,9 @@ function fgMines(F,dt){const bas=F.R*1.15;   // bien sous le bas de l'écran (0,
   for(const m of F.mines){if(!m.ok||Math.abs(m.y-F.d)>1.4||Math.abs(m.x-F.cx)>FG_R-1)continue;m.ok=0;F.touche++;F.stun=.45;F.imp=1.6;
     fgBoom(F,'impact');fgExploseMine(F,m);   /* la mine explose comme la foreuse : cratère, onde de choc, éclats */
     for(let i=0;i<8;i++)fgSmoke(F,m.x+fgRnd(-4,4),m.y+fgRnd(-2,2),fgRnd(-9,9),fgRnd(-6,3),fgRnd(1.2,2),1,2.4);
-    if(typeof G!=='undefined'&&G&&G.st){const dm=Math.min(FG_MINE_DM,G.st.vie);G.st.vie-=dm;F.perdu+=dm;
-      if(G.st.vie<=0&&!F.mort&&typeof sursisSauve==='function')sursisSauve();   // hack SURSIS (14g)
-      if(G.st.vie<=0&&!F.mort){F.mort=1;F.ph=5;F.tMort=F.t;F.flash=0;F.imp=2.6;F.pt.length=0;fgExploseForeuse(F);fgBoom(F,'perce');}}}
+    if(typeof ET.G!=='undefined'&&ET.G&&ET.G.st){const dm=Math.min(FG_MINE_DM,ET.G.st.vie);ET.G.st.vie-=dm;F.perdu+=dm;
+      if(ET.G.st.vie<=0&&!F.mort&&typeof mHacks.sursisSauve==='function')mHacks.sursisSauve();   // hack SURSIS (14g)
+      if(ET.G.st.vie<=0&&!F.mort){F.mort=1;F.ph=5;F.tMort=F.t;F.flash=0;F.imp=2.6;F.pt.length=0;fgExploseForeuse(F);fgBoom(F,'perce');}}}
   F.stun=Math.max(0,F.stun-dt);}
 /* L’amas naît juste sous le bas de l’écran quand la foreuse approche de sa profondeur, de 9 à 13 cases à côté de là où elle va (côté au hasard) :
    il faut tourner un peu pour passer dessus. Il est récolté si le puits le touche (moitié de largeur du puits + 2 cases). */
@@ -347,34 +350,34 @@ function fgAmas(F){
       A.c=fgAmasForme(ax,A.y,FG_AMAS_MAT);if(!A.loin&&A.c.length)F.amas={x:A.c[0].x,y:A.y,ok:1,A};}
     if(Math.abs(A.y-F.d)>5)continue;
     for(const c of A.c){if(!c.ok||Math.abs(c.y-F.d)>1.3||Math.abs(c.x-F.cx)>FG_R+1)continue;   // le puits touche ce caractère : +1
-      c.ok=0;F.recolte++;F.tRec=F.t;F.imp=Math.max(F.imp,.15);if(typeof G!=='undefined'&&G&&G.st)G.st.matiere=(G.st.matiere||0)+1;
-      if(F.recolte%4===1)try{SFX.spot();}catch(e){}
+      c.ok=0;F.recolte++;F.tRec=F.t;F.imp=Math.max(F.imp,.15);if(typeof ET.G!=='undefined'&&ET.G&&ET.G.st)mBase.matierePlus(1);
+      if(F.recolte%4===1)try{mSons.SFX.spot();}catch(e){}
       for(let i=0;i<3;i++)fgEmit(F,{type:'ch',x:c.x,y:c.y,vx:fgRnd(-14,14),vy:-fgRnd(4,14),g:26,life:fgRnd(.4,1),ch:'◆◇*·'[(Math.random()*4)|0],col:Math.random()<.35?F.pal.w:F.pal.a});}}
   if(F.amas&&F.amas.A)F.amas.ok=F.amas.A.c.some(c=>c.ok)?1:0;}
-function endForage(){const F=FORAGE;if(F&&F.snd)F.snd.stop();FORAGE=null;fgCv.hidden=true;$('forageSkip').hidden=true;
-  const cb=FG_CB;FG_CB=null;
+function endForage(){const F=ET.FORAGE;if(F&&F.snd)F.snd.stop();ET.FORAGE=null;fgCv.hidden=true;mBase.$('forageSkip').hidden=true;
+  const cb=ET.FG_CB;ET.FG_CB=null;
   // détruite pendant la descente : pas de niveau suivant
-  if(F&&F.mort){G.over={dead:true,forage:1};try{say('Une mine de trop : '+NOM_FOREUSE+' explose dans le puits.','warn');render();
-    }catch(e){}dead();return;}
-  try{render();}catch(e){}if(cb)cb();
-  if(F&&F.recolte&&typeof G!=='undefined'&&G&&!G.over){try{sayMore(`Amas de Matière {µ} récolté pendant la descente : +${F.recolte} (réserve : ${G.st.matiere}).`,'good');
-    render();}catch(e){}}
-  if(F&&F.jeu&&typeof G!=='undefined'&&G&&!G.over){try{sayMore(F.passe?`Descente à l’aveugle : −${F.perdu} vie.`:F.touche?`Descente : ${F.touche} mine${F.touche>1?'s':''} touchée${F.touche>1?'s':''}, −${F.perdu} vie.`:'Descente sans une égratignure : aucune mine touchée.',F.perdu?'warn':'good');
-    render();}catch(e){}}}
+  if(F&&F.mort){ET.G.over={dead:true,forage:1};try{mGeneration.say('Une mine de trop : '+ET.NOM_FOREUSE+' explose dans le puits.','warn');ACC.render();
+    }catch(e){}ACC.dead();return;}
+  try{ACC.render();}catch(e){}if(cb)cb();
+  if(F&&F.recolte&&typeof ET.G!=='undefined'&&ET.G&&!ET.G.over){try{mGeneration.sayMore(`Amas de Matière {µ} récolté pendant la descente : +${F.recolte} (réserve : ${ET.G.st.matiere}).`,'good');
+    ACC.render();}catch(e){}}
+  if(F&&F.jeu&&typeof ET.G!=='undefined'&&ET.G&&!ET.G.over){try{mGeneration.sayMore(F.passe?`Descente à l’aveugle : −${F.perdu} vie.`:F.touche?`Descente : ${F.touche} mine${F.touche>1?'s':''} touchée${F.touche>1?'s':''}, −${F.perdu} vie.`:'Descente sans une égratignure : aucune mine touchée.',F.perdu?'warn':'good');
+    ACC.render();}catch(e){}}}
 // diriger : flèches, Q et D, 4 et 6 du pavé numérique
-function fgKey(e,v){const F=FORAGE;if(!F)return;const k=(e.key||'').toLowerCase(),c=e.code||'';
+function fgKey(e,v){const F=ET.FORAGE;if(!F)return;const k=(e.key||'').toLowerCase(),c=e.code||'';
   // commandes inversées à la demande de l'utilisateur (21 novembre 2026) : la touche de gauche pousse la foreuse à droite, et l'inverse
   if(k==='arrowleft'||k==='q'||c==='Numpad4')F.kr=v;else if(k==='arrowright'||k==='d'||c==='Numpad6')F.kl=v;}
 addEventListener('keydown',e=>fgKey(e,1));
 addEventListener('keyup',e=>fgKey(e,0));
 // au doigt ou à la souris : maintenir d'un côté de la foreuse pour la tirer de ce côté
-function fgPointer(e,on){const F=FORAGE;if(!F)return;unlock();if(!on){F.kl=F.kr=0;return;}
+function fgPointer(e,on){const F=ET.FORAGE;if(!F)return;mSons.unlock();if(!on){F.kl=F.kr=0;return;}
   const s=(e.clientX*F.dpr-F.w/2)/F.cw+F.camX;F.kr=s<F.cx-1?1:0;F.kl=s>F.cx+1?1:0;}   // inversé aussi au doigt et à la souris
 fgCv.addEventListener('pointerdown',e=>fgPointer(e,true));
 fgCv.addEventListener('pointermove',e=>{if(e.buttons)fgPointer(e,true);});
 fgCv.addEventListener('pointerup',e=>fgPointer(e,false));
 fgCv.addEventListener('pointercancel',e=>fgPointer(e,false));
-function forageFrame(now){const F=FORAGE;if(!F)return;
+function forageFrame(now){const F=ET.FORAGE;if(!F)return;
   const t=(now-F.t0)/1000,dt=Math.min(.05,Math.max(.001,(now-F.last)/1000));F.last=now;F.t=t;
   const dPrev=F.d;
   // phase 0 : couchée sur le sol, moteur qui monte ; puis elle se cabre et plante son nez dans la terre
@@ -445,7 +448,7 @@ function forageFrame(now){const F=FORAGE;if(!F)return;
   if(F.ox==null&&F.decA){fgDecorCv(F,F.decA);if(F.decA.img&&F.fl-F.decA.h1<F.camY+F.R+3)F.ox=Math.round(F.cx);}
   if(!F.sansRendu)fgDraw(F,t);   // sansRendu : pour rejouer la scène en accéléré dans les essais (outils/scripts/test-forage.js)
   if(F.ph===4&&t>=F.tFade+F.fadeLen){endForage();return;}
-  raf20(forageFrame);}
+  mBase.raf20(forageFrame);}
 const fgGlyph=(F,ch,col)=>{let A=F.atl[col];if(!A)A=F.atl[col]={};let g=A[ch];
   if(!g){g=document.createElement('canvas');g.width=F.cw;g.height=F.chh;const x=g.getContext('2d');x.font=F.font;x.textAlign='center';
     x.textBaseline='middle';x.fillStyle=col;x.fillText(ch,F.cw/2,F.chh/2);A[ch]=g;}
@@ -577,8 +580,8 @@ function fgDrill(F,t){const th=F.th*Math.PI/180,co=Math.cos(th),si=Math.sin(th),
    caméra passe d'une rangée ou d'une colonne à la suivante, l'image est décalée d'autant. Le canevas est ensuite posé d'un
    bloc, à la place exacte des cases (largeur et hauteur de case entières : même position au pixel près). Le scintillement
    des filons, le tunnel creusé et le plancher passent par fgCell : ils sont suivis sans les énumérer.
-   FG_ROCHE_OFF = true : dessin direct, case par case (contrôle : outils/scripts/test-forage-cache.js). */
-let FG_ROCHE_OFF=false;
+   ET.FG_ROCHE_OFF = true : dessin direct, case par case (contrôle : outils/scripts/test-forage-cache.js). */
+ET.FG_ROCHE_OFF=false;
 // le caractère sur fond noir, d'une pièce : même image que « fond noir puis caractère », en un seul dessin
 function fgGlyphNoir(F,ch,col){const A=F.atlN||(F.atlN={}),k=ch+'\u0001'+col;let g=A[k];
   if(!g){g=document.createElement('canvas');g.width=F.cw;g.height=F.chh;const x=g.getContext('2d');x.fillStyle='#000';
@@ -588,7 +591,7 @@ function fgRoche(F){const x=F.x,{w,cw,chh}=F,r0=Math.floor(F.camY),c0=Math.floor
      position : quand la caméra tombait pile sur un demi-pixel, l'imprécision des calculs en arrondissait certaines vers le
      haut, d'autres vers le bas, et des rangées sautaient d'un pixel le temps d'une image (vu à 125 %, 26 novembre 2026). */
   const bx=Math.round((c0-F.camX)*cw+w/2),by=Math.round((r0-F.camY)*chh);
-  if(FG_ROCHE_OFF){for(let r=-1;r<=F.R;r++){const y=r0+r,py=by+r*chh;
+  if(ET.FG_ROCHE_OFF){for(let r=-1;r<=F.R;r++){const y=r0+r,py=by+r*chh;
     for(let c=0;c<F.C;c++){const xw=c0+c;if(fgCell(F,xw,y))x.drawImage(fgGlyph(F,F.oc,F.ok),bx+c*cw,py);}}return;}
   const NC=F.C,NR=F.R+2;let K=F.roc;
   if(!K||K.nc!==NC||K.nr!==NR||K.cw!==cw||K.chh!==chh){
@@ -683,11 +686,11 @@ function fgAnnonce(F,t){const x=F.x,{w,h}=F,[l1,l2]=F.jeu?['EXPLOSIFS DÉTECTÉS
     if(q>0)s=Math.min(s,Math.max(0,Math.min(1,((c+1)/(cols+2))*1.2+.25-q*1.6+H(c,r,2)*.15)));
     if(s<=0)continue;x.fillStyle='#000';x.fillRect(px,py,cw,chh);   // le fond noir n'existe que là où la case a commencé
     if(bord)continue;const [ch,cc,cadre]=cible(c,r),k=Math.floor(s*5);   // 0-1 rampe . i 0, 2-3 hasard sur pavé, 4 (s=1) figé
-    if(s>=1){if(ch!==' ')dosCar(x,ch,px,py,p,cc);continue;}
-    if(cadre){dosCar(x,FG_ANN_BLOC[Math.min(2,Math.floor(s*3))],px,py,p,col);continue;}
-    if(s<.45){const g=FG_ANN_RAMPE[Math.min(2,Math.floor(s/.45*3))];dosCar(x,g,px,py,p,gris);continue;}
+    if(s>=1){if(ch!==' ')mPoliceDos.dosCar(x,ch,px,py,p,cc);continue;}
+    if(cadre){mPoliceDos.dosCar(x,FG_ANN_BLOC[Math.min(2,Math.floor(s*3))],px,py,p,col);continue;}
+    if(s<.45){const g=FG_ANN_RAMPE[Math.min(2,Math.floor(s/.45*3))];mPoliceDos.dosCar(x,g,px,py,p,gris);continue;}
     const g=FG_ANN_GL[Math.floor(H(c,r,tic)*FG_ANN_GL.length)],fond=H(c,r,tic+7)<.5?col:gris;
-    if(H(c,r,tic+3)<.55)dosCar(x,g,px,py,p,'#000',fond);else dosCar(x,g,px,py,p,H(c,r,tic+5)<.5?col:blanc);}}
+    if(H(c,r,tic+3)<.55)mPoliceDos.dosCar(x,g,px,py,p,'#000',fond);else mPoliceDos.dosCar(x,g,px,py,p,H(c,r,tic+5)<.5?col:blanc);}}
 /* Rapport de mission et accusé de l'origine (28 novembre 2026, histoire du niveau 1) : à la descente du niveau 1, deux cadres de la
    même facture que l'annonce (police DOS, cases opaques sur fond noir, montée « . i 0 » puis caractères au hasard, rebord et bandes
    en « ░ ▒ ▓ █ », jamais d'alpha), à droite de l'écran, à côté de la coupe. Le rapport se forme de FG_RAP[0] à FG_RAP[1], l'accusé
@@ -707,11 +710,11 @@ function fgCadre(F,t,o){const x=F.x,{lignes,cols,x0,y0,p,col,txt,t0,t1,f0,f1,cou
     if(q>0)s=Math.min(s,Math.max(0,Math.min(1,((c+1)/(cols+2))*1.2+.25-q*1.6+H(c,r,2)*.15)));
     if(s<=0)continue;x.fillStyle='#000';x.fillRect(px,py,cw,chh);
     if(bord)continue;const [ch,cc,cadre]=cible(c,r);
-    if(s>=1){if(ch!==' ')dosCar(x,ch,px,py,p,cc);continue;}
-    if(cadre){dosCar(x,FG_ANN_BLOC[Math.min(2,Math.floor(s*3))],px,py,p,col);continue;}
-    if(s<.45){dosCar(x,FG_ANN_RAMPE[Math.min(2,Math.floor(s/.45*3))],px,py,p,gris);continue;}
+    if(s>=1){if(ch!==' ')mPoliceDos.dosCar(x,ch,px,py,p,cc);continue;}
+    if(cadre){mPoliceDos.dosCar(x,FG_ANN_BLOC[Math.min(2,Math.floor(s*3))],px,py,p,col);continue;}
+    if(s<.45){mPoliceDos.dosCar(x,FG_ANN_RAMPE[Math.min(2,Math.floor(s/.45*3))],px,py,p,gris);continue;}
     const g=FG_ANN_GL[Math.floor(H(c,r,tic)*FG_ANN_GL.length)],fond=H(c,r,tic+7)<.5?col:gris;
-    if(H(c,r,tic+3)<.55)dosCar(x,g,px,py,p,'#000',fond);else dosCar(x,g,px,py,p,H(c,r,tic+5)<.5?col:txt);}}
+    if(H(c,r,tic+3)<.55)mPoliceDos.dosCar(x,g,px,py,p,'#000',fond);else mPoliceDos.dosCar(x,g,px,py,p,H(c,r,tic+5)<.5?col:txt);}}
 function fgRapport(F,t){const R=F.rap;if(!R||F.mort||t<FG_RAP[0]||t>=FG_RAP[5])return;const {w,dpr}=F,p=fgAnnP(w,dpr),cw=8*p,chh=16*p,
     m=Math.round(20*dpr),sw=Math.round(8*dpr),lg=l=>Math.max(...l.map(s=>s.length)),c1=lg(R.r)+4,c2=lg(R.a)+4,cols=Math.max(c1,c2);
   // contre la coupe, à droite ; si l'écran est trop étroit, le cadre se cale au bord gauche de l'écran
@@ -730,7 +733,7 @@ function fgHud(F,t){const x=F.x,{w,h,dpr}=F,fs=Math.round(12*dpr),lh=Math.round(
     [`MATIÈRE    ${fall?'CAVERNE':F.ph===0?'SURFACE':M.n}`,F.ph===1&&M.d>2.5?F.pal.o:F.pal.g],
     [`DURETÉ     ${'▮'.repeat(nd)}${'▯'.repeat(5-nd)}`,F.pal.g],[`CAP        ${cap}`,F.pal.g],[`ROTATION   ${esp(rpm)} tr/min`,F.pal.g]];
   // la vie de la foreuse, à toutes les descentes
-  {const st=typeof G!=='undefined'&&G&&G.st;
+  {const st=typeof ET.G!=='undefined'&&ET.G&&ET.G.st;
     if(st){const v=Math.max(0,Math.round(st.vie)),mx=Math.max(1,Math.round(st.vieMax||100)),n=Math.max(0,Math.min(10,Math.ceil(v*10/mx)));
       L.push([`VIE        ${'▮'.repeat(n)}${'▯'.repeat(10-n)} ${v}/${mx}`,v*4<=mx?'#ff5a4a':v*2<=mx?F.pal.o:F.pal.w]);}}
   F.hudN=L.length+(F.jeu||F.amasY?1:0);   // lignes fixes du tableau (MINES ou RÉCOLTE comprises), sans les alertes qui clignotent
@@ -761,3 +764,5 @@ function fgHud(F,t){const x=F.x,{w,h,dpr}=F,fs=Math.round(12*dpr),lh=Math.round(
   const my=st+sh*Math.min(1,F.d/F.D0);x.fillStyle='#fff';
     x.fillRect(sx-Math.round(6*dpr),Math.round(my)-1,sw+Math.round(12*dpr),Math.max(2,Math.round(2*dpr)));
   x.textAlign='right';x.fillStyle=F.pal.g;x.fillText('COUPE',sx+sw,st-lh);}
+return {FG_MINE_DM,FG_PASSE_DM,FG_AMAS_MAT,FG_AMAS_PRES,FG_AMAS_LOIN,fgAmasForme,FG_ART,FG_MSK,FG_AC,FG_AB,FG_AOEIL,FG_RG,FG_RD,FG_MAT,FG_NIV,FG_ENT,FG_ANN_T0,FG_ANN_T1,FG_ANNONCE,FG_T0,FG_PLG,FG_CAV,FG_R,FG_POSE,FG_FONT,FG_JEU_VIT,FG_JEU_ACC,FG_JEU_VMAX,FG_SMOKE,FG_M,profNiv,fgCv,fgx,fgMix,fgH,fgNz,fgNz2,fgMat,fgDur,fgSonde,FG_PS,fgLerp,fgGris,fgStart,fgMC,fgTrace,fgCreuse,fgLoc,fgCell,fgEmit,fgRnd,fgSmoke,fgIci,fgChips,fgSparks,fgSound,fgBoom,FG_TW,FG_HM,FG_DM,FG_EAU_BAS,FG_EAU_FOND,FG_MACH,fgCoupe,fgDecorCv,fgDecor,playForage,descendre,skipForage,FG_MDX,FG_MDY,fgMLibre,fgMPose,fgMines,fgAmas,endForage,fgKey,fgPointer,forageFrame,fgGlyph,fgPut,FG_MORT,FG_NOIR0,FG_FEU,FG_DENSE,FG_ABIME,fgK,fgExE,fgRoc,fgExDegat,fgExRoc,fgExFeu,fgExplose,fgExploseForeuse,fgExploseMine,fgFond,fgChauffe,fgExAvance,fgExPut,fgExCases,fgExDebris,fgExNoir,fgEteint,fgDrill,fgGlyphNoir,fgRoche,fgDraw,FG_ANN_GL,FG_ANN_FIN,FG_ANN_COLS,FG_ANN_REF,fgAnnP,FG_ANN_RAMPE,FG_ANN_BLOC,fgAnnonce,FG_RAP,fgRapCar,fgCadre,fgRapport,fgHud};
+});

@@ -18,7 +18,7 @@
     c.hp=pvDe(BEASTS[c.sp]);bat(2);v('soudeur : ne dépasse pas la vie maximale',c.hp===pvDe(BEASTS[c.sp]));}
   // englueur
   arene();{bete('englueur',33,24,true);let glu=0;for(let k=0;k<20;k++){pass(100);glu=Math.max(glu,G.eff.glu||0);}v('englueur : englue la foreuse à distance',glu>0,`glu ${glu} battements`);
-    G.eff.glu=3;v('foreuse engluée : pas deux fois plus longs',stepDur(GROUND,false)===2*DUR.pas*5/robotVit());}
+    G.eff.glu=3;v('foreuse engluée : pas deux fois plus longs',stepDur(GROUND,false)===2*robotPas());}
   // gardien
   arene();{const g=bete('gardien',31,24,true);bat(6);v('gardien : frappe la foreuse au contact',G.st.vie<1000,`vie 1000 → ${G.st.vie}`);}
   // navette et garde, sur une grande base

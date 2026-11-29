@@ -19,7 +19,8 @@ page = page.replace('<link rel="stylesheet" href="style.css">', '<link rel="styl
 # l'intro du jeu ne doit pas se lancer sur le banc : on la marque « déjà vue » avant que le jeu ne démarre
 assert '<script src="js/00-base.js"></script>' in page
 page = page.replace('<script src="js/00-base.js"></script>', "<script>try{localStorage.setItem('np-intro','vu');}catch(e){}</script>\n<script src=\"js/00-base.js\"></script>")
-page = page.rstrip() + '\n<script src="banc.js"></script>\n'   # les archives (resultats.js) ont été retirées le 22 novembre 2026
+# refonte du 29 novembre 2026 : le jeu n'a plus de noms globaux ; le banc, outil d'essai, les fait exposer (NP.exposer, 00a-noyau.js)
+page = page.rstrip() + '\n<script>NP.exposer();</script>\n<script src="banc.js"></script>\n'   # les archives (resultats.js) ont été retirées le 22 novembre 2026
 (dest / 'index.html').write_text(page, encoding='utf-8')
 shutil.copy(R / 'src' / 'style.css', dest / 'style.css')
 for f in sorted((R / 'src' / 'js').glob('*.js')):

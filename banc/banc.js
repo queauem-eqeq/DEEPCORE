@@ -5,9 +5,8 @@
    window.BANC expose serie(cfg, n) et essai(cfg) pour les lancer aussi depuis un script (outils/banc_series.py). */
 (() => {
 const $b=id=>document.getElementById(id),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const vrai={render,addFx,say,sayMore};
-dead=()=>{if(G.over)G.over.boom=true;};                        // pas d'explosion ni d'écran de fin sur le banc
-function muet(on){if(on){render=()=>{};addFx=()=>{};say=(m,c)=>{G.msg={m,c:c||''};};sayMore=say;}else{render=vrai.render;addFx=vrai.addFx;say=vrai.say;sayMore=vrai.sayMore;}}
+SANS_FIN=true;                                                 // pas d'explosion ni d'écran de fin sur le banc (interrupteurs du moteur, 00-base)
+function muet(on){MUET=!!on;}
 const ESP=()=>[{key:'puce',n:SPECIES[0].n,ic:'an0r'},...BEASTS.map((b,i)=>({key:b.key,n:b.n,ic:'bz'+i+'r'}))];
 /* Reliefs d'essai du banc : les six reliefs des anciens biomes du jeu, gardés ici le 16 novembre 2026 quand la descente a été
    retirée, pour que les mesures déjà archivées restent comparables. Ce sont des terrains de mesure, pas du contenu de jeu. */
@@ -123,14 +122,14 @@ function lancer(){if(COURS)return;finJeu();const cfg=lire(),N=Math.max(1,Math.mi
   const tranche=()=>{if(!COURS)return;const t0=performance.now();while(l.length<N&&performance.now()-t0<45)l.push(essai(cfg));
     etat(`Série en cours : ${l.length} / ${N} essais`);$b('bbarre').style.width=(100*l.length/N)+'%';
     if(l.length<N){COURS.tm=setTimeout(tranche,0);return;}
-    const r=bilan(cfg,l);SESSION.push({cfg,res:r});garde();tables();carteRes(cfg,r);etat('Série terminée.','ok');stop();carte(cfg);vrai.render();};
+    const r=bilan(cfg,l);SESSION.push({cfg,res:r});garde();tables();carteRes(cfg,r);etat('Série terminée.','ok');stop();carte(cfg);render();};
   tranche();}
 function voir(){if(COURS)return;finJeu();const cfg=lire();if(!Object.keys(cfg.ennemis).length&&cfg.pilote==='chasse'){etat('Choisissez au moins un ennemi.','bad');return;}
-  muet(true);carte(cfg);muet(false);fog=$b('bfog').checked;computeFOV();vrai.render();
+  muet(true);carte(cfg);muet(false);fog=$b('bfog').checked;computeFOV();render();
   const n0=vivants().length,v0=G.st.vie;let n=0;COURS={tm:0};$b('bgo').disabled=true;$b('bvoir').disabled=true;$b('bstop').disabled=false;etat('Combat en cours…');
   const tic=()=>{if(!COURS)return;const suite=n++<LIMITE&&pas(cfg);
     if(suite){COURS.tm=setTimeout(tic,+$b('bvit').value);return;}
-    const r=bilan(cfg,[fin(cfg,n0,v0)]);carteRes(cfg,r);etat(r.vic?'Victoire.':r.mort?'Foreuse détruite.':'Combat inachevé.',r.vic?'ok':'bad');stop();vrai.render();};
+    const r=bilan(cfg,[fin(cfg,n0,v0)]);carteRes(cfg,r);etat(r.vic?'Victoire.':r.mort?'Foreuse détruite.':'Combat inachevé.',r.vic?'ok':'bad');stop();render();};
   tic();}
 
 /* Générer (22 novembre 2026) : la même arène que « Voir un combat », mais c'est vous qui jouez, au clavier et à la souris comme
@@ -140,10 +139,10 @@ const GEN_CONSO=2;
 function generer(){if(COURS)stop();const cfg=Object.assign(lire(),{conso:{}});for(const k in CONSO)cfg.conso[k]=GEN_CONSO;
   muet(true);carte(cfg);muet(false);fog=$b('bfog').checked;started=true;$('overlay').hidden=true;
   document.body.classList.add('joue');$('fd-sac').open=true;resize();   // la colonne du jeu revient, inventaire ouvert
-  try{SAC_H='';INV_H=null;sacFix();}catch(e){}computeFOV();vrai.render();
+  try{SAC_H='';INV_H=null;sacFix();}catch(e){}computeFOV();render();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();   // les touches vont au jeu, pas au panneau
   etat('À vous de jouer : déplacements au clavier ou à la souris, I inventaire, T équipement.','ok');}
-deployerForeuse=()=>{$('overlay').hidden=true;generer();};   // sur le banc, « Déployer une nouvelle foreuse » relance l'arène
+deployer=()=>{$('overlay').hidden=true;generer();};   // sur le banc, « Déployer une nouvelle foreuse » relance l'arène
 
 function monter(){
   const p=document.createElement('aside');p.className='banc';p.id='banc';
@@ -174,7 +173,7 @@ function monter(){
   document.querySelector('.game').appendChild(p);document.body.classList.add('surbanc');
   p.addEventListener('keydown',e=>e.stopPropagation());p.addEventListener('keyup',e=>e.stopPropagation());
   for(const k of ['essai','res'])$b('bt-'+k).onclick=()=>onglet(k);
-  $b('bgo').onclick=lancer;$b('bvoir').onclick=voir;$b('bgen').onclick=generer;$b('bstop').onclick=()=>{stop();etat('Arrêté.');vrai.render();};
+  $b('bgo').onclick=lancer;$b('bvoir').onclick=voir;$b('bgen').onclick=generer;$b('bstop').onclick=()=>{stop();etat('Arrêté.');render();};
   $b('bzero').onclick=()=>ESP().forEach(s=>{$b('bq-'+s.key).value=0;});
   p.addEventListener('change',e=>{if(e.target.classList.contains('bacc')&&document.querySelectorAll('.bacc:checked').length>3){e.target.checked=false;etat('Trois accessoires au plus.','bad');}});
   $b('bvide').onclick=()=>{SESSION=[];garde();tables();};
@@ -183,7 +182,7 @@ function monter(){
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$b('bcopie').textContent='Copié';},()=>{$b('bcopie').textContent='Copie impossible ici';});setTimeout(()=>{$b('bcopie').textContent='Copier le tableau';},1800);};
   p.addEventListener('click',e=>{const tr=e.target.closest('tr[data-src]');if(!tr)return;
     if(tr.dataset.src==='s')poser(SESSION[+tr.dataset.i].cfg);});
-  $b('bq-crabos').value=2;tables();resize();carte(lire());fog=false;computeFOV();vrai.render();}
+  $b('bq-crabos').value=2;tables();resize();carte(lire());fog=false;computeFOV();render();}
 // le jeu démarre seul (15-intro) ; on attend qu'il soit prêt, on coupe l'intro et le son, puis on monte le banc
 const attente=setInterval(()=>{if(typeof G==='undefined'||!G||!G.t||typeof ICON==='undefined'||!ICON.an0r)return;clearInterval(attente);
   const sansIntro=()=>{try{if(INTRO)skipIntro();}catch(e){}$('introCv').hidden=true;$('introSkip').hidden=true;};

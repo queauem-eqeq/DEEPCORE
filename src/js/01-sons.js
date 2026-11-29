@@ -1,37 +1,39 @@
+NP.module('sons',function(NP,ET,ACC){
+Object.assign(NP.m.sons,{audio,tone,noiz,souffle,sAlea,unlock});
 /* ---------- Sons (synthèse Web Audio) ---------- */
-let AC=null,MASTER=null,SND={on:true,vol:60},unlocked=false;
-try{const v=JSON.parse(localStorage.getItem('np-son')||'null');if(v&&typeof v.vol==='number')SND=v;}catch(e){}
+ET.AC=null,ET.MASTER=null,ET.SND={on:true,vol:60},ET.unlocked=false;
+try{const v=JSON.parse(localStorage.getItem('np-son')||'null');if(v&&typeof v.vol==='number')ET.SND=v;}catch(e){}
 function audio(){
-  if(!unlocked||!SND.on)return null;
-  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();
+  if(!ET.unlocked||!ET.SND.on)return null;
+  if(!ET.AC){try{ET.AC=new (window.AudioContext||window.webkitAudioContext)();ET.MASTER=ET.AC.createGain();
     // limiteur en sortie : quand plusieurs sons forts se superposent (tonnerres, rentrée), le total ne sature plus
-    const lim=AC.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;
+    const lim=ET.AC.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;
       lim.release.value=.25;
-    MASTER.connect(lim);lim.connect(AC.destination);}catch(e){return null;}}
-  if(AC.state==='suspended')AC.resume();MASTER.gain.value=SND.vol/100*.8;return AC;}
+    ET.MASTER.connect(lim);lim.connect(ET.AC.destination);}catch(e){return null;}}
+  if(ET.AC.state==='suspended')ET.AC.resume();ET.MASTER.gain.value=ET.SND.vol/100*.8;return ET.AC;}
 function tone(f,dur,type,g,f2,delay){const a=audio();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),v=a.createGain();
   o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.008);v.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(v);v.connect(MASTER);o.start(t);o.stop(t+dur+.02);}
-let NB=null;
+  o.connect(v);v.connect(ET.MASTER);o.start(t);o.stop(t+dur+.02);}
+ET.NB=null;
 function noiz(dur,g,freq,ftype,delay,f2){const a=audio();if(!a)return;const t=a.currentTime+(delay||0);
-  if(!NB){NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-  const src=a.createBufferSource(),fl=a.createBiquadFilter(),v=a.createGain();src.buffer=NB;
+  if(!ET.NB){ET.NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=ET.NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+  const src=a.createBufferSource(),fl=a.createBiquadFilter(),v=a.createGain();src.buffer=ET.NB;
   fl.type=ftype||'lowpass';fl.frequency.setValueAtTime(freq,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);
   // attaque de 6 ms : pas de clic au démarrage
   v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g,t+Math.min(.006,dur/4));
     v.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  src.connect(fl);fl.connect(v);v.connect(MASTER);src.start(t,Math.random()*.5);src.stop(t+dur+.02);}
+  src.connect(fl);fl.connect(v);v.connect(ET.MASTER);src.start(t,Math.random()*.5);src.stop(t+dur+.02);}
 // Souffle : bruit en bande large, montée et descente lentes et linéaires (aucun transitoire, donc aucun crépitement)
-function souffle(dur,g,f1,f2,att,delay){const a=audio();if(!a)return;const t=a.currentTime+(delay||0);if(!NB)noiz(.01,.0001,1000);
-  const src=a.createBufferSource(),fl=a.createBiquadFilter(),bas=a.createBiquadFilter(),v=a.createGain();src.buffer=NB;
+function souffle(dur,g,f1,f2,att,delay){const a=audio();if(!a)return;const t=a.currentTime+(delay||0);if(!ET.NB)noiz(.01,.0001,1000);
+  const src=a.createBufferSource(),fl=a.createBiquadFilter(),bas=a.createBiquadFilter(),v=a.createGain();src.buffer=ET.NB;
   fl.type='bandpass';fl.Q.value=.7;fl.frequency.setValueAtTime(f1,t);fl.frequency.linearRampToValueAtTime(f2,t+dur);
   bas.type='lowpass';bas.frequency.value=5000;
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+att);v.gain.linearRampToValueAtTime(0,t+dur);
-  src.connect(fl);fl.connect(bas);bas.connect(v);v.connect(MASTER);src.start(t,Math.random()*.5);src.stop(t+dur+.02);}
+  src.connect(fl);fl.connect(bas);bas.connect(v);v.connect(ET.MASTER);src.start(t,Math.random()*.5);src.stop(t+dur+.02);}
 // hasard propre aux variations de sons : il ne consomme pas celui du jeu (une partie rejouée reste identique)
-let SGRAINE=(Date.now()^0x9e3779b9)>>>0;
-function sAlea(){SGRAINE=(SGRAINE*1664525+1013904223)>>>0;return SGRAINE/4294967296;}
+ET.SGRAINE=(Date.now()^0x9e3779b9)>>>0;
+function sAlea(){ET.SGRAINE=(ET.SGRAINE*1664525+1013904223)>>>0;return ET.SGRAINE/4294967296;}
 const SFX={
   step(){noiz(.06,.12,700);tone(62,.05,'square',.035);},
   // Herbe : froufrou — trois coups de brosse décalés, filtrés en bande montante, légèrement tirés au hasard
@@ -163,34 +165,35 @@ const SFX={
   hyper(){tone(700,1,'sawtooth',.05,55);noiz(1.1,.13,3200,'bandpass',0,180);},
   hum(){tone(55,2.2,'sine',.06);tone(110,2.2,'sine',.02);},
   approach(){tone(70,3,'sawtooth',.035,150);noiz(3,.05,300,'lowpass',0,900);},
-  reentry(dur,pk){const a=audio();if(!a)return;if(!NB)noiz(.01,.0001,100);const t=a.currentTime;
-    const src=a.createBufferSource(),fl=a.createBiquadFilter(),v=a.createGain();src.buffer=NB;src.loop=true;fl.type='lowpass';
+  reentry(dur,pk){const a=audio();if(!a)return;if(!ET.NB)noiz(.01,.0001,100);const t=a.currentTime;
+    const src=a.createBufferSource(),fl=a.createBiquadFilter(),v=a.createGain();src.buffer=ET.NB;src.loop=true;fl.type='lowpass';
     fl.frequency.setValueAtTime(180,t);fl.frequency.exponentialRampToValueAtTime(1500,t+pk);
       fl.frequency.exponentialRampToValueAtTime(220,t+dur);
     v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.38,t+pk);v.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    src.connect(fl);fl.connect(v);v.connect(MASTER);src.start(t);src.stop(t+dur+.05);
+    src.connect(fl);fl.connect(v);v.connect(ET.MASTER);src.start(t);src.stop(t+dur+.05);
     const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(36,t);
       o.frequency.linearRampToValueAtTime(64,t+pk);o.frequency.linearRampToValueAtTime(40,t+dur);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+pk);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-      o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+dur+.05);},
+      o.connect(g);g.connect(ET.MASTER);o.start(t);o.stop(t+dur+.05);},
   // tonnerre : claquement, puis long grondement qui roule (bouffées irrégulières de bruit grave)
   // un tonnerre qui suit de près le précédent ne rejoue que son claquement (sinon les grondements s'empilent et saturent)
   thunder(){const a=audio();if(!a)return;const now=a.currentTime;
     if(SFX.lastThunder&&now-SFX.lastThunder<1.6){noiz(.2,.22,1400,'bandpass',0,500);return;}SFX.lastThunder=now;noiz(.12,.3,3000,'lowpass');
     noiz(.25,.35,1400,'bandpass',.02,500);
     const t=a.currentTime+.05,dur=3.4+Math.random()*.8,src=a.createBufferSource(),fl=a.createBiquadFilter(),v=a.createGain();
-    src.buffer=NB;src.loop=true;fl.type='lowpass';fl.Q.value=.7;fl.frequency.setValueAtTime(420,t);
+    src.buffer=ET.NB;src.loop=true;fl.type='lowpass';fl.Q.value=.7;fl.frequency.setValueAtTime(420,t);
       fl.frequency.exponentialRampToValueAtTime(70,t+dur);
     v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(.55,t+.12);let u=t+.12;
     // roulements
     while(u<t+dur-.4){u+=.25+Math.random()*.45;v.gain.linearRampToValueAtTime(Math.max(.05,.5*(1-(u-t)/dur))*(.45+Math.random()*.7),u);}
-    v.gain.exponentialRampToValueAtTime(0.0001,t+dur);src.connect(fl);fl.connect(v);v.connect(MASTER);src.start(t,Math.random()*.5);
+    v.gain.exponentialRampToValueAtTime(0.0001,t+dur);src.connect(fl);fl.connect(v);v.connect(ET.MASTER);src.start(t,Math.random()*.5);
       src.stop(t+dur+.05);
     tone(48,1.6,'sine',.22,30,.04);},
   thrust(){noiz(4,.12,900,'lowpass',0,160);tone(62,4,'square',.03,38);},
   touchdown(){tone(72,.35,'square',.13,38);noiz(.6,.22,700,'lowpass',0,90);noiz(.3,.08,3000,'highpass',.05);},
   done(){[440,554,659,880].forEach((f,i)=>tone(f,.35,'triangle',.06,null,i*.06));}
 };
-function unlock(){unlocked=true;audio();}
+function unlock(){ET.unlocked=true;audio();}
 addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
-
+return {audio,tone,noiz,souffle,sAlea,SFX,unlock};
+});

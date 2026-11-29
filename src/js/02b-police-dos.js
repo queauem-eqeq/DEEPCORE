@@ -1,3 +1,5 @@
+NP.module('policeDos',function(NP,ET,ACC){
+Object.assign(NP.m.policeDos,{dosCar,dosTexte});
 /* ---------- Police DOS (23 novembre 2026) ----------
    Modern DOS 8x16 de Jayvee Enaguas (version 20190101.02), d'après les polices IBM VGA 8x16 et Verite 8x16 des PC :
    domaine public (CC0 1.0), bitmaps tirés du paquet pcface de Susam Pal (MIT ou CC0). Jeu de caractères CP437, plus quelques
@@ -9,3 +11,5 @@ const dosGlyphe=c=>DOS16[c]||DOS16[c.toUpperCase()]||DOS16['?'];
 function dosCar(cx,c,x,y,p,col,fond){const h=dosGlyphe(c);if(fond){cx.fillStyle=fond;cx.fillRect(x,y,8*p,16*p);}cx.fillStyle=col;
   for(let j=0;j<16;j++){const b=parseInt(h.substr(j*2,2),16);if(!b)continue;for(let i=0;i<8;i++)if(b&(128>>i))cx.fillRect(x+i*p,y+j*p,p,p);}}
 function dosTexte(cx,t,x,y,p,col,fond){for(let i=0;i<t.length;i++)dosCar(cx,t[i],x+i*8*p,y,p,col,fond);}
+return {DOS16,dosGlyphe,dosCar,dosTexte};
+});
