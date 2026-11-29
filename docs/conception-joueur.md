@@ -140,7 +140,7 @@ ni au FABLAB.
 | SURSIS | Noyau | à 0 de vie, survit une fois à 1 PV ; le hack s'efface | | | | |
 | HÉRITAGE | Noyau | à la destruction, ce hack et l'autre hack équipé de meilleur rang passent à la foreuse suivante (`np-heritage`, vidée à la réception) ; ne donne rien d'autre | | | | |
 
-- **Mort décidée à un seul endroit** : `mortForeuse()` (08-faune), appelée par les coups, le poison, les mines, les lasers, la charge
+- **Mort décidée à un seul endroit** : `mortForeuse()` (08-faune), appelée par les coups, les mines, les lasers, la charge
   sismique ; la descente (14b) appelle SURSIS elle-même. HÉRITAGE s'enregistre dans `dead()` ; la foreuse suivante reçoit les hacks
   équipés (dans l'inventaire si un emplacement manque).
 - **Lab** : bouton **Hacks** (un choix parmi 3 au rang du niveau, comme au terminal) ; Lab → Items : famille « Hacks (lecture) ».

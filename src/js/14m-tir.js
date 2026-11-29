@@ -136,7 +136,6 @@ function tirFeu(tx,ty){if(!ET.G||ET.G.over||ET.PHASE)return false;const k=tirArm
     dur:k==='laser'?380:k==='lanceflamme'?480:vol+260,vol,g:Math.random()*1000});
   (mSons.SFX[TIR_SON[k]]||mSons.SFX.coup)();
   mGeneration.say(`${TIR_NOM[k]} : ${msgs.length?msgs.join(' ; '):T.mur&&!vict.length?'le tir s’écrase sur l’obstacle':'aucune cible touchée'}.`,abat?'good':msgs.length?'warn':'');
-  if(window.TIR_STATS){window.TIR_STATS.tirs++;window.TIR_STATS.energie+=cout;}
   // tir, fin (29 novembre 2026) : les créatures restent montrées où elles étaient tant que le projectile vole (10-rendu)
   mRendu.vueReset();if(vol>0){mRendu.vueGel(vol);ET.VUE_GARDE=true;}
   mVisionDeplacementForage.pass(mVisionDeplacementForage.DUR.coup);mVisionDeplacementForage.computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return true;}

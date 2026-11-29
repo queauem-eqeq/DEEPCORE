@@ -164,7 +164,6 @@ ACC.side=function side(){
     // à l'arrêt et que la vie remonte vite (G.reposT, survieTick)
     if(st.fuel<=0)l.push('<span style="color:var(--life)">À SEC</span>');
     else if(ET.G.reposT===ET.G.turn&&st.vie<st.vieMax)l.push('<span style="color:var(--c2)">Repos</span>');
-    if(E.poison>0)l.push(`<span style="color:var(--life)">Poison ${E.poison}</span>`);
     if(E.glu>0)l.push(`Englué ${E.glu}`);
     {const sl=mVisionDeplacementForage.SLOW[ET.G.t[mBase.idx(ET.G.px,ET.G.py)]];if(sl)l.push(`Ralenti ×${sl}`);}   // dans l'eau (28 novembre 2026)
     if(E.berserk>0)l.push(`<span style="color:var(--life)">Surrégime ${E.berserk}</span>`);

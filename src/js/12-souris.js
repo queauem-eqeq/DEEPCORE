@@ -112,7 +112,7 @@ function exploreEvent(E){
   if(ET.G.choix)for(const g of ET.G.choix)if(g.on&&!EXPL_VIT.has(g)&&g.c.some(i=>ET.vis[i])){EXPL_VIT.add(g);
     return 'vitrines en vue : à vous de choisir le lot';}
   if(ET.G.sites.filter(s=>s.seen).length>E.sites)return 'site de forage repéré';
-  const ef=ET.G.eff||{};if(ef.poison>0||ef.glu>0)return ''+ET.NOM_FOREUSE+' subit un effet';
+  const ef=ET.G.eff||{};if(ef.glu>0)return ''+ET.NOM_FOREUSE+' subit un effet';
   if(ET.G.msg&&ET.G.msg.c==='warn')return 'alerte';
   return null;}
 function stopExplore(m,c){if(!ET.EXPL)return;clearTimeout(ET.EXPL.tm);ET.EXPL=null;mBase.$('explBtn').classList.remove('on');

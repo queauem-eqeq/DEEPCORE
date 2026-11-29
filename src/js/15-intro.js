@@ -332,7 +332,9 @@ const SAUVE_CONV={1(){
   if(ET.G.fv!==2){ET.G.fv=2;ET.G.blood={};mFaune.spawnGroupes();}
   // refonte : un tir brûle 1 Matière ; une partie en cours reçoit de quoi tirer
   if((ET.G.st.matiere||0)<mBase.REGLES.MATIERE_DEPART)ET.G.st.matiere=mBase.REGLES.MATIERE_DEPART;
-  ET.G.st.matiere=Math.min(ET.G.st.matiere,mBase.REGLES.MATIERE_MAX);}};
+  ET.G.st.matiere=Math.min(ET.G.st.matiere,mBase.REGLES.MATIERE_MAX);},
+2(){   // le poison de la foreuse a été retiré (aucun ennemi ne l'infligeait plus) : une partie plus ancienne n'en garde pas la trace
+  if(ET.G.eff){delete ET.G.eff.poison;delete ET.G.eff.pdmg;}}};
 function start(data){
   mTuilesEditables.buildTiles();mReglages.buildGen();mGroupes.buildLife();
   // partie reprise à chaud : la carte garde la taille qu'elle avait

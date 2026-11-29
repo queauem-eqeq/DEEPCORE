@@ -77,7 +77,7 @@ function pas(cfg){if(G.over)return false;
 /* --- un essai, une série --- */
 const LIMITE=900;
 function fin(cfg,n0,v0){const reste=vivants().length,mort=!!(G.over&&G.over.dead),E=G.eff||{};
-  const vie=mort?0:Math.max(0,G.st.vie-(E.poison>0?E.poison*(E.pdmg||0):0));
+  const vie=mort?0:Math.max(0,G.st.vie);
   const ok=cfg.pilote==='traversee'?!!(G.sites[0]&&G.sites[0].x===G.px&&G.sites[0].y===G.py):!reste;
   return {issue:mort?'mort':ok?'victoire':'incomplet',vie,v0,tues:n0-reste,n0,bat:(G.time||0)/100,cons:CONS_N};}
 function essai(cfg){muet(true);const son=SND.on;SND.on=false;try{carte(cfg);const n0=vivants().length,v0=G.st.vie;let n=0;while(n++<LIMITE&&pas(cfg)){}return fin(cfg,n0,v0);}finally{SND.on=son;muet(false);}}

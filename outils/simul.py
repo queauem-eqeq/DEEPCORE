@@ -134,7 +134,7 @@ const duel = (nom, pose, kit) => { let vic = 0, vie = 0, bat = 0;
       if (!b) { waitTurn(); continue; }
       const dx = Math.sign(b.x - G.px), dy = Math.sign(b.y - G.py), t0 = G.time;
       tryMove(dx, dy); if (G.time === t0) { tryMove(dx, 0); if (G.time === t0) { tryMove(0, dy); if (G.time === t0) waitTurn(); } } }
-    if (!G.over && !G.beasts.length && !G.amb.length) { vic++; vie += G.st.vie - (G.eff.poison > 0 ? G.eff.poison * (G.eff.pdmg || 0) : 0); }
+    if (!G.over && !G.beasts.length && !G.amb.length) { vic++; vie += G.st.vie; }
     bat += G.time / 100; }
   out[nom] = `${Math.round(100 * vic / N)} % de victoires · vie restante ${vic ? Math.round(vie / vic) : '—'} · ${Math.round(bat / N)} battements`; };
 const seul = (sp, d) => () => { G.beasts.push(bete(sp, 30 + (d || 6), 32)); };

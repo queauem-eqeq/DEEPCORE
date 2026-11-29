@@ -178,7 +178,7 @@ const BEASTS=[
      "................",
      "................"]},
   {n:'Relais',key:'cafar',nb:12,role:'En bande de 2 à 4 ; ce qu’un membre voit, la bande le sait',dpas:75,dcoup:100,pv:10,dmin:2,dmax:4,pre:50,def:10,
-    crit:2,pack:true,alarm:false,
+    crit:2,pack:true,
    // dessin robotique adopté comme norme le 17 novembre 2026
    sec:true,rows:["................",
      "................",
