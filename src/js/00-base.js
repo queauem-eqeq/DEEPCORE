@@ -1,3 +1,5 @@
+NP.module('base',function(NP,ET,ACC){
+Object.assign(NP.m.base,{setSize,raf20});
 /* Règles de survie (28 novembre 2026, chantier « Survie », bloc B : valeurs arbitrées par l'utilisateur). Une constante par règle.
    Fuel : jauge qui baisse en permanence ; à sec, la coque se dégrade et rien ne la répare plus. Vie : remonte seule, lentement en
    marche, vite au repos (à l'arrêt, en passant un tour). Lus par 08-faune (survieTick), 07 (gisements, descente), 09 (éclats,
@@ -25,14 +27,14 @@ const REGLES={
    destruction de la foreuse (pas à une partie recommencée). Gardé dans np-unite (et dans la base de l'artefact, avec le journal de
    bord : 14l-histoire.js). NOM_FOREUSE est VIVANT : il change au début d'une partie (uniteApplique, 14l) ; les textes construits au
    chargement (rôles des BEASTS, descriptions des objets, aides) sont réécrits à ce moment-là. */
-let UNITE_NUM=467;try{const v=parseInt(localStorage.getItem('np-unite')||'',10);if(v>=467&&v<100000)UNITE_NUM=v;}catch(e){}
-let NOM_FOREUSE='F'+UNITE_NUM; // nom de l'unité, utilisé dans les messages du journal
-let W=96,H=64;const NSITES=1,S=32;   // un seul site de forage par carte (13 novembre 2026)
+ET.UNITE_NUM=467;try{const v=parseInt(localStorage.getItem('np-unite')||'',10);if(v>=467&&v<100000)ET.UNITE_NUM=v;}catch(e){}
+ET.NOM_FOREUSE='F'+ET.UNITE_NUM; // nom de l'unité, utilisé dans les messages du journal
+ET.W=96,ET.H=64;const NSITES=1,S=32;   // un seul site de forage par carte (13 novembre 2026)
 // Taille de la carte : réglage « Taille » de Génération, de 1 à 5 ; 4 = la taille d'origine (96 × 64)
 const SIZES=[null,[32,22],[48,32],[72,48],[96,64],[144,96]];
-function setSize(n){const s=SIZES[n]||SIZES[4];W=s[0];H=s[1];F=W/96;}
+function setSize(n){const s=SIZES[n]||SIZES[4];ET.W=s[0];ET.H=s[1];ET.F=ET.W/96;}
 // Échelle de génération : 1 pour une planète de 96 × 64 (taille actuelle) ; les tailles de relief, lacs et distances suivent
-let F=W/96;const SZ=(v,mn)=>Math.max(mn||2,Math.round(v*F));
+ET.F=ET.W/96;const SZ=(v,mn)=>Math.max(mn||2,Math.round(v*ET.F));
 // 23 à 30 : machines (07f-machines)
 // SECRET = porte dérobée : en tout point un mur, jusqu'à ce qu'on la découvre en se reposant à côté
 // LOCK = porte verrouillée (19 novembre 2026) : un mur tant qu'on n'a pas de clé
@@ -62,20 +64,20 @@ const RECETTE_NIV=n=>NIVEAUX[nivBorne(n)].recette,   // la recette de chaque niv
   NIV_RECETTE=r=>Math.max(1,NIVEAUX.findIndex(v=>v&&v.recette===r));   // et l'inverse (recette « classique » : niveau 1)
 const DIRN=['est','ouest','sud','nord','sud-est','nord-est','sud-ouest','nord-ouest'];
 // (la table STATS de la colonne a disparu avec le sous-menu Statistiques, le 15 novembre 2026)
-let VISEE=null;   // visée d'une charge sismique en cours : {i, x, y} — voir 14-inventaire.js
+ET.VISEE=null;   // visée d'une charge sismique en cours : {i, x, y} — voir 14-inventaire.js
 /* Visée longue du phaseur (26 novembre 2026) : {x, y} — la foreuse est démontée, on choisit où elle se reforme, n'importe où
    sur le terrain déjà découvert. La vue suit le viseur (10-rendu), qui n'est donc plus borné à VISEE_R cases. Voir 14d-objets.js. */
-let PHASE=null;
+ET.PHASE=null;
 // Visée de l'arme de tir (28 novembre 2026, bloc D) : {x, y} — case visée ; voir 14m-tir.js
-let TIR=null;
+ET.TIR=null;
 const CRIT_X=3;   // dégâts d'un coup critique
 const $=id=>document.getElementById(id);
 // Horodatage de la dernière retouche faite dans ce navigateur (palettes, tuiles, génération, faune, bestiaire) :
 // au chargement, les réglages de la base ne remplacent les réglages locaux que s'ils sont plus récents.
-let APPLYING=false,BOOT=true;   // BOOT : les sauvegardes faites pendant le démarrage ne comptent pas comme des retouches
-const touchLocal=()=>{if(APPLYING||BOOT)return;try{localStorage.setItem('np-maj',String(Date.now()));}catch(e){}};
+ET.APPLYING=false,ET.BOOT=true;   // BOOT : les sauvegardes faites pendant le démarrage ne comptent pas comme des retouches
+const touchLocal=()=>{if(ET.APPLYING||ET.BOOT)return;try{localStorage.setItem('np-maj',String(Date.now()));}catch(e){}};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const idx=(x,y)=>y*W+x;
+const idx=(x,y)=>y*ET.W+x;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LETTERS='ABCDE';
@@ -86,4 +88,5 @@ const LETTERS='ABCDE';
 const FPS=30;   // 30 images par seconde depuis le 28 novembre 2026 (demande du joueur : 20 paraissait saccadé)
 function raf20(cb){return requestAnimationFrame(function attend(now){
   if(now-(cb._img||0)<1000/FPS-4){requestAnimationFrame(attend);return;}cb._img=now;cb(now);});}
-
+return {REGLES,NSITES,S,SIZES,setSize,SZ,GROUND,ROCK,MOUNT,LIQ,GRASS,FLAT,DEEP,CHASM,BRIDGE,RUBBLE,LOW,SHIP,DECK,HARD,WALL,FLOOR,DOOR,PILLAR,LOCK,SECRET,MACHINE,ANTENNA,TERMINAL,TURRET,PYLON,PILE,FABRIC,LEVIER,GRILLE,STATION,CHARGEUR,VITRE,bati,NIVEAUX,NIV_MAX,NIVS,nivBorne,RECETTE_NIV,NIV_RECETTE,DIRN,CRIT_X,$,touchLocal,rnd,idx,DIRS,reduced,LETTERS,FPS,raf20};
+});

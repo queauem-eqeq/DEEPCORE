@@ -1,3 +1,6 @@
+NP.module('tuiles',function(NP,ET,ACC){
+Object.assign(NP.m.tuiles,{seeded,trackPixels,critter});
+const mBase=NP.m.base;
 /* ---------- Tuiles 16×16 (motifs) ---------- */
 const RING=["................",".....222222.....","....2......2....","...2........2...","...2........2...","...2........2...","...2........2...","...2........2...","...2........2...","...2........2...","....2......2....",".....222222.....",".......22.......",".......22.......","......2222......","................"];
 const DIGITS={1:[".3.","33.",".3.",".3.","333"],2:["333","..3","333","3..","333"],3:["333","..3",".33","..3","333"],4:["3.3","3.3","333","..3","..3"],5:["333","3..","333","..3","333"]};
@@ -74,7 +77,7 @@ PAT.crack2=["................","..0.........0...","...0....0..0....",".....0...0
 // Traces de chenilles : pour chaque couple (direction d'entrée, direction de sortie), deux chenilles
 // suivent une courbe de Bézier qui relie le bord d'entrée au bord de sortie en passant par le centre.
 function trackPixels(di,dout){
-  const nrm=([x,y])=>{const l=Math.hypot(x,y);return [x/l,y/l];},I=nrm(DIRS[di]),O=nrm(DIRS[dout]),c=7.5;
+  const nrm=([x,y])=>{const l=Math.hypot(x,y);return [x/l,y/l];},I=nrm(mBase.DIRS[di]),O=nrm(mBase.DIRS[dout]),c=7.5;
   const P0=[c-I[0]*8.5,c-I[1]*8.5],P2=[c+O[0]*8.5,c+O[1]*8.5],P1=[c,c],set=new Set();let len=0,prev=null;
   for(let t=0;t<=1.0001;t+=.01){const u=1-t;
     const px=u*u*P0[0]+2*u*t*P1[0]+t*t*P2[0],py=u*u*P0[1]+2*u*t*P1[1]+t*t*P2[1];
@@ -229,7 +232,7 @@ const BEASTS=[
      "....1...........",
      "................",
      "................"]},
-  {n:'Mine',fem:true,key:'mine',nb:4,role:'Fonce sur '+NOM_FOREUSE+', s’arme à une case, puis explose 2 à 3 battements plus tard sur un carré de 3 × 3 et 5 cases autour',dpas:50,dcoup:100,pv:18,dmin:20,dmax:30,pre:110,def:0,crit:0,mine:true,rows:["................",
+  {n:'Mine',fem:true,key:'mine',nb:4,role:'Fonce sur '+ET.NOM_FOREUSE+', s’arme à une case, puis explose 2 à 3 battements plus tard sur un carré de 3 × 3 et 5 cases autour',dpas:50,dcoup:100,pv:18,dmin:20,dmax:30,pre:110,def:0,crit:0,mine:true,rows:["................",
      "................",
      "................",
      ".......11.......",
@@ -267,7 +270,7 @@ const BEASTS=[
      distance), soin + portee (répare un allié blessé), glu (portée du jet de glu). Dessins de départ, à retoucher dans le Tile editor. */
   // l'ancien Gardien (22 novembre 2026) ; la clé reste « gardien » pour les groupes déjà réglés, ses stats sont enregistrées sous « bloqueur »
   {n:'Bloqueur',key:'gardien',bk:'bloqueur',bloque:true,nb:2,
-    role:'Rapide : il agrippe '+NOM_FOREUSE+', qui ne peut plus se déplacer tant qu’il vit. Frappe peu fort',dpas:50,dcoup:100,pv:30,dmin:2,dmax:4,
+    role:'Rapide : il agrippe '+ET.NOM_FOREUSE+', qui ne peut plus se déplacer tant qu’il vit. Frappe peu fort',dpas:50,dcoup:100,pv:30,dmin:2,dmax:4,
     pre:100,def:15,crit:0,
   
    rows:["................", "................", ".....1....1.....", ".....1....1.....", "...1111111111...", "..112222222211..", ".31123322332113.", ".33122222222133.", "..312223322213..", "..312233332213..", "...1122222211...", "...1111111111...", "...11......11...", "..111......111..", "................", "................"]},
@@ -325,7 +328,7 @@ const BEASTS=[
      "..11........11..",
      "................",
      "................"]},
-  {n:'Englueur',key:'englueur',nb:2,role:'Crache de la glu jusqu’à 4 cases et garde ses distances : '+NOM_FOREUSE+' avance deux fois moins vite pendant 6 battements',dpas:100,dcoup:100,pv:18,dmin:2,dmax:2,pre:75,def:10,crit:0,glu:4,cadence:3,recul:2,
+  {n:'Englueur',key:'englueur',nb:2,role:'Crache de la glu jusqu’à 4 cases et garde ses distances : '+ET.NOM_FOREUSE+' avance deux fois moins vite pendant 6 battements',dpas:100,dcoup:100,pv:18,dmin:2,dmax:2,pre:75,def:10,crit:0,glu:4,cadence:3,recul:2,
    rows:["................",
      "................",
      "................",
@@ -482,3 +485,5 @@ const TUILES_JOUEUR={
   vitre:["wwwwwwwwwwwwwwww", "w......ww......w", "w...w..ww...w..w", "w..w...ww..w...w", "w.w....ww.w....w", "w......ww......w", "w......ww......w", "w......ww......w", "w......ww......w", "w......ww......w", "w......ww......w", "w....w.ww....w.w", "w...w..ww...w..w", "w......ww......w", "w......ww......w", "wwwwwwwwwwwwwwww"]
 };
 for(const k in TUILES_JOUEUR)PAT[k]=TUILES_JOUEUR[k];
+return {RING,DIGITS,PAT,seeded,DRILL,drillUp,trackPixels,SPECIES,critter,BEASTS,MINE_I,TUILES_JOUEUR};
+});
