@@ -1,4 +1,7 @@
-/* DONNÉES — d-recettes.js (module dRecettes). Rien que des tables : aucune règle du jeu ici, aucun appel au moteur. */
+/* DONNÉES — les recettes de carte et leurs réglages (RECETTES), les archétypes de monde (AMB_MONDE) et de bâti (AMBIANCES), les libellés du menu Monde.
+   Rien que des tables : aucune règle du jeu, aucun appel au moteur (contrôlé par outils/verifier.py). Une donnée peut lire une
+   autre donnée (mD…) et le nom de l'unité (ET.NOM_FOREUSE). Les réglages du joueur passent par-dessus : 00r-reglages-joueur.js.
+   Voir docs/refonte.md, « Les données à part du code ». */
 NP.module('dRecettes',function(NP,ET,ACC){
 const GEN_LBL=[['eau','Eau',60],['montagne','Montagne',70],['gouffre','Gouffre',30],['herbe','Herbe',80]];
 const METHODS=[['automate','Automate cellulaire'],['bruit','Bruit (chaînes)'],['mixte','Mixte']];

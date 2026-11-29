@@ -1,4 +1,5 @@
 NP.module('groupes',function(NP,ET,ACC){
+const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDGroupes=NP.m.dGroupes;
 const mDEspeces=NP.m.dEspeces;
@@ -103,11 +104,14 @@ function groupesBudget2(g){if(!g||g.budget2>=1)return g;
 // tous les passages des groupes enregistrés, dans l'ordre (navigateur ici, base de l'artefact dans applySaved)
 const groupesMigres=g=>groupesBudget2(groupesAstroport(groupesV2(g)));
 ET.GROUPES=GROUPES_DEF();
-try{const g=groupesSains(JSON.parse(localStorage.getItem('np-groupes')||'null'));if(g)ET.GROUPES=groupesMigres(g);}catch(e){}
+/* Groupes enregistrés, versionnés (00r-reglages-joueur.js). Conversion depuis la version 0 : tous les anciens passages
+   (groupesMigres), une dernière fois ; à partir de la version 1, les groupes sont repris tels quels. */
+mReglagesJoueur.reglConv('groupes',0,g=>{const s=groupesSains(g);return s?groupesMigres(s):null;});
+try{const g=groupesSains(mReglagesJoueur.reglLocal('groupes','np-groupes'));if(g)ET.GROUPES=g;}catch(e){}
 // un groupe supprimé quitte les listes des niveaux
 function saveGroupes(){for(const n of GR_NIVS)ET.GROUPES.niv[n].gr=ET.GROUPES.niv[n].gr.filter(x=>ET.GROUPES.liste.some(g=>g.n===x));
   ET.GROUPES.budget=ET.GROUPES.niv[1].budget;
-  try{localStorage.setItem('np-groupes',JSON.stringify(ET.GROUPES));}catch(e){}mBase.touchLocal();}
+  mReglagesJoueur.reglEcrit('groupes','np-groupes',ET.GROUPES);mBase.touchLocal();}
 // effectifs par espèce : ne servent plus qu'au banc de combat et aux mesures (spawnAnimals, spawnBeasts)
 let LIFE={puce:0};mDEspeces.BEASTS.forEach(b=>{LIFE[b.key]=0;});
 

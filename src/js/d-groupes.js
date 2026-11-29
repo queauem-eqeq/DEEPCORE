@@ -1,4 +1,7 @@
-/* DONNÉES — d-groupes.js (module dGroupes). Rien que des tables : aucune règle du jeu ici, aucun appel au moteur. */
+/* DONNÉES — les groupes de départ (GROUPES_DEPART, ceux du joueur), les budgets de menace, les styles de patrouille, les lieux et les rôles.
+   Rien que des tables : aucune règle du jeu, aucun appel au moteur (contrôlé par outils/verifier.py). Une donnée peut lire une
+   autre donnée (mD…) et le nom de l'unité (ET.NOM_FOREUSE). Les réglages du joueur passent par-dessus : 00r-reglages-joueur.js.
+   Voir docs/refonte.md, « Les données à part du code ». */
 NP.module('dGroupes',function(NP,ET,ACC){
 const PATS=[['errance','Errance'],['voyage','Voyage en bande'],['ronde','Ronde'],['territoire','Territoire'],['sentinelle','Sentinelle'],['affut','Affût'],['navette','Navette'],['garde','Garde']];
 const LIEUX=[['ext','Extérieur'],['bati','Bâti'],['tunnel','Tunnels']];

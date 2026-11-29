@@ -54,8 +54,8 @@ ou au niveau 10. Il y en aura plus, ou il y aura d'autres ennemis plus puissants
 - **Écartés du niveau 1** : groupes à mines, Broyeur, artilleurs, englueur, puces en masse (`GR_ASTRO_HORS`).
 - **Densité** : budget 36 sur la carte de taille 4 : environ 7,5 groupes et 25 créatures (8 hostiles, 16 à 17 ferrailleuses), à peu près autant qu'une carte de
   taille 3 aux autres niveaux, donc deux fois moins serrées.
-- **Budgets enregistrés** : une seule fois (marqueur `budget2`, `groupesBudget2`, au chargement du navigateur comme de la base,
-  via `groupesMigres`), chaque budget du joueur est multiplié par `BUDGET2` (0,45 au niveau 1, 0,4 aux niveaux 2 et 3), arrondi,
+- **Budgets enregistrés** : une seule fois (marqueur `budget2`, `groupesBudget2`, dans la conversion des réglages depuis la version 0,
+  `REGL_CONV`, via `groupesMigres`), chaque budget du joueur est multiplié par `BUDGET2` (0,45 au niveau 1, 0,4 aux niveaux 2 et 3), arrondi,
   au moins 5 (0 reste 0) : son ancien 80 devient 36, la valeur qu'il voit et règle dans LIFE. Essai : `test-survie.js` §10.
 - **Réglages enregistrés** : une seule fois (marqueur `astro`), les groupes manquants s'ajoutent à la banque du joueur et à
   son niveau 1, et les écartés quittent son niveau 1 (pas sa banque, ni les autres niveaux). Même chose pour les modules

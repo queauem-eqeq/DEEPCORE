@@ -1,4 +1,7 @@
-/* DONNÉES — d-objets.js (module dObjets). Rien que des tables : aucune règle du jeu ici, aucun appel au moteur. */
+/* DONNÉES — tous les objets (ITEMS), leurs valeurs réglables (ITEM_VAL_DEF), prix du FABLAB, butin, capsules, Sonar, hacks (HACKS) et armes de tir.
+   Rien que des tables : aucune règle du jeu, aucun appel au moteur (contrôlé par outils/verifier.py). Une donnée peut lire une
+   autre donnée (mD…) et le nom de l'unité (ET.NOM_FOREUSE). Les réglages du joueur passent par-dessus : 00r-reglages-joueur.js.
+   Voir docs/refonte.md, « Les données à part du code ». */
 NP.module('dObjets',function(NP,ET,ACC){
 const mDNiveaux=NP.m.dNiveaux;
 const SLOTS={arme:{n:1,nom:'Arme de forage',g:'/'},tir:{n:1,nom:'Arme de tir',g:'}'},armure:{n:1,nom:'Armure',g:'['},acc:{n:5,nom:'Accessoire',g:'='}};

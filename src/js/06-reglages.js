@@ -1,4 +1,5 @@
 NP.module('reglages',function(NP,ET,ACC){
+const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDRecettes=NP.m.dRecettes;
 Object.assign(NP.m.reglages,{rowsOf,curCanvas,phaseCurseur,buildCursor,ambiance,ambMonde,obtenuTxt,recRange,recPrend,hasardReglages,setTaille,setGen,setCA,setRel,caState,setS,persoAmb,buildStruct,buildGen,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,lifeOpen,lifeClose,mondeClose});
@@ -165,14 +166,16 @@ function buildGen(){const sr=SOUS_ROCHE();
 /* ---------- Menu Monde (15 novembre 2026) : Génération et Life réunis dans une fenêtre, comme le Tile editor ----------
    Archétype de monde : les réglages en cours (relief, taille, faune) enregistrés sous un nom ; MONDES = {nom:{gen:{…},vie:{…}}}, mémorisé
    sous np-mondes. (Les six biomes de la descente ont disparu de la liste le 16 novembre 2026, avec la descente elle-même.) */
-ET.MONDES={};try{const m=JSON.parse(localStorage.getItem('np-mondes')||'null');if(m&&typeof m==='object')ET.MONDES=m;}catch(e){}
-/* Archétypes enregistrés avant le 21 novembre 2026 : effacés une fois, à la demande de l'utilisateur (les ambiances les remplacent). */
-try{if(localStorage.getItem('np-mondes-v')!=='2'){ET.MONDES={};localStorage.setItem('np-mondes','{}');
-  localStorage.setItem('np-mondes-v','2');}}catch(e){}
-// archétypes d'avant le 18 novembre 2026 : la faune qu'ils portaient est jetée
-ET.mdPurge=false;for(const n in ET.MONDES)if(ET.MONDES[n]&&ET.MONDES[n].vie){delete ET.MONDES[n].vie;ET.mdPurge=true;}
-const saveMondes=()=>{try{localStorage.setItem('np-mondes',JSON.stringify(ET.MONDES));}catch(e){}mBase.touchLocal();};
-if(ET.mdPurge)saveMondes();
+/* Presets enregistrés, versionnés (00r-reglages-joueur.js). Conversion depuis la version 0 : ceux d'avant le 21 novembre 2026 sont
+   effacés (demande de l'utilisateur : les ambiances les remplacent ; dans le navigateur c'était le marqueur « np-mondes-v ») et
+   la faune que portaient ceux d'avant le 18 novembre est jetée. */
+mReglagesJoueur.reglConv('mondes',0,(m,c)=>{
+  if(c.local){const ok=c.marque('np-mondes-v')==='2';c.oublie('np-mondes-v');if(!ok)return {};}
+  else if(!(c.le>Date.parse('2026-11-21T05:00:00Z')))return null;
+  if(m&&typeof m==='object')for(const n in m)if(m[n]&&m[n].vie)delete m[n].vie;
+  return m;});
+ET.MONDES={};try{const m=mReglagesJoueur.reglLocal('mondes','np-mondes');if(m&&typeof m==='object')ET.MONDES=m;}catch(e){}
+const saveMondes=()=>{mReglagesJoueur.reglEcrit('mondes','np-mondes',ET.MONDES);mBase.touchLocal();};
 const mdEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 /* Presets de niveau (22 novembre 2026 ; avant, « archétypes de monde ») : la recette, les deux archétypes choisis (monde et
    bâti) et tous les curseurs des deux colonnes, enregistrés sous un nom : MONDES = {nom:{recette,gen:{…}}}, mémorisé sous

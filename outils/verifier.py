@@ -17,7 +17,7 @@ import os, pathlib, subprocess, sys
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 REF = RACINE / 'outils' / 'empreinte-reference.txt'
-ESSAIS = ['test-machines', 'test-ennemis', 'test-forage', 'test-descente', 'test-astroport', 'test-ouvrage', 'test-terminaux', 'test-hacks', 'test-blueprints', 'test-journal', 'test-histoire', 'test-survie', 'test-tir', 'test-niveaux']
+ESSAIS = ['test-machines', 'test-ennemis', 'test-forage', 'test-descente', 'test-astroport', 'test-ouvrage', 'test-terminaux', 'test-hacks', 'test-blueprints', 'test-journal', 'test-histoire', 'test-survie', 'test-tir', 'test-niveaux', 'test-reglages']
 ECHECS_CONNUS = ['lieux : les groupes d’extérieur naissent dehors']   # déjà en échec avant le 23 novembre 2026
 
 
@@ -35,6 +35,15 @@ def main():
         if r.returncode:
             bon = False
             print('SYNTAXE', f.name, r.stderr.strip().splitlines()[:3])
+    # fichiers de données (d-*.js) : rien que des tables. Une donnée lit d'autres données (mD…) et le nom de l'unité, rien d'autre.
+    import re
+    for f in sorted((RACINE / 'src' / 'js').glob('d-*.js')):
+        t = re.sub(r'/\*.*?\*/|//[^\n]*', '', f.read_text(encoding='utf8'), flags=re.S)
+        fautes = [m for m in re.findall(r'\bm[A-Z]\w*\b|\bET\.\w+|\bACC\.\w+|\bNP\.m\.\w+|\blocalStorage\b|\bdocument\b', t)
+                  if not m.startswith('mD') and m != 'ET.NOM_FOREUSE' and not m.startswith('NP.m.d')]
+        if fautes:
+            bon = False
+            print('DONNÉES', f.name, 'appelle le moteur :', sorted(set(fautes))[:8])
     print('syntaxe :', 'ok' if bon else 'ERREUR')
     if not bon:
         return 1

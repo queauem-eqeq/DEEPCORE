@@ -1,4 +1,7 @@
-/* DONNÉES — d-niveaux.js (module dNiveaux). Rien que des tables : aucune règle du jeu ici, aucun appel au moteur. */
+/* DONNÉES — les règles chiffrées (REGLES), la table des niveaux (NIVEAUX : un niveau = une ligne) et les tailles de carte.
+   Rien que des tables : aucune règle du jeu, aucun appel au moteur (contrôlé par outils/verifier.py). Une donnée peut lire une
+   autre donnée (mD…) et le nom de l'unité (ET.NOM_FOREUSE). Les réglages du joueur passent par-dessus : 00r-reglages-joueur.js.
+   Voir docs/refonte.md, « Les données à part du code ». */
 NP.module('dNiveaux',function(NP,ET,ACC){
 const REGLES={
   FUEL_MAX:100,            // jauge de fuel : maximum, et plein au départ

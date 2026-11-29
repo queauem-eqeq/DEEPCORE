@@ -1,4 +1,5 @@
 NP.module('generation',function(NP,ET,ACC){
+const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDRecettes=NP.m.dRecettes;
 const mDEspeces=NP.m.dEspeces;
@@ -425,22 +426,22 @@ const BEST_DEF={};BEST_LIST().forEach(e=>{BEST_DEF[e.key]={};BFIELDS.forEach(([f
    (navigateur, base de l'artefact, Lab) sont ramenées à COUP_MIN au plus bas. */
 const COUP_MIN=100;
 const coupBorne=()=>BEST_LIST().forEach(e=>{if(!(e.o.dcoup>=COUP_MIN))e.o.dcoup=COUP_MIN;});
-/* Bestiaire du code (28 novembre 2026) : quand les stats changent dans le code après une recopie des réglages du joueur, on
-   avance BEST_CODE_LE. Un bestiaire enregistré avant cette date (base de l'artefact, navigateur) est déjà dans le code : il
-   n'est pas repris, sinon il écraserait le changement. Un nouvel enregistrement depuis le Lab est repris normalement. */
-const BEST_CODE_LE=Date.parse('2026-11-28T02:15:00Z');
-try{const b=mGroupes.clePuce(JSON.parse(localStorage.getItem('np-best')||'null')),
-    ok=(+localStorage.getItem('np-best-le')||0)>=BEST_CODE_LE;
-  if(b&&ok)BEST_LIST().forEach(e=>{if(b[e.key])BFIELDS.forEach(([f])=>{if(typeof b[e.key][f]==='number')e.o[f]=b[e.key][f];});});}catch(e){}
+/* Bestiaire enregistré (versionné depuis le 29 novembre 2026, 00r-reglages-joueur.js) : {val : les stats du joueur, code : celles du
+   code au moment de l'enregistrement}. Une stat que le joueur a changée tient tant que le code ne l'a pas changée depuis ; il n'y a
+   plus de date à avancer (BEST_CODE_LE) après un changement de stats dans le code. */
+const bestPose=b=>{if(b)BEST_LIST().forEach(e=>{if(b[e.key])BFIELDS.forEach(([f])=>{const v=b[e.key][f];if(typeof v==='number'&&isFinite(v))e.o[f]=v;});});};
+/* Conversion depuis la version 0 (réglages sans numéro) : l'ancienne clé de la Puce ; un bestiaire enregistré avant le 28 novembre
+   2026 à 2 h 15 TU était déjà recopié dans le code, il est abandonné (c'était le rôle de BEST_CODE_LE) ; un plus récent est tenu pour
+   réglé par-dessus le code d'aujourd'hui. Les marqueurs « np-best-le » et « np-mig » (passage aux durées) disparaissent. */
+mReglagesJoueur.reglConv('best',0,(b,c)=>{mGroupes.clePuce(b);const le=c.local?+c.marque('np-best-le')||0:c.le||0;
+  if(c.local){c.oublie('np-best-le');c.oublie('np-mig');}
+  return b&&typeof b==='object'&&le>=Date.parse('2026-11-28T02:15:00Z')?{val:b,code:mReglagesJoueur.reglCopie(BEST_DEF)}:null;});
+// un enregistrement remplace le précédent en entier : retour aux valeurs du code, puis ce que le joueur a changé
+function bestRecoit(r){if(r&&r.val){bestPose(BEST_DEF);bestPose(mReglagesJoueur.reglFusion(r.val,r.code,BEST_DEF));}coupBorne();}
+try{bestRecoit(mReglagesJoueur.reglLocal('best','np-best'));}catch(e){}
 coupBorne();
-function saveBest(){const o={};BEST_LIST().forEach(e=>{o[e.key]={};BFIELDS.forEach(([f])=>o[e.key][f]=e.o[f]);});
-  try{localStorage.setItem('np-best',JSON.stringify(o));localStorage.setItem('np-best-le',String(Math.max(Date.now(),BEST_CODE_LE)));
-    }catch(e){}mBase.touchLocal();}
-/* Les réglages enregistrés d'avant le 25 novembre 2026 portaient une Vitesse, qui n'existe plus : les durées
-   gardent alors les valeurs du code, et le reste (PV, dégâts, précision…) reste celui du joueur. */
-try{if(localStorage.getItem('np-mig')!=='horloge1'){saveBest();
-  /* le crabot garde les PV de BEASTS (22, réglage du joueur) : la mise à 25 est retirée le 21 novembre 2026 */
-  localStorage.setItem('np-mig','horloge1');}}catch(e){}
+const bestEtat=()=>{const o={};BEST_LIST().forEach(e=>{o[e.key]={};BFIELDS.forEach(([f])=>o[e.key][f]=e.o[f]);});return o;};
+function saveBest(){mReglagesJoueur.reglEcrit('best','np-best',{val:bestEtat(),code:BEST_DEF});mBase.touchLocal();}
 /* Fenêtre Bestiaire (refaite le 19 novembre 2026) : à droite la liste des espèces en colonne ; à gauche, jusqu'à quatre
    espèces choisies, côte à côte dans un tableau — une ligne par statistique — pour les modifier et les comparer.
    Un clic dans la liste ajoute ou retire une espèce ; la cinquième choisie remplace la plus ancienne. */
@@ -559,5 +560,5 @@ function hideOre(nMetal=3,nMat=1){ET.G.ore={};const lib=[];
   if(lib.length<nMetal+nMat)lib.splice(0,lib.length,...tous);   // carte sans roche tendre assez dégagée : on reprend tout, faute de mieux
   for(let i=lib.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[lib[i],lib[j]]=[lib[j],lib[i]];}
   lib.slice(0,nMetal+nMat).forEach((i,k)=>{const r=Math.random();ET.G.ore[i]=(k<nMetal?'':'m')+'roche'+(r<ORE_MIX[1]?1:r<ORE_MIX[1]+ORE_MIX[2]?2:3);});}
-return {noise,fbm,logPush,say,sayMore,blocks,wallish,diagOk,sc,caBlob,connectedAll,meilleurePlace,GAP,nearChasm,heap,connect,CHASM_MIN,tidyChasms,SHIP_OVALE,roughBorderOnce,FORMES,tailleNiv,enJeu,genPlanet,pvDe,dmgDe,dmgTxt,POW_ENNEMI,powFact,pvMax,GISEMENTS,niveau,newGame,nouvellePartie,deployerForeuse,eboulis,genRemet,niveauSuivant,B_PORTE,BFIELDS,BEST_LIST,BEST_DEF,COUP_MIN,coupBorne,BEST_CODE_LE,saveBest,buildBest,bestToggle,buildDisc,openDisc,closeDisc,openBest,bestHaut,closeBest,ORE_PCT,ORE_PV,ORE_MIX,ORE_NOM,oreLv,oreSol,oreMat,oreTile,DURCIR,durcir,coutForage,fuelGaranti,ORE_DIGS,hideOre};
+return {noise,fbm,logPush,say,sayMore,blocks,wallish,diagOk,sc,caBlob,connectedAll,meilleurePlace,GAP,nearChasm,heap,connect,CHASM_MIN,tidyChasms,SHIP_OVALE,roughBorderOnce,FORMES,tailleNiv,enJeu,genPlanet,pvDe,dmgDe,dmgTxt,POW_ENNEMI,powFact,pvMax,GISEMENTS,niveau,newGame,nouvellePartie,deployerForeuse,eboulis,genRemet,niveauSuivant,B_PORTE,BFIELDS,BEST_LIST,BEST_DEF,COUP_MIN,coupBorne,bestRecoit,bestEtat,saveBest,buildBest,bestToggle,buildDisc,openDisc,closeDisc,openBest,bestHaut,closeBest,ORE_PCT,ORE_PV,ORE_MIX,ORE_NOM,oreLv,oreSol,oreMat,oreTile,DURCIR,durcir,coutForage,fuelGaranti,ORE_DIGS,hideOre};
 });

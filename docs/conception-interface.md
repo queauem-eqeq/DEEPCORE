@@ -36,10 +36,13 @@ Partie du document de conception (sommaire et règles à ne pas casser : `concep
   L'ordre de dissolution du phaseur est tiré **sans `Math.random`** (générateur à graine fixe, `PHASE_ORD`) : l'empreinte des
   cartes ne bouge pas. Contrôle : poser les effets avec une durée très longue et un `t0` reculé les fige à mi-course le temps
   d'une capture.
-- **Bestiaire changé dans le code après une recopie** (28 novembre 2026) : `BEST_CODE_LE` (`07-generation.js`) donne l'heure du
-  dernier changement de stats fait dans le code. Un bestiaire enregistré avant (base de l'artefact, ou navigateur : `np-best` daté
-  par `np-best-le`) n'est pas repris, sinon il écraserait le changement ; un enregistrement plus récent depuis le Lab l'est.
-  **À avancer à chaque changement de stats des espèces fait dans le code.**
+- **Réglages du joueur, versionnés** (29 novembre 2026, `00r-reglages-joueur.js`) : un seul ordre de priorité, les fichiers de
+  données (`d-*.js`) puis les réglages enregistrés par le joueur. Les réglages portent un numéro de version (`REGL_VERSION` ; `np-regl-v`
+  dans le navigateur, champ `v` du document `reglages/courant`) ; un plus ancien passe une fois par `REGL_CONV`.
+  **Stats du bestiaire et objets, valeur par valeur** : l'enregistrement garde les valeurs du joueur (`val`) et celles du code à ce
+  moment-là (`code` ; `bestiaireCode` et `itemsCode` dans la base). Une valeur que le joueur a changée tient tant que le code n'a pas
+  changé cette valeur-là depuis ; sinon c'est la valeur du code. Il n'y a plus de date à avancer (`BEST_CODE_LE` a disparu) après un
+  changement de stats dans le code. Essai : `test-reglages.js`.
 - **Réglages du joueur adoptés le 28 novembre 2026** (base de l'artefact, enregistrés à 2 h 10) : **Braise** est la palette de départ
   (`PRESET_ACTIVE`), **toujours, sauf demande contraire** : la palette active enregistrée dans la base ne se recopie pas, et
   le jeu ne reprend plus au lancement la dernière palette choisie (ni `np-preset-active`, ni la base) : on en change en jeu ; dix dessins retouchés (bz9r, mach5, o_accu, o_batterie, o_repar, siteUnknown, vitre dans `TUILES_JOUEUR` ;

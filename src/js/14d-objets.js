@@ -1,4 +1,5 @@
 NP.module('objets',function(NP,ET,ACC){
+const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDObjets=NP.m.dObjets;
 const mDEspeces=NP.m.dEspeces;
@@ -446,28 +447,31 @@ function robotTuile(){const base=ET.TL['robot_'+(ET.G.face||'u')],E=ET.G.eff||{}
 /* ----- Réglages : Lab → Items ----- */
 const itemsEtat=()=>{const mod={},req={},de={};for(const k in mDObjets.ITEMS){const d=mDObjets.ITEMS[k];if(!d.slot||d.hack)continue;mod[k]=Object.assign({},d.mod);
   if(d.req!=null)req[k]=d.req;if(d.de)de[k]=Object.assign({},d.de);}
-  return {val:JSON.parse(JSON.stringify(ITEM_VAL)),prix:Object.assign({},mDObjets.FAB_PRIX),drops:Object.assign({},DROPS),mod,req,de,canon8:1};};
+  return {val:JSON.parse(JSON.stringify(ITEM_VAL)),prix:Object.assign({},mDObjets.FAB_PRIX),drops:Object.assign({},DROPS),mod,req,de};};
 const ITEMS_DEF=itemsEtat();
 function itemsApplique(o){const num=v=>typeof v==='number'&&isFinite(v);if(!o||typeof o!=='object')return;
   for(const k in o.val||{})if(ITEM_VAL[k])for(const f in o.val[k])if(f in ITEM_VAL[k]&&num(o.val[k][f]))ITEM_VAL[k][f]=o.val[k][f];
-  // refonte du 29 novembre 2026 : le canon porte à 8. Un réglage enregistré avant (portée « la vue ») est ramené à 8, une fois.
-  if(!o.canon8&&ITEM_VAL.canon.tport===0)ITEM_VAL.canon.tport=8;
-  /* 28 novembre 2026 : surrégime et camouflage passent de 10 à 30 battements. Un réglage enregistré qui vaut encore l'ancienne
-     valeur d'origine (10) n'a jamais été retouché : il suit la nouvelle valeur ; toute autre valeur est celle du joueur. */
-  for(const k of ['berserk','camo'])if(o.val&&o.val[k]&&o.val[k].duree===10)ITEM_VAL[k].duree=30;
   for(const k in o.prix||{})if(k in mDObjets.FAB_PRIX&&num(o.prix[k]))mDObjets.FAB_PRIX[k]=o.prix[k];
   for(const k in o.drops||{})if(k in DROPS&&num(o.drops[k]))DROPS[k]=o.drops[k];
   for(const k in o.mod||{})if(mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].slot&&!mDObjets.ITEMS[k].hack)for(const f in o.mod[k])if(mDObjets.MODS[f]&&num(o.mod[k][f]))mDObjets.ITEMS[k].mod[f]=o.mod[k][f];
   for(const k in o.req||{})if(mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].req!=null&&num(o.req[k]))mDObjets.ITEMS[k].req=o.req[k];
   for(const k in o.de||{})if(mDObjets.ITEMS[k]&&mDObjets.ITEMS[k].de)for(const f of ['n','f','p'])if(num(o.de[k][f]))mDObjets.ITEMS[k].de[f]=o.de[k][f];
   itemTxt();}
-try{itemsApplique(JSON.parse(localStorage.getItem('np-items')||'null'));}catch(e){}
-// 22 novembre 2026, choix de l'utilisateur : +5 % de dégâts par point de POW en trop (8 % quelques heures). Un réglage déjà gardé à 8 est ramené à 5, une fois.
-try{if(localStorage.getItem('np-mig-pow')!=='5'){localStorage.setItem('np-mig-pow','5');
-  if(ITEM_VAL.puissance.deg===8){ITEM_VAL.puissance.deg=5;
-  if(localStorage.getItem('np-items'))localStorage.setItem('np-items',JSON.stringify(itemsEtat()));}}}catch(e){}
+/* Réglages d'objets enregistrés (versionnés depuis le 29 novembre 2026, 00r-reglages-joueur.js) : {val : l'état du Lab → Items,
+   code : celui du code au moment de l'enregistrement}. Une valeur changée par le joueur tient tant que le code ne l'a pas changée.
+   Conversion depuis la version 0 : les trois retouches faites jusque-là au cas par cas (canon ramené de « la vue » à 8 cases,
+   surrégime et camouflage de 10 à 30 battements quand ils valaient encore l'ancienne valeur d'origine, +8 % par point de POW ramené
+   à 5) sont appliquées une dernière fois, puis l'enregistrement est tenu pour réglé par-dessus le code d'aujourd'hui. */
+mReglagesJoueur.reglConv('items',0,(o,c)=>{if(!o||typeof o!=='object')return null;const v=o.val||{};
+  if(!o.canon8&&v.canon&&v.canon.tport===0)v.canon.tport=8;
+  for(const k of ['berserk','camo'])if(v[k]&&v[k].duree===10)v[k].duree=30;
+  if(c.local){if(c.marque('np-mig-pow')!=='5'&&v.puissance&&v.puissance.deg===8)v.puissance.deg=5;c.oublie('np-mig-pow');}
+  delete o.canon8;return {val:o,code:mReglagesJoueur.reglCopie(ITEMS_DEF)};});
+// un enregistrement remplace le précédent en entier : retour aux valeurs du code, puis ce que le joueur a changé
+function itemsRecoit(r){if(!r||!r.val)return;itemsApplique(mReglagesJoueur.reglCopie(ITEMS_DEF));itemsApplique(mReglagesJoueur.reglFusion(r.val,r.code,ITEMS_DEF));}
+try{itemsRecoit(mReglagesJoueur.reglLocal('items','np-items'));}catch(e){}
 itemTxt();
-function saveItems(){try{localStorage.setItem('np-items',JSON.stringify(itemsEtat()));}catch(e){}mBase.touchLocal();itemTxt();
+function saveItems(){mReglagesJoueur.reglEcrit('items','np-items',{val:itemsEtat(),code:ITEMS_DEF});mBase.touchLocal();itemTxt();
   ET.SAC_H='';ET.INV_H=null;}
 const ITEMS_FAM=[['Consommables',k=>mDObjets.CONSO[k]||k==='cle'],['Butin',k=>k==='matiere'],['Armes',k=>mDObjets.ITEMS[k].slot==='arme'],['Armures',
   k=>mDObjets.ITEMS[k].slot==='armure'],['Armes de tir',k=>mDObjets.ITEMS[k].slot==='tir'],['Accessoires',k=>mDObjets.ITEMS[k].slot==='acc']];
@@ -504,5 +508,5 @@ if(typeof document!=='undefined'&&mBase.$('itBtn')){
   mBase.$('itSave').onclick=()=>{itemsApplique(itemsLit());saveItems();
     if(typeof mInterface.saveSettings==='function'&&ET.DB)mInterface.saveSettings(mBase.$('itSave'),mBase.$('itMsg'));else{mBase.$('itMsg').className='saved ok';
     mBase.$('itMsg').textContent='Valeurs enregistrées dans ce navigateur.';}};}
-return {ITEM_VAL,DROPS,PLAN_DOUBLON,sonarPortee,sonarVoit,codeTire,savoir,identifie,ART_CAPSULE,RECUP_TOURS,itemTxt,ART_PLAN,plansInit,critBonus,camoCasse,tenuPar,PHASE_DUR,creatureTuile,phaseFx,phaseTient,phaseConnu,phaseCase,phaseOuvre,phaseVers,phaseLigne,PHASE_BORD,PHASE_PAS,phaseDefile,phaseSouris,phaseOk,phaseRetour,phaseArrive,PLAN_RANG,nivCarte,consoTire,equipTire,butinCoffre,butinMort,butinExplo,butinPrend,viseeCases,retire,consoCible,baliseAt,balisePose,baliseAppel,baliseDe,BAL_D,baliseTick,baliseFin,baliseCoup,baliseFrappe,baliseBoom,baliseJoue,f9Consos,fumDedans,ROBOT_VAR,GLU_SUR,robotTuile,itemsEtat,ITEMS_DEF,itemsApplique,saveItems,ITEMS_FAM,buildItems,itemsLit,openItems,closeItems};
+return {ITEM_VAL,DROPS,PLAN_DOUBLON,sonarPortee,sonarVoit,codeTire,savoir,identifie,ART_CAPSULE,RECUP_TOURS,itemTxt,ART_PLAN,plansInit,critBonus,camoCasse,tenuPar,PHASE_DUR,creatureTuile,phaseFx,phaseTient,phaseConnu,phaseCase,phaseOuvre,phaseVers,phaseLigne,PHASE_BORD,PHASE_PAS,phaseDefile,phaseSouris,phaseOk,phaseRetour,phaseArrive,PLAN_RANG,nivCarte,consoTire,equipTire,butinCoffre,butinMort,butinExplo,butinPrend,viseeCases,retire,consoCible,baliseAt,balisePose,baliseAppel,baliseDe,BAL_D,baliseTick,baliseFin,baliseCoup,baliseFrappe,baliseBoom,baliseJoue,f9Consos,fumDedans,ROBOT_VAR,GLU_SUR,robotTuile,itemsEtat,ITEMS_DEF,itemsApplique,itemsRecoit,saveItems,ITEMS_FAM,buildItems,itemsLit,openItems,closeItems};
 });

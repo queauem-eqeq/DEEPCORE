@@ -1,4 +1,7 @@
-/* DONNÉES — d-especes.js (module dEspeces). Rien que des tables : aucune règle du jeu ici, aucun appel au moteur. */
+/* DONNÉES — la Puce (SPECIES) et les robots (BEASTS) : stats, rôle, dessin. Une espèce s'ajoute à la FIN de BEASTS, une clé ne se renomme pas.
+   Rien que des tables : aucune règle du jeu, aucun appel au moteur (contrôlé par outils/verifier.py). Une donnée peut lire une
+   autre donnée (mD…) et le nom de l'unité (ET.NOM_FOREUSE). Les réglages du joueur passent par-dessus : 00r-reglages-joueur.js.
+   Voir docs/refonte.md, « Les données à part du code ». */
 NP.module('dEspeces',function(NP,ET,ACC){
 // Petits animaux : dpas et dcoup = durées d'un pas et d'un coup (100 = l'allure de base), d = portée de détection en cases
 const SPECIES=[
