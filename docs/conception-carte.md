@@ -429,7 +429,7 @@ tunnels, complexe enfoui) et devient un **cimetière spatial** :
   scellée (porteur), grand porteur dépecé, rangée de coques, tas de ferraille, mât-balise ; et pour le dépôt (bâtiment) :
   sas du dépôt, magasin de pièces, quai de tri. Au niveau 1, un module de bâtiment du thème est toujours du tirage, et le
   niveau en pose au moins quatre.
-- **FABLAB** : toujours un au dépôt du niveau 1 dès que l'artefact est actif (`07f-machines.js`).
+- **FABLAB** : toujours un au moins sur chaque carte, à tous les niveaux, dès que l'artefact est actif (`07f-machines.js` ; niveau 1 seulement jusqu'au chantier Lab du 29 novembre 2026).
 - **Pour les étapes suivantes** : `G.fosses`, `G.epaves`, `G.epI`, `G.fosI`, `G.sas`, `G.debouches` (détail en tête de
   `07h-astroport.js`).
 

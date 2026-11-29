@@ -135,6 +135,19 @@ et tunnels (% du budget).
   listes suivent.
 - `ARTEFACTS[k].niv` : niveaux où l'artefact peut apparaître (`artOn`). Départ : tourelles laser, piles et fabricateur à partir du
   niveau 2 ; croix laser, ponts à levier et station de réparation au niveau 3 ; tout le reste partout. La fréquence reste dans Lab → Artefacts.
+- **Briques, Mécaniques, Histoire** (chantier Lab, 29 novembre 2026 ; code dans `14o-lab.js`) : trois titres, un encadré par élément
+  avec sa case et ses chiffres. Les éléments cités par la ligne du niveau (`NIVEAUX`, `d-niveaux.js`) sont cochés ; tout autre
+  élément déclaré peut être coché sur ce niveau (il prend les chiffres du premier niveau qui le cite). Sous chaque élément : où il
+  en est sur la carte en cours (posée, ratée, active, sans effet). Une brique prend effet à la prochaine carte.
+  Niveau 1 — briques : **Fosses et épaves** (une épave pour 110 cases libres, entre 10 et 32), **Butin des épaves** (éventrée : objet
+  80 %, squelette : Matière 25 %, scellée : enregistreur 50 %) ; mécanique : **Ferrailleurs** (60 % du temps à l'ouvrage,
+  avertissement 3 battements, récidive 20) ; histoire : **Récit de l'Astroport**, **Registre du port** (6 unités listées).
+  Ce que le joueur change est rangé dans `NIV_REGL[n][id]` (seulement ce qui diffère du code), dans le navigateur (`np-niveaux`) et
+  la base de l'artefact (champ `niveaux`, avec les valeurs du code du moment : un chiffre que le code change ensuite l'emporte).
+  « Valeurs du jeu » efface le réglage d'un élément.
+- **Modules** : rappel du nombre de modules dessinés pour la recette du niveau ; ils se choisissent dans Lab → Modules.
+- **Tous les niveaux** (règles de base, sans case) : un FABLAB au moins par carte ; rapport de mission à chaque descente, texte
+  propre au niveau (écrit pour le niveau 1 seulement : un niveau sans texte n'envoie pas de rapport).
 
 ### Styles de patrouille
 

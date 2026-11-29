@@ -193,7 +193,10 @@ La descente compte `NIV_MAX = 3` niveaux (table `NIVEAUX`, `00-base.js`).
 - **F9** ne lance plus la cinématique : il garantit **au moins un exemplaire de chaque consommable** dans l'inventaire (capsules identifiées et clé) : une sorte déjà présente n'est pas ajoutée ; s'il manque des places, il **retire des doublons** (un exemplaire à la fois, sur la plus grosse pile) jusqu'à ce que toutes les sortes tiennent. Touche d'essai, absente du sous-menu Contrôles.
 - La taille de la carte ne change pas d'un niveau à l'autre (elle s'applique au lancement).
 
-### Rapport de mission à la descente du niveau 1 (28 novembre 2026)
+### Rapport de mission à la descente (28 novembre 2026)
+
+Règle de tous les niveaux depuis le chantier Lab (29 novembre 2026) : le texte est propre au niveau (`RAPPORT_TEXTES`,
+`14l-histoire.js`) ; seul le niveau 1 en a un pour l'instant, un niveau sans texte n'envoie pas de rapport.
 
 Canal 2 de l'histoire (`docs/histoire.md`). Avant que la carte ne change, `descendre()` fait rédiger le rapport
 (`rapportMission`, `14l-histoire.js`) avec les vrais chiffres du niveau 1 : `RAPPORT 001 — F467 → ORIGINE`, état de l'unité

@@ -1,4 +1,5 @@
 NP.module('faune',function(NP,ET,ACC){
+const mLab=NP.m.lab;
 const mDNiveaux=NP.m.dNiveaux;
 const mDObjets=NP.m.dObjets;
 const mDGroupes=NP.m.dGroupes;
@@ -282,21 +283,18 @@ function ouvrQuai(x,y,eau){if(ET.G.sas==null)return null;const sx=ET.G.sas%ET.W,
   return best;}
 /* ---------- Ferrailleuses « à l'ouvrage » (28 novembre 2026 ; règle revue le soir même, retour du joueur) ----------
    Une créature d'un groupe de rôle 'ferraille' IGNORE la foreuse : ni vue ni bruit ne la mettent en chasse, rien ne l'en distrait
-   (vacarme d'une station, balise, laser, mine, combat d'à côté). Elle travaille : OUVR_PART du temps contre la coque de son épave
+   (vacarme d'une station, balise, laser, mine, combat d'à côté). Elle travaille : ouvrPart() du temps contre la coque de son épave
    (étincelles, petit bruit si on la voit), le reste en aller-retour épave → quai du dépôt → épave, le groupe ensemble.
    Deux raisons, et deux seulement, de devenir hostile, et seulement pour SON groupe (aucune propagation à un autre groupe) :
      – la foreuse frappe l'un de ses membres, lui tire dessus ou lui lance une capsule nuisible : ouvrAttaque, chasse aussitôt ;
      – la foreuse reste dans le périmètre de SON épave (OUVR_R cases ou moins de l'emprise, ou dedans), sous les yeux d'un membre
-       (OUVR_VUE cases, ligne de vue) : avertissement d'abord (P.ouv = 'alerte', OUVR_ALERTE battements : elles s'arrêtent, se
+       (OUVR_VUE cases, ligne de vue) : avertissement d'abord (P.ouv = 'alerte', ouvrAlerteBat() battements : elles s'arrêtent, se
        tournent vers elle, un « ? » au-dessus, une ligne au journal) ; ressortie à temps, retour immédiat au travail ; encore dedans au
-       bout du compte, chasse. Une nouvelle intrusion moins de OUVR_RECIDIVE battements après la sortie : chasse directe.
+       bout du compte, chasse. Une nouvelle intrusion moins de ouvrRecidive() battements après la sortie : chasse directe.
    Provoqué, le groupe chasse comme tout groupe (chasse, recherche, oubli) ; quand plus aucun membre ne chasse, il retourne à son
    épave, indifférent de nouveau. */
 const OUVR_R=3,              // rayon du périmètre autour de l'emprise de l'épave
   OUVR_VUE=10,               // il faut qu'un membre du groupe voie la foreuse, à cette distance au plus
-  OUVR_ALERTE=3,             // battements d'avertissement : le temps de ressortir
-  OUVR_RECIDIVE=20,          // seconde intrusion moins de N battements après la sortie : chasse directe
-  OUVR_PART=0.6,             // part du cycle passée contre la coque (découpe = OUVR_PART / (1 − OUVR_PART) × aller-retour)
   OUVR_DECOUPE_MIN=24,       // plancher de la découpe, pour une épave proche du quai
   OUVR_DECOUPE=[6,12],       // ancienne découpe : groupe sans quai (Lab, autres niveaux)
   OUVR_CONTOUR=6;            // le contour du périmètre se dessine quand la foreuse est à 6 cases ou moins de l'épave
@@ -335,17 +333,17 @@ function ouvrTick(){if(!ET.G.patr||ET.G.over)return;const mb={};
     const dedans=ouvrDedans(P,m);
     if(!dedans){if(P.ouv==='alerte'){P.ouv='';P.al=0;P.rec=ouvrBat();}}   // ressortie à temps : retour immédiat au travail
     else if(P.ouv!=='alerte'){
-      const b=ouvrBat();if(P.rec!=null&&b>=P.rec&&b-P.rec<=OUVR_RECIDIVE){ACC.ouvrProvoque(id,true);continue;}   // récidive : chasse directe
-      P.ouv='alerte';P.al=OUVR_ALERTE;
+      const b=ouvrBat();if(P.rec!=null&&b>=P.rec&&b-P.rec<=ouvrRecidive()){ACC.ouvrProvoque(id,true);continue;}   // récidive : chasse directe
+      P.ouv='alerte';P.al=ouvrAlerteBat();
       for(const o of m){const dx=Math.sign(ET.G.px-o.x);if(dx)o.dir=dx;}
       if(m.some(o=>ET.vis[mBase.idx(o.x,o.y)])){mGeneration.sayMore('PÉRIMÈTRE DE DÉCOUPE. MOBILES EN ALERTE. RECULER.','warn');mSons.SFX.blocked();}}
     else if(--P.al<=0)ACC.ouvrProvoque(id,true);
     // la première fois qu'une ferrailleuse en vue, à OUVR_VUE cases au plus, ignore la foreuse
     if(!ET.G.ouvrVu&&P.ouv!=='hostile'&&m.some(o=>ET.vis[mBase.idx(o.x,o.y)]&&cheb(o,ET.G.px,ET.G.py)<=OUVR_VUE)){ET.G.ouvrVu=1;
       mGeneration.logPush(typeof mHistoire.n1Texte==='function'?mHistoire.n1Texte('ferrailleuse_ignore',0):'MOBILE IGNORE L’UNITÉ. ACTIVITÉ : DÉCOUPE. CLASSEMENT MAINTENU : MENACE.','info');}}}
-/* Le cycle d'un groupe (28 novembre 2026, retour du joueur : « on ne les voit pas travailler ») : OUVR_PART du temps contre la coque,
+/* Le cycle d'un groupe (28 novembre 2026, retour du joueur : « on ne les voit pas travailler ») : ouvrPart() du temps contre la coque,
    le reste en aller-retour vers le quai. Trajet = pas réels du chemin épave → quai, au pas de la plus lente (un pas par battement au
-   plus, au calme). Découpe = OUVR_PART / (1 − OUVR_PART) × (aller-retour + halte au quai), au moins OUVR_DECOUPE_MIN. Recalculé quand
+   plus, au calme). Découpe = ouvrPart() / (1 − ouvrPart()) × (aller-retour + halte au quai), au moins OUVR_DECOUPE_MIN. Recalculé quand
    les points de la navette changent (fin de niveau : notre vaisseau). */
 // nombre de pas réels de (ax, ay) à (bx, by), au sec ; -1 si on n'y arrive pas
 function ouvrPas(ax,ay,bx,by){return ouvrSec(ax,ay)[mBase.idx(bx,by)];}
@@ -354,7 +352,7 @@ function ouvrCycle(P,m){const cle=JSON.stringify(P.pts);if(P.cyc===cle&&P.decoup
   const [ax,ay]=P.pts[0],[bx,by]=P.pts[1],n=ouvrPas(bx,by,ax,ay);
   const lent=Math.max(1,...(m||[]).map(o=>(ficheDe(o).dpas||100)/mVisionDeplacementForage.TICK));
   P.trajet=Math.round((n>0?n:Math.hypot(ax-bx,ay-by)*1.3)*lent);
-  P.decoupe=Math.max(OUVR_DECOUPE_MIN,Math.round((2*P.trajet+4)*OUVR_PART/(1-OUVR_PART)));return P.decoupe;}
+  P.decoupe=Math.max(OUVR_DECOUPE_MIN,Math.round((2*P.trajet+4)*ouvrPart()/(1-ouvrPart())));return P.decoupe;}
 /* Postes de découpe : cases praticables au contact (orthogonal) d'une plaque de coque de l'épave, joignables. À chaque halte, chaque
    membre reçoit le sien (o.poste), répartis autour de l'épave (tirés dans l'ordre de l'angle) ; dans une épave éventrée ou réduite au
    squelette, une ouvrière au moins prend un poste à l'intérieur de l'emprise quand il y en a. */
@@ -443,7 +441,7 @@ function patTick(){ET.PATD={};ET.PAT_BT++;if(!ET.G.patr||ET.G.over)return;const 
       if(fer&&P.k===0){let dc=ouvrCycle(P,m);P.hm=null;for(const o of m)o.poste=null;
         // l'aller-retour réellement fait (détours, attente de la plus lente) recale la découpe : 60 % du cycle contre la coque
         if(P.dep!=null){const ar=ouvrBat()-P.dep;P.dep=null;if(ar>0&&ar<2000){P.arm=P.arm?Math.round((P.arm+ar)/2):ar;
-          dc=Math.max(OUVR_DECOUPE_MIN,Math.round(P.arm*OUVR_PART/(1-OUVR_PART))+4);}}
+          dc=Math.max(OUVR_DECOUPE_MIN,Math.round(P.arm*ouvrPart()/(1-ouvrPart()))+4);}}
         P.pause=dc?mBase.rnd(Math.round(dc*.9),Math.round(dc*1.1)):mBase.rnd(OUVR_DECOUPE[0],OUVR_DECOUPE[1]);P.bh=null;P.bl=0;continue;}
       P.pause=P.pat==='ronde'?mBase.rnd(3,6):P.pat==='navette'?mBase.rnd(2,5):P.pat==='territoire'?mBase.rnd(8,20):P.pat==='garde'?mBase.rnd(15,40):P.pat==='sentinelle'?mBase.rnd(40,80):9999;P.bh=null;P.bl=0;}
     /* Demi-tour, en dernier recours (20 novembre 2026) : un groupe qui n'avance plus vers son point depuis PAT_BLOC battements
@@ -617,7 +615,14 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
     ET.G.animals=ET.G.animals.filter(a=>!posA.includes(a));ET.G.beasts=ET.G.beasts.filter(b=>!posB.includes(b));}
   return false;}
 // Mécanique « ferrailleurs » : les groupes au rôle ferrailleur découpent les épaves (il en faut sur la carte)
-mBase.mecanique('ferrailleurs',{nom:'Ferrailleurs à l’ouvrage sur les épaves',si:()=>!!(ET.G&&ET.G.epaves&&ET.G.epaves.length)});
+mBase.mecanique('ferrailleurs',{nom:'Ferrailleurs à l’ouvrage sur les épaves',si:()=>!!(ET.G&&ET.G.epaves&&ET.G.epaves.length),
+  reglages:{ouvrage:{nom:'Temps à l’ouvrage contre la coque (%)',min:10,max:90,pas:5},alerte:{nom:'Avertissement avant la chasse (battements)',min:0,max:20,pas:1},
+    recidive:{nom:'Récidive : chasse directe si retour avant (battements)',min:0,max:200,pas:5}}});
+// ses chiffres, réglés par niveau dans LIFE (ligne du niveau, d-niveaux.js) : avertissement, récidive, part du cycle contre la coque
+// (découpe = part / (1 − part) × aller-retour)
+function ouvrAlerteBat(){return mBase.mecaVal('ferrailleurs','alerte');}
+function ouvrRecidive(){return mBase.mecaVal('ferrailleurs','recidive');}
+function ouvrPart(){return mBase.mecaVal('ferrailleurs','ouvrage')/100;}
 ET.NIV_GEN=1;   // niveau de la descente en cours de génération (posé par newGame et niveauSuivant) : la menace monte avec lui
 const lieuDe=i=>{const v=ET.G.t[i];return ET.G.tun&&ET.G.tun[i]?'tunnel':(v===mBase.FLOOR||v===mBase.DOOR||(v===mBase.BRIDGE&&ET.G.pb&&ET.G.pb[i]))?'bati':'ext';};
 /* Budget de menace lisible (28 novembre 2026 au soir) : le budget du niveau affiché dans la fenêtre LIFE est celui que la carte
@@ -658,7 +663,7 @@ function spawnGroupes(){ET.G.animals=[];ET.G.fauna=[];ET.G.pool=[0];ET.G.beasts=
     restes-=achete(cand[k][1],cand[k][0]);}
   // ce que la fenêtre LIFE affiche de la carte en cours
   ET.G.menace={niv:mBase.nivBorne(ET.NIV_GEN),total,reste:total-depense,surf,pose,lieux,groupes:id,creatures:ET.G.beasts.length+ET.G.animals.length};
-  {const f=document.getElementById('faune');if(f&&!f.hidden)mGroupes.buildLife();}}   // LIFE ouverte : sa ligne « Carte en cours » suit
+  {const f=document.getElementById('faune');if(f&&!f.hidden)mLab.buildLife();}}   // LIFE ouverte : sa ligne « Carte en cours » suit
 function robotDist(m){return distFrom(ET.G.px,ET.G.py,m);}
 // distance pour qui vole : l'eau et les gouffres se franchissent
 function distFromVol(tx,ty){const d=new Int16Array(ET.W*ET.H).fill(-1),q=[mBase.idx(tx,ty)];d[q[0]]=0;
@@ -960,5 +965,5 @@ function packStep(b){const m=mates(b);if(!m.length)return false;const [cx,cy]=pa
     const d=Math.hypot(nx-cx,ny-cy);if(d<bd){bd=d;best=[nx,ny,dx];}}
   if(best){b.x=best[0];b.y=best[1];if(best[2])b.dir=best[2];return true;}return false;}
 function bleed(x,y){mRendu.gore(x,y);}   // plus de tache de sang : étincelles et débris (10-rendu)
-return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,OUVR_ALERTE,OUVR_RECIDIVE,OUVR_PART,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrAlerte,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,bleed};
+return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,ouvrAlerte,ouvrAlerteBat,ouvrRecidive,ouvrPart,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,bleed};
 });

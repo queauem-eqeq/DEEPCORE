@@ -3,7 +3,7 @@ const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDGroupes=NP.m.dGroupes;
 const mDEspeces=NP.m.dEspeces;
-Object.assign(NP.m.groupes,{nivSains,partSaine,groupesV2,groupesSains,groupesAstroport,groupesBudget2,saveGroupes,buildGroupes,buildLife,lifeCarte,openGroupes,closeGroupes});
+Object.assign(NP.m.groupes,{nivSains,partSaine,groupesV2,groupesSains,groupesAstroport,groupesBudget2,saveGroupes,buildGroupes,openGroupes,closeGroupes});
 const mBase=NP.m.base,mTuiles=NP.m.tuiles,mArtefacts=NP.m.artefacts,mSouris=NP.m.souris,mRendu=NP.m.rendu;
 /* ---------- Groupes d'ennemis (19 novembre 2026) ----------
    La carte n'est plus peuplée espèce par espèce (les intensités du menu Life) mais par GROUPES : un groupe réunit une ou
@@ -147,49 +147,6 @@ function buildGroupes(){const E=ESPECES(),ic=k=>ET.ICON[k==='puce'?'an0r':'bz'+m
     <div class="gmb">${g.m.map((m,j)=>`<div class="gm" data-m="${j}"><img src="${ic(m.k)}" alt=""><select data-f="k" aria-label="Espèce">${E.map(([k,l])=>`<option value="${k}"${k===m.k?' selected':''}>${grEsc(l)}</option>`).join('')}</select>
       <input type="number" data-f="min" min="0" max="20" step="1" value="${m.min}" aria-label="Effectif minimal"><span>à</span><input type="number" data-f="max" min="1" max="20" step="1" value="${m.max}" aria-label="Effectif maximal"><button class="gx" data-a="delm" aria-label="Retirer cette espèce du groupe" title="Retirer cette espèce">×</button></div>`).join('')||'<p class="mnote">Groupe vide : il ne sera pas posé.</p>'}</div>
     <div class="gbas"><button data-a="addm"${g.m.length>=6?' disabled':''}>+ Espèce</button><button data-a="dup"${L.length>=40?' disabled':''}>Dupliquer</button><button data-a="delg" class="gdel">Supprimer le groupe</button></div>`;}
-/* Fenêtre LIFE (refaite le 21 novembre 2026, à la demande de l'utilisateur) : un sélecteur de niveau, puis, pour ce niveau, le budget
-   de menace, les groupes qui peuvent y apparaître et les artefacts (machines comprises) qui peuvent y apparaître. Les deux listes
-   se règlent comme les patrouilles d'un groupe : des étiquettes qu'on retire, un menu déroulant pour en ajouter. */
-ET.LIFE_NIV=1;
-function buildLife(){const LS=document.querySelector('#life .lfscroll'),haut=LS?LS.scrollTop:0,N=ET.LIFE_NIV,L=nivDe(N),
-  puce=(a,v,l,t)=>`<span class="gpat${t?' inactif':''}">${grEsc(l)}<button class="gx" data-a="${a}" data-v="${grEsc(v)}" aria-label="Retirer ${grEsc(l)} du niveau ${N}" title="Retirer">×</button></span>`;
-  const grHors=ET.GROUPES.liste.filter(g=>!L.gr.includes(g.n)),arts=mArtefacts.ART_LISTE.filter(([k])=>(ET.ARTEFACTS[k].niv||mArtefacts.ART_NIVS).includes(N)),
-    artHors=mArtefacts.ART_LISTE.filter(([k])=>!(ET.ARTEFACTS[k].niv||mArtefacts.ART_NIVS).includes(N));
-  mBase.$('life').innerHTML=`<div class="lfniv" role="group" aria-label="Niveau de profondeur"><span>Niveau</span>${GR_NIVS.map(n=>`<button data-niv="${n}" aria-pressed="${n===N}"${n===N?' class="on"':''}>${n}</button>`).join('')}</div>`
-    +`<div class="g2"><label for="lfBudget">Budget de menace du niveau ${N}</label><input type="number" id="lfBudget" min="0" max="2000" step="5" value="${L.budget}"></div>`
-    // ce que la carte en cours a reçu (28 novembre 2026 au soir), juste sous le budget : toujours visible
-    +`<div class="sum lfcarte">${lifeCarte(N)}</div>`
-    +`<div class="lfscroll"><div class="sub">Groupes possibles au niveau ${N} <span>${L.gr.length} sur ${ET.GROUPES.liste.length}</span></div>`
-    +`<div class="gpats">${L.gr.map(x=>{const g=ET.GROUPES.liste.find(g=>g.n===x);return puce('delgn',x,x+grRole(g)+(g&&!g.on?' (inactif)':''),g&&!g.on);}).join('')||'<span class="mnote">Aucun : ce niveau sera vide.</span>'}
-      ${grHors.length?`<select data-f="addgn" aria-label="Ajouter un groupe au niveau ${N}"><option value="">+ Ajouter…</option>${grHors.map(g=>`<option value="${grEsc(g.n)}">${grEsc(g.n)} (valeur ${g.cout})</option>`).join('')}</select>`:''}</div>`
-    +`<div class="sub">Artefacts et machines possibles au niveau ${N} <span>${arts.length} sur ${mArtefacts.ART_LISTE.length}</span></div>`
-    +`<div class="gpats">${arts.map(([k,l])=>puce('delan',k,l+(ET.ARTEFACTS[k].on?'':' (inactif)'),!ET.ARTEFACTS[k].on)).join('')||'<span class="mnote">Aucun.</span>'}
-      ${artHors.length?`<select data-f="addan" aria-label="Ajouter un artefact au niveau ${N}"><option value="">+ Ajouter…</option>${artHors.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>`:''}</div>`
-    +`<div class="sub">Répartition des ennemis au niveau ${N} <span>% du budget</span></div>`+mDGroupes.LIEUX.map(([k,l])=>`<div class="g2"><label for="lfD-${k}">${l}</label><input type="number" id="lfD-${k}" data-d="${k}" min="0" max="100" step="5" value="${L.part[k]}"></div>`).join('')
-    +(()=>{const s=mDGroupes.LIEUX.reduce((a,[k])=>a+L.part[k],0);return s===100?'':`<div class="mnote">Total ${s} % : ${s?'les trois parts sont ramenées à 100 ('+mDGroupes.LIEUX.map(([k,l])=>l.toLowerCase()+' '+Math.round(L.part[k]*100/s)).join(', ')+').':'aucun ennemi à ce niveau.'}</div>`;})()
-    // sous le budget, tout défile (22 novembre 2026) : la fenêtre ne dépasse plus l'écran
-    +`<div class="sum">Le budget vaut pour une carte de taille 4 (96 × 64) ; une carte plus petite ou plus grande en reçoit la part de sa surface.</div></div>`;
-  {const s=document.querySelector('#life .lfscroll');if(s)s.scrollTop=haut;}}
-/* La ligne « Carte en cours » de LIFE pour le niveau N : budget de la carte (et sa taille), dépensé, groupes et créatures posés,
-   puis le dépensé sur la part de chaque lieu. Rien si la carte en cours n'est pas de ce niveau. */
-function lifeCarte(N){const M=ET.G&&ET.G.menace;if(!M||!M.lieux||(M.niv||ET.G.niv||1)!==N)return 'Aucune carte de ce niveau en cours.';
-  const surf=M.surf||ET.W*ET.H/(96*64),t=mDNiveaux.SIZES.findIndex(s=>s&&Math.abs(s[0]*s[1]/(96*64)-surf)<1e-9),
-    pct=Math.round(surf*100),pl=(n,u,v)=>n+' '+(n>1?v:u);
-  return `Carte en cours : budget ${M.total} (${t>0?'taille '+t+' : ':''}${pct===100?'surface de référence':pct+' % de la surface de référence'})`
-    +` · dépensé ${M.total-M.reste} · ${pl(M.groupes??Object.values(M.pose||{}).reduce((a,b)=>a+b,0),'groupe','groupes')}`
-    +(M.creatures!=null?`, ${pl(M.creatures,'créature','créatures')}`:'')
-    +`<br>Par lieu (dépensé / part) : ${mDGroupes.LIEUX.map(([k,l])=>`${l} ${M.lieux[k]?M.lieux[k].dep+' / '+M.lieux[k].b:'0 / 0'}`).join(' · ')}`;}
-mBase.$('life').addEventListener('change',e=>{const t=e.target,L=nivDe(ET.LIFE_NIV);
-  if(t.dataset.d){L.part[t.dataset.d]=Math.max(0,Math.min(100,Math.round(+t.value||0)));saveGroupes();buildLife();return;}
-  if(t.id==='lfBudget'){L.budget=Math.max(0,Math.min(2000,Math.round(+t.value||0)));saveGroupes();buildLife();return;}
-  if(t.dataset.f==='addgn'&&t.value){if(!L.gr.includes(t.value))L.gr.push(t.value);saveGroupes();buildLife();return;}
-  if(t.dataset.f==='addan'&&t.value){const a=ET.ARTEFACTS[t.value];if(a){a.niv=mArtefacts.ART_NIVS.filter(n=>n===ET.LIFE_NIV||(a.niv||mArtefacts.ART_NIVS).includes(n));
-    mArtefacts.saveArtefacts();buildLife();}}});
-mBase.$('life').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.niv){ET.LIFE_NIV=+b.dataset.niv;buildLife();const n=mBase.$('life').querySelector('button.on');if(n)n.focus();return;}
-  if(b.dataset.a==='delgn'){const L=nivDe(ET.LIFE_NIV);L.gr=L.gr.filter(x=>x!==b.dataset.v);saveGroupes();buildLife();}
-  else if(b.dataset.a==='delan'){const a=ET.ARTEFACTS[b.dataset.v];if(a){a.niv=(a.niv||mArtefacts.ART_NIVS).filter(n=>n!==ET.LIFE_NIV);
-    mArtefacts.saveArtefacts();buildLife();}}});
 function openGroupes(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();buildGroupes();mBase.$('groupes').hidden=false;
   mBase.$('groupes').querySelector('.mcard').focus();}
 function closeGroupes(){mBase.$('groupes').hidden=true;mBase.$('grBtn').focus();ACC.render();}
@@ -239,5 +196,5 @@ mBase.$('grAdd').onclick=()=>{if(ET.GROUPES.liste.length>=40)return;
 {let arme=0;mBase.$('grReset').onclick=()=>{const b=mBase.$('grReset');if(!arme){arme=1;b.textContent='Tout remplacer ? Cliquer encore';
   setTimeout(()=>{arme=0;b.textContent='Groupes par défaut';},3000);return;}
   arme=0;b.textContent='Groupes par défaut';ET.GROUPES=GROUPES_DEF();ET.GR_SEL=0;saveGroupes();buildGroupes();};}
-return {ESPECES,GR_ASTRO_HORS,GR_NIVS,GR_NIV_DEF,nivSains,nivDe,PART_DEF,PART_PLAFOND,partSaine,GROUPES_DEF,groupesV2,ANC_PUCE,clePuce,groupesSains,groupesAstroport,groupesBudget2,groupesMigres,saveGroupes,LIFE,grEsc,grEffectif,grCompo,grRole,buildGroupes,buildLife,lifeCarte,openGroupes,closeGroupes,grBouge};
+return {ESPECES,GR_ASTRO_HORS,GR_NIVS,GR_NIV_DEF,nivSains,nivDe,PART_DEF,PART_PLAFOND,partSaine,GROUPES_DEF,groupesV2,ANC_PUCE,clePuce,groupesSains,groupesAstroport,groupesBudget2,groupesMigres,saveGroupes,LIFE,grEsc,grEffectif,grCompo,grRole,buildGroupes,openGroupes,closeGroupes,grBouge};
 });

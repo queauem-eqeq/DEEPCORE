@@ -71,7 +71,7 @@ function epTuile(k){let c=ET.TL[k];if(c)return c;const p=k.split('_');
 // les modules d'extérieur du niveau 1 (Lab → Modules, case « Extérieur »)
 const mdlExt=()=>typeof ET.MODULES==='undefined'?[]:ET.MODULES.filter(o=>o.ext&&o.rec&&o.rec[mBase.RECETTE_NIV(1)]);
 const MDL_SOL_EXT=()=>Object.assign({},mBatiments.MDL_SOL,{K:mBase.SHIP,U:mBase.RUBBLE,A:mBase.ANTENNA});
-function astroport(){const t=ET.G.t,N=ET.W*ET.H;ET.G.fosses=[];ET.G.epaves=[];ET.G.epI={};ET.G.fosI={};ET.G.epT={};ET.G.epMod={};
+function astroport(b){const t=ET.G.t,N=ET.W*ET.H;ET.G.fosses=[];ET.G.epaves=[];ET.G.epI={};ET.G.fosI={};ET.G.epT={};ET.G.epMod={};
   if(!ET.G.ship)return;
   const occ=new Uint8Array(N),site=ET.G.sites&&ET.G.sites[0];
   // repères de l'entrée du complexe : les débouchés des tunnels ; à défaut, le sas, ou le milieu de la lisière du massif
@@ -91,7 +91,7 @@ function astroport(){const t=ET.G.t,N=ET.W*ET.H;ET.G.fosses=[];ET.G.epaves=[];ET
   const permis=(x,y)=>{if(x<2||y<2||x>=ET.W-2||y>=ET.H-2)return false;const i=mBase.idx(x,y),v=t[i];
     return !occ[i]&&!(ET.ZONE&&ET.ZONE[i])&&!(ET.G.tun&&ET.G.tun[i])&&v!==mBase.SHIP&&v!==mBase.DECK&&!(v>=mBase.WALL)&&!(site&&Math.abs(site.x-x)<=2&&Math.abs(site.y-y)<=2);};
   let libres=0;for(let i=0;i<N;i++)if(!(ET.ZONE&&ET.ZONE[i])&&mFaune.canWalk(t[i],true))libres++;
-  const cible=Math.max(10,Math.min(32,Math.round(libres/110))),pool=mdlExt().map(o=>mModules.mdlVariantes(o).map(v=>Object.assign(v,{nom:o.nom}))),SOL=MDL_SOL_EXT();
+  const cible=Math.max(b.epavesMin,Math.min(b.epavesMax,Math.round(libres/b.parEpave))),pool=mdlExt().map(o=>mModules.mdlVariantes(o).map(v=>Object.assign(v,{nom:o.nom}))),SOL=MDL_SOL_EXT();
   let nMod=0;const modMax=Math.max(2,Math.round(cible/4));
   for(let k=0;k<cible*80&&ET.G.fosses.length<cible+1;k++){
     const cx0=mBase.rnd(3,ET.W-4),cy0=mBase.rnd(3,ET.H-4),f=Math.min(1,dEnt(cx0,cy0)/dMax);
@@ -147,24 +147,27 @@ function astroModule(P,ox,oy,fi,SOL){const t=ET.G.t,n=Object.keys(ET.G.epMod).le
     ET.G.epaves.push({type:'module',nom:'ÉPAVE',etat:'q',num:0,x:ox,y:oy,w:P.w,h:P.h,fosse:fi,boite:-1,f:ET.G.fosses[fi].f||0,mod:P.nom,groupes:[]});}
   if(marq.length){ET.G.mods=ET.G.mods||[];ET.G.mods.push({nom:P.nom,marq,salle:null});}}
 // butin et enregistreurs, une fois le butin ordinaire posé (niveau() remet G.items à zéro entre les deux)
-function astroportFin(){if(!ET.G.epaves||!ET.G.epaves.length)return;const t=ET.G.t;let boites=0;
+function astroportFin(b){if(!ET.G.epaves||!ET.G.epaves.length)return;const t=ET.G.t;let boites=0;
   const scel=ET.G.epaves.filter(e=>e.etat==='s'&&mVaisseau.EPV_MODELES[e.type]);
   ET.G.epaves.forEach((e,k)=>{if(!mVaisseau.EPV_MODELES[e.type])return;const c=epvCases(mVaisseau.EPV_MODELES[e.type].g).map(([gx,gy,ch])=>[mBase.idx(e.x+gx,e.y+gy),ch]);
     // éventrée : un abri, et quelque chose dedans
     if(e.etat==='e'){const sol=c.filter(([i])=>mFaune.canWalk(t[i],true)&&!(ET.G.items[i]&&ET.G.items[i].length));
-      if(sol.length&&Math.random()<.8){const i=sol[mBase.rnd(0,sol.length-1)][0];(ET.G.items[i]=ET.G.items[i]||[]).push(Math.random()<.6?mObjets.consoTire():'matiere');}}
-    else if(e.etat==='q'&&Math.random()<.25){const sol=c.filter(([i])=>mFaune.canWalk(t[i],true));
+      if(sol.length&&Math.random()<b.eventree/100){const i=sol[mBase.rnd(0,sol.length-1)][0];(ET.G.items[i]=ET.G.items[i]||[]).push(Math.random()<.6?mObjets.consoTire():'matiere');}}
+    else if(e.etat==='q'&&Math.random()<b.squelette/100){const sol=c.filter(([i])=>mFaune.canWalk(t[i],true));
       if(sol.length){const i=sol[mBase.rnd(0,sol.length-1)][0];(ET.G.items[i]=ET.G.items[i]||[]).push('matiere');}}
     // scellée : l'enregistreur de bord, dans la trappe (une sur deux, au moins une par carte) ; lisible au contact
     else if(e.etat==='s'){const d=c.find(([,ch])=>ch==='D');
-      if(d&&(Math.random()<.5||(!boites&&e===scel[scel.length-1]))){t[d[0]]=mBase.TERMINAL;ET.G.art[d[0]]={boite:k};e.boite=d[0];boites++;}}});}
+      if(d&&(Math.random()<b.boite/100||(!boites&&e===scel[scel.length-1]))){t[d[0]]=mBase.TERMINAL;ET.G.art[d[0]]={boite:k};e.boite=d[0];boites++;}}});}
 
 /* Les briques de l'Astroport (refonte du 29 novembre 2026). La ligne du niveau 1 (NIVEAUX, 00-base) les cite dans l'ordre ; un autre
    niveau peut les reprendre. Contrôle : la brique des fosses doit laisser la fosse du vaisseau et au moins une épave. */
-mBase.brique('fosses-epaves',{nom:'Fosses d’atterrissage et épaves',moment:'terrain',si:avecVaisseau,pose:()=>astroport(),
+mBase.brique('fosses-epaves',{nom:'Fosses d’atterrissage et épaves',moment:'terrain',si:avecVaisseau,pose:astroport,
+  reglages:{parEpave:{nom:'Une épave pour … cases libres',min:30,max:400,pas:10},epavesMin:{nom:'Épaves au moins',min:0,max:60,pas:1},
+    epavesMax:{nom:'Épaves au plus',min:1,max:80,pas:1}},
   controle:()=>!!(ET.G.fosses&&ET.G.epaves)});
-mBase.brique('butin-epaves',{nom:'Butin des épaves, enregistreurs de bord',moment:'mobilier',si:avecVaisseau,pose:()=>astroportFin()});
-mBase.brique('fablab-garanti',{nom:'Un FABLAB au moins',moment:'machines',si:avecVaisseau,pose:()=>{}});   // lue par 07f (machines)
+mBase.brique('butin-epaves',{nom:'Butin des épaves, enregistreurs de bord',moment:'mobilier',si:avecVaisseau,pose:astroportFin,
+  reglages:{eventree:{nom:'Épave éventrée : chance d’un objet (%)',min:0,max:100,pas:5},squelette:{nom:'Squelette : chance de Matière (%)',min:0,max:100,pas:5},
+    boite:{nom:'Épave scellée : chance d’un enregistreur (%)',min:0,max:100,pas:5}}});
 /* ---------- Lecture ---------- */
 // notre vaisseau, pris pour une épave en fin de niveau (14l, n1Fin), n'est pas une épave pour la fiche ni pour le forage
 const epaveA=i=>{const e=ET.G&&ET.G.epI&&ET.G.epI[i]!=null?ET.G.epaves[ET.G.epI[i]]:null;return e&&!e.notre?e:null;};

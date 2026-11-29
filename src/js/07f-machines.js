@@ -392,9 +392,9 @@ function machines(){ET.G.las=[];ET.G.lz={};ET.G.circ=[];ET.G.soc={};ET.G.piles={
   for(let k=fq('station');k>0;k--)for(const p of mel(pieces)){if(p.mach==='lasers'||p.mach==='croix')continue;
     if(pose(p,mBase.STATION,0,true)>=0){inc('station');break;}}
   // le fabricateur : dans une pièce sans laser ; à défaut (petit complexe du niveau 1), n'importe où dans un bâtiment
-  // Astroport (28 novembre 2026) : le dépôt de tri a toujours son FABLAB, dès que l'artefact est actif (même si la fenêtre LIFE ne
-  // le permet pas au niveau 1)
-  const nFab=mBase.briqueActive('fablab-garanti')&&ET.ARTEFACTS.fabric&&ET.ARTEFACTS.fabric.on?Math.max(1,fq('fabric',1)||0):fq('fabric',1);
+  // règle de tous les niveaux (chantier Lab, 29 novembre 2026 ; Astroport seulement depuis le 28) : une carte a toujours son FABLAB,
+  // dès que l'artefact est actif, même si la fenêtre LIFE ne le permet pas à ce niveau
+  const nFab=ET.ARTEFACTS.fabric&&ET.ARTEFACTS.fabric.on?Math.max(1,fq('fabric',1)||0):fq('fabric',1);
   for(let k=nFab;k>0;k--){let fait=false;for(const p of mel(pieces)){if(p.mach==='lasers'||p.mach==='croix')continue;
     if(pose(p,mBase.FABRIC,0,true)>=0){fait=true;break;}}
     if(!fait)for(const S of mel(strs)){for(const p of mel(S.pieces)){if(p.c.length>=6&&pose(p,mBase.FABRIC,0,true)>=0){fait=true;

@@ -20,9 +20,9 @@ const mTextes=NP.m.textes,mJournal=NP.m.journal,mTuiles=NP.m.tuiles,mInventaire=
      par battement au plus (file G.h1.q), le contact passe tout de suite.
    – Fin de niveau : à l'entrée au dépôt, un groupe de ferrailleuses à l'ouvrage (non provoqué) prend NOTRE vaisseau pour épave
      (n1Fin) ; une ligne au journal si la foreuse les voit autour.
-   – Rapport de mission (canal 2) : rapportMission() (avant la descente du niveau 1), affiché par fgRapport (14b), rangé au journal
+   – Rapport de mission (canal 2) : rapportMission() (avant chaque descente, si le niveau a son texte), affiché par fgRapport (14b), rangé au journal
      de bord (page rapport_1), rapportEnvoye() écrit la ligne de transmission au journal du jeu à l'arrivée. */
-const UNITE_CLE='np-unite',REG_CLE='np-registre',REG_N=6,UNITE_RX=/\bF\d{3,5}\b/g;
+const UNITE_CLE='np-unite',REG_CLE='np-registre',UNITE_RX=/\bF\d{3,5}\b/g;
 const n1Ap=s=>String(s).replace(/'/g,'’');   // apostrophe typographique, comme le reste du jeu
 // un texte du journal de la foreuse (TEXTES_N1.journal[cle]), variante i (au hasard si absente), jetons remplacés, sur une ligne
 function n1Texte(cle,i,v){const T=(mTextes.TEXTES_N1.journal||{})[cle];if(T==null)return '';const l=Array.isArray(T)?T:[T];
@@ -58,7 +58,7 @@ const n1Fosse=()=>ET.G&&ET.G.fosses?ET.G.fosses.find(F=>F.notre)||null:null;
 // la partie commence au niveau 1 : son unité et sa fosse entrent au registre (une partie recommencée remplace la fosse)
 function regNote(){const F=n1Fosse();if(!F)return;ET.G.regU=ET.UNITE_NUM;regEcrit(regLu().filter(x=>x.u!==ET.UNITE_NUM).concat([{u:ET.UNITE_NUM,f:F.num}]));}
 function registreLignes(){const T=mTextes.TEXTES_N1.registre,F=n1Fosse(),cur=ET.UNITE_NUM,fz=v=>s=>s.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);
-  let prev=mJournal.jnRegFusion(regLu(),ET.JN.reg).filter(x=>x.u<cur).slice(-REG_N);
+  let prev=mJournal.jnRegFusion(regLu(),ET.JN.reg).filter(x=>x.u<cur).slice(-mBase.mecaVal('registre-port','lignes'));
   if(prev.length<2&&ET.G.epaves){const pris=new Set(prev.map(x=>x.u));
     const ep=ET.G.epaves.filter(e=>!e.notre&&e.num<cur&&!pris.has(e.num)).sort((a,b)=>b.num-a.num).slice(0,2-prev.length)
       .map(e=>({u:e.num,f:(ET.G.fosses[e.fosse]||{}).num||0}));prev=ep.concat(prev).sort((a,b)=>a.u-b.u);}
@@ -75,12 +75,13 @@ function registreData(){const R=registreLignes();ET.JN.pg.registre_port={t:R.tit
 {const f=ACC.dataTirer;ACC.dataTirer=function(m){if(m&&m.s==='terminal'&&ET.G.fosses&&ET.G.regTerm===m.i)return registreData();return f(m);};}
 
 /* ----- Journal de la foreuse au niveau 1 ----- */
-/* Les mécaniques de l'Astroport (refonte du 29 novembre 2026) : citées par la ligne du niveau 1 (NIVEAUX, 00-base). Chacune a besoin
-   des fosses sur la carte. Le moteur demande mecaActive('…'), jamais « est-on au niveau 1 ? ». */
+/* L'histoire de l'Astroport (refonte du 29 novembre 2026 ; rangée à part des mécaniques au chantier Lab) : citée par la ligne du
+   niveau 1 (NIVEAUX, d-niveaux.js), liste « histoire ». Chaque élément a besoin des fosses sur la carte. Le moteur demande
+   mecaActive('…'), jamais « est-on au niveau 1 ? ». Le rapport de mission n'en fait plus partie : c'est une règle de tous les niveaux. */
 const aFosses=()=>!!(ET.G&&ET.G.fosses);
-mBase.mecanique('recit-astroport',{nom:'Récit de l’Astroport (journal de la foreuse)',si:aFosses});
-mBase.mecanique('registre-port',{nom:'Registre du port (un terminal)',si:aFosses});
-mBase.mecanique('rapport-mission',{nom:'Rapport de mission en fin de niveau',si:aFosses});
+mBase.histoire('recit-astroport',{nom:'Récit de l’Astroport (journal de la foreuse)',si:aFosses});
+mBase.histoire('registre-port',{nom:'Registre du port (un terminal liste les unités précédentes)',si:aFosses,
+  reglages:{lignes:{nom:'Unités précédentes listées',min:1,max:20,pas:1}}});
 const n1Actif=()=>!!ET.G&&mBase.mecaActive('recit-astroport')&&!ET.G.over;
 function n1Dit(m,tout){if(!m)return;const H=ET.G.h1;if(tout||!H){mGeneration.sayMore(m,'info');return;}H.q.push(m);}
 // début de partie au niveau 1 de l'Astroport : l'atterrissage, en jargon (à la place de « Atterrissage confirmé… »)
@@ -137,13 +138,16 @@ function n1FinVue(){const H=ET.G.h1;if(H.fin==null||H.finVu)return;const e=ET.G.
   if((ET.G.beasts||[]).concat(ET.G.animals||[]).some(o=>o.gi===H.fin&&o.role==='ferraille'&&ET.vis[mBase.idx(o.x,o.y)]&&mFaune.ouvrDist(e,o.x,o.y)<=2)){
     H.finVu=1;n1Dit(n1Texte('ferrailleuses_sur_notre_vaisseau',0),1);}}
 
-/* ----- Rapport de mission (à la descente du niveau 1) ----- */
+/* ----- Rapport de mission : règle de tous les niveaux (chantier Lab, 29 novembre 2026), à la descente ; le texte est propre à chaque
+   niveau (RAPPORT_TEXTES) : un niveau qui n'en a pas encore n'envoie pas de rapport. ----- */
+const RAPPORT_TEXTES={1:()=>mTextes.TEXTES_N1};
 const n1Epaves=()=>(ET.G.epaves||[]).filter(e=>!e.notre&&e.etat!=='v').length;
-function rapportMission(){if(!ET.G||!ET.G.st||!mBase.mecaActive('rapport-mission'))return null;const st=ET.G.st,n=ET.G.neutra||0;
-  const v={NUM_RAPPORT:'001',UNITE:ET.NOM_FOREUSE,ETAT:Math.max(0,Math.min(100,Math.round(100*st.vie/(st.vieMax||100)))),MENACES:n,EPAVES:n1Epaves()},
+function rapportMission(){if(!ET.G||!ET.G.st)return null;const N=mBase.nivBorne(ET.G.niv),T=RAPPORT_TEXTES[N]&&RAPPORT_TEXTES[N]();
+  if(!T||!(T.rapport||[]).length)return null;const st=ET.G.st,n=ET.G.neutra||0,pg='rapport_'+N;
+  const v={NUM_RAPPORT:String(N).padStart(3,'0'),UNITE:ET.NOM_FOREUSE,ETAT:Math.max(0,Math.min(100,Math.round(100*st.vie/(st.vieMax||100)))),MENACES:n,EPAVES:n1Epaves()},
     f=s=>n1Ap(s.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)).replace(n<=1?/NEUTRALISÉES/:/$^/,'NEUTRALISÉE');
-  const r=(mTextes.TEXTES_N1.rapport||[]).map(f),a=(mTextes.TEXTES_N1.accuse||[]).map(f);
-  ET.JN.pg.rapport_1={t:r[0],l:r.slice(1).concat(['',...a]),a:'',o:'jou',d:Date.now()};delete ET.JN.ouv['p:rapport_1'];mJournal.jnSauve();if(typeof mJournal.jnBouton==='function')mJournal.jnBouton();
+  const r=(T.rapport||[]).map(f),a=(T.accuse||[]).map(f);
+  ET.JN.pg[pg]={t:r[0],l:r.slice(1).concat(['',...a]),a:'',o:'jou',d:Date.now()};delete ET.JN.ouv['p:'+pg];mJournal.jnSauve();if(typeof mJournal.jnBouton==='function')mJournal.jnBouton();
   return {r,a,v};}
 function rapportEnvoye(R){if(ET.G&&R)mGeneration.sayMore(n1Texte('rapport_envoye',0,{NUM_RAPPORT:R.v.NUM_RAPPORT}),'info');}
 // menaces neutralisées au niveau en cours : chaque destruction comptée par le journal de bord (robots et puces)
@@ -160,5 +164,5 @@ function rapportEnvoye(R){if(ET.G&&R)mGeneration.sayMore(n1Texte('rapport_envoye
 /* ----- Au chargement : navigateur et journal de bord accordés ----- */
 {const n=Math.max(ET.UNITE_NUM,ET.JN.u||0);if(n!==ET.UNITE_NUM){ET.UNITE_NUM=n;ET.NOM_FOREUSE='F'+n;ET.EPV_UNITE=n;}uniteEcrit(ET.UNITE_NUM);
   regEcrit(mJournal.jnRegFusion(regLu(),ET.JN.reg));uniteTextes();}
-return {UNITE_CLE,REG_CLE,REG_N,UNITE_RX,n1Ap,n1Texte,uniteLue,uniteEcrit,uniteParcourt,uniteTextes,uniteApplique,uniteMort,uniteBase,regLu,regEcrit,n1Fosse,regNote,registreLignes,regTermChoisit,registreData,n1Actif,n1Dit,n1Debut,N1_ETAT,n1EpVue,n1Vue,n1Fin,n1FinVue,n1Epaves,rapportMission,rapportEnvoye};
+return {RAPPORT_TEXTES,UNITE_CLE,REG_CLE,UNITE_RX,n1Ap,n1Texte,uniteLue,uniteEcrit,uniteParcourt,uniteTextes,uniteApplique,uniteMort,uniteBase,regLu,regEcrit,n1Fosse,regNote,registreLignes,regTermChoisit,registreData,n1Actif,n1Dit,n1Debut,N1_ETAT,n1EpVue,n1Vue,n1Fin,n1FinVue,n1Epaves,rapportMission,rapportEnvoye};
 });
