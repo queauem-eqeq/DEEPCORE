@@ -131,6 +131,9 @@ Pensée pour 1920 × 1200 ; la tablette est mise de côté pour l'instant.
 - **Remettre en place** : double-clic sur la poignée, ou Lab → « Cadres : remettre en place » pour tous.
 - **Mémoire** : position, taille et repli sont retenus dans le navigateur.
 
+**Sélecteur** : le sélecteur habituel (souris) ne fait plus défiler la vue au bord du cadre (29 novembre 2026,
+`SEL_DEFILE`) ; le viseur du phaseur défile toujours.
+
 - **« Matière {µ} »** : partout où le jeu parle de la ressource (colonne, fabricateur, journal, objets,
   inspection, sonar, Lab → Items, descente), elle s'écrit « Matière {µ} ». Le « MATIÈRE » du tableau de bord des descentes
   désigne la roche traversée (argile, filon…) et garde son nom.
@@ -379,4 +382,4 @@ sa liste et posera **en priorité**, avant de générer le reste. **Branché sur
 **Nom du modèle dans le journal (28 novembre 2026)** : les messages du journal disent « F.467 mkIV » (constante `NOM_FOREUSE`, `00-base.js`) au lieu de « la foreuse ». Les descriptions d'objets et le Lab gardent « la foreuse ». Le journal en grand n'a plus de bouton Actualiser : fermer puis rouvrir.
 
 **Nom « F467 » partout (28 novembre 2026)** : le modèle s'appelle F467 (le prochain sera F468, jamais « mkIV »), dans le journal, les descriptions d'objets, les fiches et le Lab (constante `NOM_FOREUSE`, `00-base.js`). Le « + » du journal est de la couleur d'interface (`--c1`).
-**Sélecteur à la souris** : comme le viseur du phaseur, la vue défile d'une case toutes les 70 ms quand le pointeur reste à 2 cases du cadre (`selSouris`, `12-souris.js`) ; elle revient sur la foreuse à la sortie du pointeur, au clic ou à la première touche.
+**Sélecteur à la souris** (défilement arrêté le 29 novembre 2026, voir « Disposition de l’écran et cadres ») : comme le viseur du phaseur, la vue défile d'une case toutes les 70 ms quand le pointeur reste à 2 cases du cadre (`selSouris`, `12-souris.js`) ; elle revient sur la foreuse à la sortie du pointeur, au clic ou à la première touche.

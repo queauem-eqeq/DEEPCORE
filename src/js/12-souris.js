@@ -200,7 +200,10 @@ function selTick(){if(!G||!selPtr||PHASE||VISEE||freeCam||INSPECT||busy()){retur
   if(!SELCAM)SELCAM={cx:camX+Math.floor(vc/2),cy:camY+Math.floor(vr/2)};
   SELCAM.cx+=dx;SELCAM.cy+=dy;camX+=dx;camY+=dy;
   const n=cellAt(selPtr);if(n.x>=0&&n.y>=0&&n.x<W&&n.y<H)HOV=n;render();}
-function selSouris(ev){if(PHASE||freeCam||INSPECT||lastPT==='touch')return;selPtr=ev;if(!selTimer)selTimer=setInterval(selTick,PHASE_PAS);}
+// Arrêté le 29 novembre 2026 à la demande du joueur : le sélecteur habituel ne fait plus défiler la vue (SEL_DEFILE) ;
+// le viseur du phaseur garde son défilement.
+const SEL_DEFILE=false;
+function selSouris(ev){if(!SEL_DEFILE||PHASE||freeCam||INSPECT||lastPT==='touch')return;selPtr=ev;if(!selTimer)selTimer=setInterval(selTick,PHASE_PAS);}
 cv.addEventListener('pointerleave',()=>{selStop();phasePtr=null;if(INSPECT||lastPT==='touch')return;if(HOV){HOV=null;render();}});
 cv.addEventListener('click',ev=>{if(PHASE){const c=cellAt(ev);phaseVers(c.x,c.y);phaseOk();return;}
   if(VISEE){const c=cellAt(ev);viseeVers(c.x,c.y);viseeOk();return;}
