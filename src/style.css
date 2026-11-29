@@ -10,9 +10,10 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--black);color:var(--fg);font:13px/1.45 var(--mono);overflow:hidden}
-.game{display:grid;grid-template-columns:minmax(0,1fr) 260px;height:100%}
+/* Bureau (29 novembre 2026) : tout l'écran est un fond noir où les fenêtres sont posées (14n-cadres.js). */
+.game{position:fixed;inset:0;overflow:hidden;background:var(--black)}
 .left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
-.log{background:var(--black);border-top:1px solid var(--line);padding-block:6px 8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;font-size:12px;line-height:1.5;height:calc(5 * 1.5em + 14px);overflow:hidden}
+.log{background:var(--black);border-top:1px solid var(--line);padding-block:6px 8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;font-size:12px;line-height:1.5;min-height:0;overflow:hidden}
 .log ul{list-style:none;margin:0;padding:0 6px 0 0;display:flex;flex-direction:column;height:100%;overflow-y:auto}
 .log li:first-child{margin-top:auto}   /* peu de messages : collés en bas, comme avant */
 .log li{flex:none;color:var(--dim);white-space:normal;overflow-wrap:anywhere;display:grid;grid-template-columns:calc(4ch + 10px) minmax(0,1fr)}   /* un bloc par tour : le numéro à gauche, ses événements à droite (26 novembre 2026) */
@@ -27,7 +28,7 @@ body{margin:0;background:var(--black);color:var(--fg);font:13px/1.45 var(--mono)
 #view{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:none;touch-action:manipulation}
 #fxv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .col{background:var(--black);border-left:1px solid var(--line);padding-block:16px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px));
-  overflow:hidden;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0}   /* écart réduit entre Inventaire (fixe) et Carte (qui défile) : 20, puis 10, puis 5 px */
+  overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:20px;min-width:0;min-height:0}   /* écart réduit entre Inventaire (fixe) et Carte (qui défile) : 20, puis 10, puis 5 px */
 /* 22 novembre 2026 : seul le bas de la colonne défile, sous l'inventaire ; le haut (niveau, barres, boutons, inventaire) reste visible */
 /* Pas de sélection de texte dans les menus : deux clics rapides sur un titre (ouvrir puis refermer) le surlignaient en bleu
    (24 novembre 2026). Le journal et les champs de saisie restent sélectionnables. */
@@ -37,7 +38,7 @@ body{margin:0;background:var(--black);color:var(--fg);font:13px/1.45 var(--mono)
 .colfixe{flex:none}
 .coldefil{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
 .coldefil::-webkit-scrollbar{display:none}
-#fd-stats,#fd-sac,#fd-pal,#fd-ctrl,.nivrow{margin-top:-15px}   /* Stats, Inventaire, Palette, Contrôles : 5 px sous le bloc précédent, comme Carte sous Inventaire (22 novembre 2026) */
+   /* Stats, Inventaire, Palette, Contrôles : 5 px sous le bloc précédent, comme Carte sous Inventaire (22 novembre 2026) */
 /* Contrôles : une commande par ligne, touches à gauche, effet à droite */
 .ctrl{display:grid;gap:10px;font-size:11px;line-height:1.5}
 .ctrl h3{margin:0;font-size:10px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--c3)}
@@ -438,6 +439,9 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .grl .grnom{display:grid;text-align:left;padding:2px 0;border:0;background:none;color:var(--fg);font:inherit;min-width:0;text-transform:none;letter-spacing:0}
 .grl .grnom b,.grl .grnom span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grl .grnom span{font-size:11px;color:var(--dim)}
+.grl .grnom b:has(.grrole){display:flex;min-width:0}
+.grl .grnom b .grn{font-size:inherit;color:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grl .grnom .grrole{flex:none;white-space:pre;font-style:normal;font-weight:400;color:var(--dim)}
 .grl.inactif .grnom b{color:var(--dim);font-weight:400}
 .lfg{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:baseline;color:var(--fg);cursor:pointer}
 .lfg span{font-size:11px;color:var(--dim)}
@@ -463,14 +467,11 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .btab td input{width:100%;font:inherit;color:var(--fg);background:var(--void);border:1px solid var(--line);padding:2px 4px;text-align:right}
 .btab .brole td{font-size:11px;color:var(--dim);vertical-align:top;padding-top:8px}
 .btab .brole th{vertical-align:top;padding-top:8px}
-.btab .breel td{font-size:11px;color:var(--dim);vertical-align:top;padding-top:6px;white-space:nowrap}
-.btab .breel td b{color:var(--c1)}
-.btab .breel th{vertical-align:top;padding-top:6px}
 
 /* Artefacts, terminal et sélecteur de fréquence [− = +] (20 novembre 2026) */
 #artefacts .mcard{width:min(640px,100%)}
 .artliste{display:grid;gap:6px;max-height:max(200px,calc(100vh - 260px));overflow-y:auto;padding-right:8px}   /* défile (22 novembre 2026) */
-#life .lfscroll{max-height:max(160px,calc(100vh - 300px));overflow-y:auto;padding-right:8px;display:grid;gap:inherit;align-content:start}   /* LIFE : tout ce qui suit le budget défile */
+#life .lfscroll{max-height:max(160px,calc(100vh - 360px));overflow-y:auto;padding-right:8px;display:grid;gap:inherit;align-content:start}   /* LIFE : tout ce qui suit le budget défile */
 .artl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);padding:8px 10px}
 .artl input{accent-color:var(--c3)}
 .artl label{display:grid;gap:2px;cursor:pointer}.artl label span{font-size:11px;color:var(--dim)}
@@ -690,3 +691,74 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .tirinfo.bas{color:var(--life)}
 .ihk.ieq{margin-top:6px;padding-top:4px}
 .ihk.ieq:first-child{margin-top:0;border-top:0;padding-top:0}
+
+/* ---------- Fenêtres du bureau (29 novembre 2026) ----------
+   Une fenêtre = une barre de titre (.fentete, toute la largeur, filet dessous) + un corps (.fencorps) qui seul défile :
+   la barre de défilement ne touche jamais la barre de titre. */
+.fen{position:absolute;display:flex;flex-direction:column;background:var(--black);border:1px solid var(--line);padding:0;
+  min-width:200px;min-height:30px;resize:both;overflow:hidden;-webkit-user-select:none;user-select:none}
+.fen input,.fen textarea{-webkit-user-select:text;user-select:text}
+.fen h2{font-family:var(--display);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:0}
+.fen>.fentete{height:28px;flex:none;display:flex;align-items:center;cursor:grab;margin:0;padding:0 10px;border-bottom:1px solid var(--line);
+  box-sizing:border-box}
+.fold.fen[open]>summary{margin:0}
+.fencorps{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 10px 10px;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;
+  display:flex;flex-direction:column}
+.fencorps>*{flex:none}
+.fen.glisse{border-color:var(--c1)}
+.fen.glisse>.fentete{cursor:grabbing}
+.fen>h2.fentete::before{content:"";width:0;height:0;margin-right:8px;border-style:solid;border-width:4px 0 4px 6px;
+  border-color:transparent transparent transparent var(--dim);transform:rotate(90deg);transition:transform .15s}
+.fen.reduit>h2.fentete::before{transform:none}
+#fen-vue>h2.fentete::before{display:none}
+.fen.reduit,details.fen:not([open]){height:auto!important;min-height:0;resize:horizontal}
+.fen.reduit>.fentete,details.fen:not([open])>.fentete{border-bottom:0}
+.fen.reduit>.fencorps{display:none}
+/* la vue, le journal et la mini-carte remplissent leur fenêtre, sans marge */
+#fen-vue>.fencorps,#fen-log>.fencorps{padding:0;overflow:hidden}
+#fen-vue #mapwrap,#fen-log .log{flex:1 1 auto;min-height:0}
+#fen-log .log{border-top:0}
+#fd-carte>.fencorps{padding:8px 0 0}
+#fd-carte .carteinfo{padding:0 10px}
+#fd-carte .carteamb{margin:8px 0}
+#fd-carte #mini{outline:0}
+/* la foreuse : le chiffre suit la barre ; stats et boutons sur la même largeur */
+.jauges{max-width:480px}
+.carteinfo{margin-bottom:8px}
+.carteamb{display:block}
+.bar2{grid-template-columns:4.6em minmax(0,1fr) 8ch}
+.bnum{text-align:left;min-width:0}
+.abar.mat{color:var(--c1)}
+.rows #fd-stats{margin:6px 0 4px}
+.tirinfo{display:none}
+.statuts{margin-top:14px}
+.statuts h3{font-family:var(--display);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.effs:empty{display:block}
+.effs:empty::before{content:"Aucun.";color:var(--dim);letter-spacing:0}
+/* créatures en vue : tout à gauche */
+.seen .an,.seen .hd{grid-template-columns:20px 24px minmax(0,200px) 8ch 8ch;justify-content:start}
+.seen .hd span:nth-child(n+4),.seen .an .n{text-align:left}
+/* inspection : la fiche écrite directement dans la fenêtre */
+.fiche{margin-top:0;overflow:visible;flex:none}
+#fiche .insp{border:0;padding:0}
+.fichevide{color:var(--dim);font-size:12px}
+.fichevide[hidden]{display:none}
+#mini{max-width:100%}
+.optvide{color:var(--dim);font-size:12px}
+/* Lab : petits boutons à la suite, fer à gauche ; génération en couleur accent, REGEN compris */
+#fd-lab .labbtns>button.genb,#fd-lab .labbtns>button.go.genb{border-color:var(--c1);color:var(--c1)}
+.dispmsg{font-size:11px;color:var(--c1);min-height:1em}
+/* Interface : les boutons de la fenêtre de menu */
+#uiMenu .labbtns button{padding:6px 12px;font-size:12px}
+/* Journal de bord : Débloquer et Effacer à gauche de Fermer */
+.jdbbtns{display:flex;gap:8px;align-items:center}
+.jdbbtns #jnLabTout,.jdbbtns #jnLabEff{padding:6px 10px;font-size:11px;letter-spacing:.1em;border-color:var(--c3);color:var(--c3)}
+/* Menus : tous de la largeur du menu Modules (Lab, Équipement, Journal de bord, terminal : hacks et blueprints) */
+#bestiary .mcard,#discretion .mcard,#viseurs .mcard,#monde .mcard,#items .mcard,#modules .mcard,#artefacts .mcard,#groupes .mcard,
+#faune .mcard,#uiMenu .mcard,#inventaire .mcard,#inventaire .mcard.wide,#jdb .mcard,#terminal .mcard{width:min(945px,100%)}
+/* Menus : jamais plus de 70 % de la hauteur de l'écran ; au-delà, leur contenu défile (29 novembre 2026) */
+.modal>.mcard{max-height:70vh!important;max-height:70dvh!important;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
+#logBig .mcard{height:70vh;height:70dvh}
+/* Journal : bouton « Ouvrir » en haut à droite, au même écart (8 px) du haut et du bord droit du cadre (29 novembre 2026) */
+#fen-log .logplus{top:8px;right:8px;width:auto;height:auto;padding:3px 10px;line-height:1.2;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;background:var(--black)}

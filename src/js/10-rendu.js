@@ -425,7 +425,7 @@ function render(){
     ctx.globalAlpha=1;ctx.drawImage(img,px,py,S,S);
     const fl=FX.find(f=>f.kind==='flash'&&f.beast===b);if(fl){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-fxP(fl);
       ctx.drawImage(img,px,py,S,S);ctx.drawImage(img,px,py,S,S);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
-    remous(BEASTS[b.sp],b.x,b.y);barreVie(px,py,b.hp,pvDe(BEASTS[b.sp]));}
+    remous(BEASTS[b.sp],b.x,b.y);barreVie(px,py,b.hp,pvMax(b,BEASTS[b.sp]));}
   // objet sous une créature : la créature le cache ; un petit + blanc de 3 × 3 pixels de tuile dans le coin bas droit de la case
   // (23 novembre 2026 ; avant : la tuile de l'objet en petit)
   {for(const i of SOUS){const l=G.items&&G.items[i];if(!(l&&l.length)&&!(G.cles&&G.cles[i]))continue;const q=S/16,px=(i%W-camX)*S+12*q,py=(((i/W)|0)-camY)*S+12*q;

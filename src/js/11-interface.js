@@ -105,7 +105,7 @@ let ICON={};
    bien que 70 % de vie remplissait presque toute la largeur visible. La longueur est maintenant un pourcentage, donc
    juste à toute largeur de colonne et à toute taille de police. Le nombre de caractères n'est plus qu'un remplissage :
    il en faut assez pour déborder, le trop-plein est masqué. */
-const ABAR_CH=48;
+const ABAR_CH=48,MAT_MAX=300;
 function asciiBar(v,max){const p=max>0?Math.max(0,Math.min(100,v/max*100)):0;
   return `<span class="ae">${'░'.repeat(ABAR_CH)}</span><span class="af" style="width:${p.toFixed(2)}%">${'█'.repeat(ABAR_CH)}</span>`;}
 /* Repère de cadence (25 novembre 2026) : d'un coup d'œil, la vitesse de ce que la créature est en train de faire —
@@ -126,7 +126,7 @@ function seenHTML(){
     const calc=e=>{const tmA=terrModDe(e.sp,e.o.x,e.o.y),tmR=terrMod(G.px,G.py),me=hitChance(robotPre(),e.sp.def+tmA),
       them=e.agg?hitChance(e.sp.pre,robotDef()):null;return {tmA,tmR,me,them};};
     const head='<div class="hd"><span></span><span title="Sa cadence : le nombre d’actions qu’elle fait pendant une action normale de '+NOM_FOREUSE+'"></span><span>Vie</span><span title="Votre chance de le toucher">Toucher</span><span title="Sa chance de vous toucher">Subir</span></div>';
-    const ligne=e=>{const pv=pvDe(e.sp),d=Math.max(Math.abs(e.o.x-G.px),Math.abs(e.o.y-G.py)),c=calc(e);
+    const ligne=e=>{const pv=pvMax(e.o,e.sp),d=Math.max(Math.abs(e.o.x-G.px),Math.abs(e.o.y-G.py)),c=calc(e);
       const dp=Math.round(dpasDe(e.o,e.sp)),dc=dcoupDe(e.o,e.sp),cd=d<=1?dc:dp;
       return `<div class="an${e.agg&&e.st?' hunt':''}" title="${e.sp.n}${e.ouv?' · '+e.ouv.toLowerCase():e.st?' · '+e.st:''} · ${d} case${d>1?'s':''} · ${Math.max(0,e.hp)}/${pv} PV · pas ${dp} (${motDuree(dp)}), coup ${dc} (${motDuree(dc)})"><img src="${ICON[e.ic]||''}" alt="${e.sp.n}"><span class="cad${cd<=50?' vif':''}" title="${cd<=100?'Jusqu’à '+cadenceDe(cd).toFixed(cadenceDe(cd)%1?1:0)+' action':'Une action toutes les '+(1/cadenceDe(cd)).toFixed(1)}${cd<=100?'s par action de '+NOM_FOREUSE+'':' actions de '+NOM_FOREUSE+''}">${CADGL(cd)}</span><span class="hp">${asciiBar(Math.max(0,e.hp),pv)}</span><span class="n" style="color:${chanceCol(c.me)}">${c.me} %</span><span class="n" style="color:${c.them==null?'var(--dim)':chanceCol(100-c.them)}">${c.them==null?'—':c.them+' %'}</span>${e.ouv==='ALERTÉE'?`<span class="ouv al">${e.ouv}</span>`:''}</div>`;};
     /* « En vue » en deux parties (28 novembre 2026) : d'abord les menaces actives (ferrailleuses alertées comprises), puis, sous
@@ -137,8 +137,8 @@ function seenHTML(){
       +(ouv.length?`<div class="ouvhd" title="Ferrailleuses : indifférentes tant qu’on ne les attaque pas et qu’on n’entre pas dans le périmètre de leur épave">À L’OUVRAGE</div>`
         +ouv.slice(0,no).map(e=>ligne(e).replace('<div class="an','<div class="an ouvr')).join('')+plus(ouv.length-no):'')+'</div>');
   }
-  const ins=HOV&&!busy()&&!viseCible()?inspectHTML(HOV):'';   // en mode viseur, la fiche est dans la colonne
-  return ins+(out.join('')||'<div class="none">Rien en vue.</div>');
+  // la fiche de la case survolée n'est plus en tête de la liste : elle a son cadre, sous la mini-carte (29 novembre 2026)
+  return out.join('')||'<div class="none">Rien en vue.</div>';
 }
 let FICHE_H='';
 function side(){
@@ -175,20 +175,27 @@ function side(){
   {const n=G.niv||1,p=profNiv(n),[am,ab]=G.archM?[G.archM,G.archB]:typeof G.amb==='string'?G.amb.split(' · '):[];
     $('cProf').textContent=`Niveau ${n} · ${p?'−'+p:0} m · ${W}×${H}`;$('cMonde').textContent=am||'Personnalisé';
       $('cBati').textContent=ab||'Personnalisé';}
-  $('matN').textContent=G.st.matiere||0;
+  // Matière sur 300 (29 novembre 2026) : jauge en couleur accent, chiffre « réserve/300 » ; le plafond n'est qu'affiché pour l'instant
+  {const m=G.st.matiere||0;$('matT').innerHTML=asciiBar(m,MAT_MAX);$('matN').textContent=m+'/'+MAT_MAX;
+    $('matT').setAttribute('aria-valuenow',m);$('matT').setAttribute('aria-valuemax',MAT_MAX);}
   // statistiques de la foreuse dans le sous-menu « Stats » (25 novembre 2026) : les mêmes valeurs que la fenêtre Équipement, terrain compris
   if(typeof INV_STATS!=='undefined'&&G.inv){const A=eqDe('arme')||null,B=eqDe('armure')||null;
     // sans VIE ni ÉNER : les deux barres du haut les donnent déjà (retirées le 25 novembre 2026)
     // ordre demandé le 26 novembre 2026, indépendant de celui de la fenêtre Équipement
     const lib=Object.fromEntries(INV_STATS);
-    const h=HSTATS_ORDRE.filter(k=>lib[k]).map(k=>{const l=lib[k],c=statVal(k,G.st,A,B,0);
+    let h=HSTATS_ORDRE.filter(k=>lib[k]).map(k=>{const l=lib[k],c=statVal(k,G.st,A,B,0);
       return `<span tabindex="0" data-k="${k}" aria-describedby="stip"><i>${l}</i> <b>${c[1]??c[0]}${k==='crit'?' %':''}</b></span>`;}).join('');
     // réécrit seulement s'il change : sinon l'encadré survolé serait remplacé à chaque battement et l'infobulle sauterait
+    // TIR (29 novembre 2026) : les dégâts de l'arme de tir, à la place de la ligne CANON qui était sous les boutons
+    if(typeof tirDegs==='function'){const [a,b]=tirDegs(tirArme());h+=`<span title="Dégâts de l’arme de tir en cours"><i>TIR</i> <b>${a}-${b}</b></span>`;}
     if(h!==HSTATS_H&&$('hstats')){HSTATS_H=h;$('hstats').innerHTML=h;}if(typeof stipMaj==='function')stipMaj();}   // avalée par le commentaire depuis le 16 novembre 2026 : la matière ne s'affichait plus
   if(!$('inventaire').hidden)invDraw();
+  if($('fenNom'))$('fenNom').textContent=NOM_FOREUSE;   // titre de la fenêtre de la foreuse (son numéro d'unité)
   $('msg').innerHTML=seenHTML();
   // fiche de la case visée (28 novembre 2026) : inspection, phaseur, visée d'une capsule ; réécrite seulement si elle change
-  {const vc=viseCible(),f=$('fiche');f.closest('.col').classList.toggle('vise',!!vc);f.hidden=!vc;
+  // Cadre « Inspection » sous la mini-carte (29 novembre 2026) : la case visée (inspection, phaseur, tir, capsule), sinon la
+  // case survolée ; rien ne disparaît plus de la colonne pendant la visée.
+  {const vc=viseCible()||(HOV&&!busy()?HOV:null),f=$('fiche');f.hidden=!vc;$('ficheVide').hidden=!!vc;
     const h=vc?inspectHTML(vc):'';if(h!==FICHE_H){FICHE_H=h;f.innerHTML=h;}}
   logDraw();
 }
@@ -239,6 +246,9 @@ addEventListener('keydown',ev=>{
   if(ev.key==='F9'){ev.preventDefault();if(G&&!G.over)f9Consos();return;}
   // F6 (24 novembre 2026) : enregistre tout dans l'artefact — bestiaire, tuiles, palettes, stats, LIFE, Monde, objets, artefacts
   if(ev.key==='F6'){ev.preventDefault();saveSettings($('palSave'),$('palMsg'),true);return;}
+  // F11 (29 novembre 2026) : le vrai plein écran du jeu, comme le bouton PLEIN ÉCRAN (Lab → Interface)
+  if(ev.key==='F11'){ev.preventDefault();if($('pleinBtn'))$('pleinBtn').click();return;}
+  if($('uiMenu')&&!$('uiMenu').hidden){if(ev.key==='Escape'){ev.preventDefault();uiFerme();}return;}
   if(!$('inventaire').hidden){invKey(ev);return;}
   // navigation au clavier dans le sous-menu Inventaire
   if(SAC_NAV&&$('overlay').hidden&&ev.target.tagName!=='INPUT'){if(sacKey(ev))return;}
@@ -316,7 +326,7 @@ function applySaved(d){
   if(d.artefacts){ARTEFACTS=artefactsSains(d.artefacts);saveArtefacts();}
   if(d.items&&typeof itemsApplique==='function'){itemsApplique(d.items);saveItems();}
   // les anciennes intensités par espèce (d.intensite) ne sont plus lues
-  if(d.groupes){const g=groupesSains(d.groupes);if(g){GROUPES=groupesAstroport(groupesV2(g));saveGroupes();}}
+  if(d.groupes){const g=groupesSains(d.groupes);if(g){GROUPES=groupesMigres(g);saveGroupes();}}
   // les archétypes d'avant cette date ont été effacés
   if(d.mondes&&typeof d.mondes==='object'&&Date.parse(d.enregistreLe)>Date.parse('2026-11-21T05:00:00Z')){
     MONDES=Object.assign({},MONDES,d.mondes);saveMondes();}
@@ -379,7 +389,6 @@ $('bestList').addEventListener('change',e=>{const t=e.target;
   // toutes les créatures l'étaient — baisser les PV du drone à 6 mettait les broyeurs à 6)
   if(t.dataset.f==='pv'&&G){for(const a of G.animals||[])if(SPECIES[a.sp]===ent.o&&a.hp>v)a.hp=v;
     for(const b of G.beasts||[])if(BEASTS[b.sp]===ent.o&&b.hp>v)b.hp=v;}
-  if(t.dataset.f==='dmin'||t.dataset.f==='dmax'){const c=$('breel-'+t.dataset.k);if(c)c.innerHTML=bestReel(ent.o);}
   saveBest();});
 $('bestReset').onclick=()=>{BEST_LIST().forEach(e=>Object.assign(e.o,BEST_DEF[e.key]));saveBest();buildBest();};
 const saveSnd=()=>{try{localStorage.setItem('np-son',JSON.stringify(SND));}catch(e){}};
@@ -390,9 +399,10 @@ function toggleFog(){fog=!fog;try{localStorage.setItem('np-fog',fog?'on':'off');
 $('fd-carte').addEventListener('toggle',()=>{if(G)render();});   // la mini-carte se dessine à l'ouverture
 // « Stats » (26 novembre 2026) s'ouvre de lui-même la première fois : ces valeurs étaient visibles sans repli avant
 ['fd-sac','fd-carte','fd-stats','fd-pal','fd-lab','fd-ctrl'].forEach(id=>{const d=$(id);
-  try{const v=localStorage.getItem('np-'+id);d.open=v?v==='open':id==='fd-stats';}catch(e){}
+  try{const v=localStorage.getItem('np-'+id);d.open=v?v==='open':!['fd-lab','fd-pal','fd-ctrl'].includes(id);}catch(e){}   // ouverts d'origine, sauf Lab, Palette, Contrôles (29 novembre 2026)
   d.addEventListener('toggle',()=>{try{localStorage.setItem('np-'+id,d.open?'open':'closed');}catch(e){}});});
-$('restart').onclick=e=>{e.preventDefault();e.stopPropagation();unlock();SFX.start();enJeu(newGame);started=true;
+// REGEN : les réglages du menu Monde tels quels, taille comprise (28 novembre 2026 ; avant : la taille du niveau)
+$('restart').onclick=e=>{e.preventDefault();e.stopPropagation();unlock();SFX.start();newGame();started=true;
   $('overlay').hidden=true;render();};
 /* Plein écran (26 novembre 2026) : le bouton met toute la page en plein écran, ou en sort. Dans l'artefact claude.ai, la page
    est dans un cadre : si le site hôte ne l'autorise pas, le navigateur refuse, et le journal le dit (ouvrir alors l'artefact

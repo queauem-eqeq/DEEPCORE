@@ -154,7 +154,7 @@ function tryMove(dx,dy){if(PHASE)return;   // foreuse démontée : elle ne march
     const tag=sur?'Coup par surprise ! ':cr?'Coup critique ! ':'';
     if(bz.hp<=0){G.beasts.splice(G.beasts.indexOf(bz),1);bleed(bz.x,bz.y);butinMort(bz);
       say(`${tag}${NOM_FOREUSE} abat ${leNom(sp)}.`,'good');SFX.break();}
-    else{say(`${tag}${NOM_FOREUSE} percute ${leNom(sp)} : −${dm} PV (${bz.hp}/${pvDe(sp)}).`,'warn');SFX.coup();}
+    else{say(`${tag}${NOM_FOREUSE} percute ${leNom(sp)} : −${dm} PV (${bz.hp}/${pvMax(bz,sp)}).`,'warn');SFX.coup();}
     pass(coupDur());computeFOV();render();if(G.over&&G.over.dead)dead();return;}
   const an=animalAt(nx,ny);
   if(an){const sp=SPECIES[an.sp];G.turn++;G.msg=null;engage();camoCasse();const sur=!an.aware,cr=sur||roll((G.st.crit??5)+critBonus());ouvrAttaque(an);

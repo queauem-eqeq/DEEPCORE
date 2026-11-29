@@ -45,6 +45,9 @@ Documents d'histoire (recopiés du projet claude.ai le 28 novembre 2026 ; **ils 
   +1 vie tous les 20 battements en marche, tous les 4 au repos (à l'arrêt, un tour passé) ; le **fuel** baisse en permanence
   (1 tous les 12 battements) et, à sec, plus rien ne répare et la coque perd 1 vie tous les 5 battements. Toutes les valeurs
   sont dans `REGLES` (`00-base.js`) ; détail : `conception-joueur.md`, « Fuel, vie qui remonte, repos ».
+- **Aucune règle cachée ne modifie un chiffre que le joueur règle dans le Lab** (Bestiaire, Groupes, LIFE, Items) : ce qui est
+  écrit dans le Lab est ce qui joue, à tous les niveaux. Pour durcir un niveau : son budget, ses groupes, ses espèces
+  (29 novembre 2026, après le retrait de `MENACE_NB`, de `dens` et de `MENACE_DEG`).
 - **Une nouvelle espèce s'ajoute à la fin de `BEASTS`** (`conception-faune.md`).
 - **Un objet ne change pas de clé** (`ITEMS`) : les plans connus, les capsules identifiées et les réglages de Lab → Items
   sont enregistrés sous ces clés.

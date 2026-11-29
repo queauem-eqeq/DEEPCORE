@@ -282,7 +282,7 @@ function ouvrQuai(x,y,eau){if(G.sas==null)return null;const sx=G.sas%W,sy=(G.sas
        tournent vers elle, un « ? » au-dessus, une ligne au journal) ; ressortie à temps, retour immédiat au travail ; encore dedans au
        bout du compte, chasse. Une nouvelle intrusion moins de OUVR_RECIDIVE battements après la sortie : chasse directe.
    Provoqué, le groupe chasse comme tout groupe (chasse, recherche, oubli) ; quand plus aucun membre ne chasse, il retourne à son
-   épave, indifférent de nouveau. Les gardes (rôle 'garde') sont des ennemis ordinaires. */
+   épave, indifférent de nouveau. */
 const OUVR_R=3,              // rayon du périmètre autour de l'emprise de l'épave
   OUVR_VUE=10,               // il faut qu'un membre du groupe voie la foreuse, à cette distance au plus
   OUVR_ALERTE=3,             // battements d'avertissement : le temps de ressortir
@@ -291,8 +291,6 @@ const OUVR_R=3,              // rayon du périmètre autour de l'emprise de l'é
   OUVR_DECOUPE_MIN=24,       // plancher de la découpe, pour une épave proche du quai
   OUVR_DECOUPE=[6,12],       // ancienne découpe : groupe sans quai (Lab, autres niveaux)
   OUVR_CONTOUR=6;            // le contour du périmètre se dessine quand la foreuse est à 6 cases ou moins de l'épave
-// espèces « de chantier » : au niveau 1, un groupe dehors sans rôle qui n'en compte que de celles-là devient ferrailleuse (ouvrRoleN1)
-const OUVR_CHANTIER=['crabos','drone','soudeur','cafar'];
 const OUVR_DEPART=()=>SZ(13,7);   // distance (centre de l'épave) à l'arrivée en dessous de laquelle on ne pose pas d'équipe
 // nombre de plaques de coque (cases bloquantes) de l'épave k
 const ouvrPlaques=k=>{let n=0;if(G.epI)for(const i in G.epI)if(G.epI[i]===k&&blocks(G.t[+i]))n++;return n;};
@@ -305,13 +303,6 @@ const ouvrEpave=P=>P&&P.epave!=null&&P.epave>=0&&G.epaves?G.epaves[P.epave]||nul
 // distance (en cases, Tchebychev) d'un point à l'emprise d'une épave : 0 dedans
 const ouvrDist=(e,x,y)=>Math.max(e.x-x,0,x-(e.x+e.w-1),e.y-y,y-(e.y+e.h-1));
 const ouvrBat=()=>Math.floor((G.time||0)/TICK);   // numéro du battement (sauvegardé avec la partie, contrairement à PAT_BT)
-/* Niveau 1 (28 novembre 2026) : un groupe posé dehors, sans rôle, qui n'est fait que d'espèces de chantier, prend le rôle 'ferraille'
-   (il naîtra au pied d'une épave). Dehors, à l'Astroport, une créature qui ressemble à une ferrailleuse en est donc une ; les hostiles
-   à vue sont les gardes, au sas et dans le dépôt. La banque de groupes du joueur n'est pas touchée : c'est la règle de pose. Un rôle
-   choisi dans le Lab (« aucun » compris) est respecté. */
-function ouvrRoleN1(g,lieu){
-  if(NIV_GEN!==1||lieu!=='ext'||g.role||!G.epaves||!G.epaves.length||!g.m||!g.m.length||!g.m.every(m=>OUVR_CHANTIER.includes(m.k)))return g;
-  return Object.assign({},g,{role:'ferraille',pats:['navette'],n1:1});}
 function ouvrProvoque(id,zone){const P=G.patr&&G.patr[id];if(!P||P.ouv==='hostile')return;P.ouv='hostile';P.al=0;P.dep=null;let vu=false;
   for(const o of [...(G.beasts||[]),...(G.animals||[])]){if(o.gi!==+id||o.role!=='ferraille')continue;
     if(G.beasts.includes(o)){if(!o.hunt)alerte(o);o.hunt=1;o.leurre=0;}else{if(!o.aware)alerte(o);o.aware=1;o.enraged=true;}
@@ -577,7 +568,7 @@ function spawnBeasts(){G.beasts=[];G.beastSeen={};G.packs={};let packId=0;
       return;}
     for(let k=0,t=0;k<left&&t<left*400+500;t++){const x=rnd(2,W-3),y=rnd(2,H-3);if(Math.hypot(x-G.px,y-G.py)<SZ(20,6))continue;
       if(tryPut(i,x,y,-1))k++;}});}
-/* Peuplement par groupes. Le budget (GROUPES.budget, donné pour la carte de référence 96 × 64 et rapporté à la surface)
+/* Peuplement par groupes. Le budget du niveau (fenêtre LIFE, donné pour la carte de référence 96 × 64 et rapporté à la surface)
    est dépensé groupe après groupe, tirés au hasard parmi les groupes actifs encore abordables. Un groupe est posé d'un
    bloc autour d'un point, loin de la foreuse ; s'il ne trouve pas sa place (pas d'eau pour des torpilles…), il est écarté
    après trois échecs. Chaque créature garde le rang de son groupe (gr) : il servira aux styles de patrouille. */
@@ -601,9 +592,6 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
     if(l.length){l.sort(premiere?(a,b)=>dA(a[0])-dA(b[0]):(a,b)=>a[0].groupes.length-b[0].groupes.length||Math.random()-.5);const [e,k]=l[0],pres=[];epv=k;
       for(let y=e.y-3;y<e.y+e.h+3;y++)for(let x=e.x-3;x<e.x+e.w+3;x++)if(x>2&&y>2&&x<W-3&&y<H-3&&canWalk(G.t[idx(x,y)],true)&&lieuDe(idx(x,y))==='ext')pres.push(idx(x,y));
       if(pres.length)cases=pres;else epv=-1;}}
-  else if(g.role==='garde'&&G.sas!=null&&lieu==='tunnel'){const sx=G.sas%W,sy=(G.sas/W)|0,pres=[];
-    for(let y=sy-4;y<=sy+4;y++)for(let x=sx-4;x<=sx+4;x++)if(x>2&&y>2&&x<W-3&&y<H-3&&canWalk(G.t[idx(x,y)],true))pres.push(idx(x,y));
-    if(pres.length)cases=pres;}
   // le groupe naît dans son lieu
   for(let t=0;t<80;t++){let cx=rnd(3,W-4),cy=rnd(3,H-4);if(cases&&cases.length){const c=cases[rnd(0,cases.length-1)];cx=c%W;cy=(c/W)|0;
     if(cx<3||cy<3||cx>W-4||cy>H-4)continue;}
@@ -621,39 +609,45 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
   return false;}
 let NIV_GEN=1;   // niveau de la descente en cours de génération (posé par newGame et niveauSuivant) : la menace monte avec lui
 const lieuDe=i=>{const v=G.t[i];return G.tun&&G.tun[i]?'tunnel':(v===FLOOR||v===DOOR||(v===BRIDGE&&G.pb&&G.pb[i]))?'bati':'ext';};
+/* Budget de menace lisible (28 novembre 2026 au soir) : le budget du niveau affiché dans la fenêtre LIFE est celui que la carte
+   reçoit, rapporté à sa surface (taille 4, 96 × 64 : tel quel). Tout groupe acheté est posé. Chaque lieu dépense sa part ; ce
+   qu'un lieu n'a pas pu dépenser (aucun groupe permis, plus rien d'assez bon marché, plus de place) est repris en fin de
+   peuplement par les lieux qui ont encore des groupes possibles : le total dépensé approche le budget à moins d'un groupe près. */
 function spawnGroupes(){G.animals=[];G.fauna=[];G.pool=[0];G.beasts=[];G.beastSeen={};G.packs={};G.patr={};
   // budget et groupes du niveau de profondeur (fenêtre LIFE)
-  const NV=nivDe(NIV_GEN),total=Math.round(NV.budget*W*H/(96*64)*(NIVEAUX[nivBorne(NIV_GEN)].dens||1));let id=0;const rate={},pose={},saute={};
-  /* Ennemis moins nombreux (bloc C du chantier survie, 28 novembre 2026) : le budget est dépensé comme avant, mais seule une part
-     REGLES.MENACE_NB des groupes hostiles achetés (gardes, groupes sans rôle) est posée ; les autres sont payés et sautés. Les
-     ferrailleuses sont toutes posées : le décor vivant de l'Astroport ne change pas, ni les réglages du joueur. */
-  const kNb=menaceNb(NIV_GEN);let dette=Math.random();
+  const NV=nivDe(NIV_GEN),surf=W*H/(96*64),total=Math.round(NV.budget*surf);let id=0;const rate={},pose={};
   // cases praticables de chaque lieu, et part du budget qui lui revient : la répartition du niveau (fenêtre LIFE), ramenée à 100 sur les
   // lieux présents ; un lieu ne dépasse pas PART_PLAFOND fois sa part de surface, le surplus va aux autres à proportion de leur part
   const cases={ext:[],bati:[],tunnel:[]};for(let i=0;i<W*H;i++)if(canWalk(G.t[i],true))cases[lieuDe(i)].push(i);
-  const tot=cases.ext.length+cases.bati.length+cases.tunnel.length||1,lieux={},bud={};let report=0,depense=0;
+  const tot=cases.ext.length+cases.bati.length+cases.tunnel.length||1,lieux={},bud={};let depense=0;
   {let libres=LIEUX.map(l=>l[0]).filter(l=>cases[l].length&&NV.part[l]>0),resteB=total;
    for(let t=0;t<3&&libres.length;t++){const sp=libres.reduce((a,l)=>a+NV.part[l],0),
      trop=libres.filter(l=>resteB*NV.part[l]/sp>total*PART_PLAFOND*cases[l].length/tot);
      if(!trop.length){for(const l of libres)bud[l]=resteB*NV.part[l]/sp;break;}
      for(const l of trop){bud[l]=total*PART_PLAFOND*cases[l].length/tot;resteB-=bud[l];}libres=libres.filter(l=>!trop.includes(l));}}
+  // groupes encore possibles dans le lieu l pour un reste donné
+  const possibles=(l,reste)=>cases[l].length?GROUPES.liste.map((g,i)=>[g,i]).filter(([g,i])=>g.on&&NV.gr.includes(g.n)&&g.m.length
+    &&Math.max(1,g.cout)<=reste&&(rate[i+l]||0)<3&&(!g.lieux||!g.lieux.length||g.lieux.includes(l))):[];
+  // tire un groupe (pondéré par sa fréquence : − deux fois moins souvent, + deux fois plus) et le pose ; renvoie sa valeur si posé
+  const achete=(ok,l)=>{const pds=ok.map(([g])=>[.5,1,2][g.f??1]);let tir=Math.random()*pds.reduce((a,b)=>a+b,0),ki=0;
+    while(ki<ok.length-1&&(tir-=pds[ki])>0)ki++;
+    // le rôle est celui du Lab, rien d'autre (29 novembre 2026 : plus d'attribution automatique au niveau 1)
+    const [g,gi]=ok[ki],r=poseGroupe(g,gi,id,cases[l]);
+    if(r===true){const c=Math.max(1,g.cout);lieux[l].dep+=c;depense+=c;id++;pose[g.n]=(pose[g.n]||0)+1;return c;}
+    if(r!=='vide')rate[gi+l]=(rate[gi+l]||0)+1;return 0;};
+  // 1. chaque lieu dépense sa part, du plus grand au plus petit
   for(const [l] of LIEUX.slice().sort((a,b)=>cases[b[0]].length-cases[a[0]].length)){const b=Math.round(bud[l]||0);
-    let reste=b+report;lieux[l]={b,dep:0};
-    if(!cases[l].length){report=reste;continue;}
-    for(let t=0;t<300;t++){const ok=GROUPES.liste.map((g,i)=>[g,i]).filter(([g,i])=>g.on&&NV.gr.includes(g.n)&&g.m.length&&Math.max(1,g.cout)<=reste&&(rate[i+l]||0)<3&&(!g.lieux||!g.lieux.length||g.lieux.includes(l)));
-      if(!ok.length)break;
-      // tirage pondéré par la fréquence du groupe : − deux fois moins souvent, + deux fois plus
-      const pds=ok.map(([g])=>[.5,1,2][g.f??1]);let tir=Math.random()*pds.reduce((a,b)=>a+b,0),ki=0;while(ki<ok.length-1&&(tir-=pds[ki])>0)ki++;
-      // niveau 1 : chantier dehors → ferrailleuses ; le nombre posé reste celui d'avant (la part MENACE_NB des groupes du joueur)
-      const [g0,gi]=ok[ki],g=ouvrRoleN1(g0,l),hostile=g0.role!=='ferraille';
-      if(hostile&&kNb<1){dette+=kNb;if(dette<1){const c=Math.max(1,g.cout);reste-=c;lieux[l].dep+=c;depense+=c;saute[g.n]=(saute[g.n]||0)+1;continue;}
-        dette-=1;}
-      const r=poseGroupe(g,gi,id,cases[l]);
-      if(r!==true&&hostile&&kNb<1)dette+=1;   // pas posé : la place reste due au prochain groupe hostile
-      if(r===true){const c=Math.max(1,g.cout);reste-=c;lieux[l].dep+=c;depense+=c;id++;pose[g.n]=(pose[g.n]||0)+1;
-        }else if(r!=='vide')rate[gi+l]=(rate[gi+l]||0)+1;}
-    report=Math.min(reste,4);}   // un petit reste passe au lieu suivant ; un gros reste (aucun groupe ne convient à ce lieu) est perdu
-  G.menace={total,reste:total-depense,pose,saute,lieux,kNb};}
+    let reste=b;lieux[l]={b,dep:0};
+    for(let t=0;t<300;t++){const ok=possibles(l,reste);if(!ok.length)break;reste-=achete(ok,l);}}
+  // 2. les restes : une passe de plus sur les lieux qui ont encore des groupes possibles (part du niveau non nulle), tirés selon
+  // cette part ; un lieu mis à 0 % dans LIFE ne reçoit rien
+  let restes=total-depense;
+  for(let t=0;t<300&&restes>0;t++){const cand=LIEUX.map(([l])=>[l,NV.part[l]>0?possibles(l,restes):[]]).filter(([,ok])=>ok.length);if(!cand.length)break;
+    const pl=cand.map(([l])=>NV.part[l]);let tir=Math.random()*pl.reduce((a,b)=>a+b,0),k=0;while(k<cand.length-1&&(tir-=pl[k])>0)k++;
+    restes-=achete(cand[k][1],cand[k][0]);}
+  // ce que la fenêtre LIFE affiche de la carte en cours
+  G.menace={niv:nivBorne(NIV_GEN),total,reste:total-depense,surf,pose,lieux,groupes:id,creatures:G.beasts.length+G.animals.length};
+  {const f=document.getElementById('faune');if(f&&!f.hidden)buildLife();}}   // LIFE ouverte : sa ligne « Carte en cours » suit
 function robotDist(m){return distFrom(G.px,G.py,m);}
 // distance pour qui vole : l'eau et les gouffres se franchissent
 function distFromVol(tx,ty){const d=new Int16Array(W*H).fill(-1),q=[idx(tx,ty)];d[q[0]]=0;
@@ -736,7 +730,7 @@ function hurtRobot(b,sp,o){sp=sp||BEASTS[b.sp];o=o||{};const le=LeNom(sp),nom=''
   geste();
   // surrégime : toujours critique ; module de puissance : +25 % par module
   // coup critique de l'ennemi : selon sa stat CRIT
-  const cr=o.sur||b.bers>0||roll(sp.crit||0),dm=Math.round(dmgDe(sp)*(cr?CRIT_X:1)*(1+.25*(b.pow||0)));
+  const cr=o.sur||b.bers>0||roll(sp.crit||0),dm=Math.round(dmgDe(sp)*(cr?CRIT_X:1)*powFact(b));
   // foreuse touchée : secousse adoucie le 28 novembre 2026 (avant 5 / 9 px, 220 / 320 ms)
   addFx({kind:'shake',amp:cr?5:3,dur:cr?220:150});G.st.vie=Math.max(0,G.st.vie-dm);
     addFx({kind:'num',x:G.px,y:G.py,txt:'-'+dm+(cr?'!':''),col:PAL['4'],dur:cr?1000:750});if(!o.laser)SFX.bite();
@@ -786,16 +780,16 @@ function explose(b){const sp=BEASTS[b.sp],k=G.beasts.indexOf(b);if(k>=0)G.beasts
   const zone=zoneBoom(b.x,b.y),dans=o=>dansZone(zone,o.x,o.y),vu=vis[idx(b.x,b.y)];
   addFx({kind:'boom',x:b.x,y:b.y,cases:zone,dur:420});
     if(vu||dans({x:G.px,y:G.py})||cheb(b,G.px,G.py)<=10){addFx({kind:'shake',amp:9,dur:320});SFX.explode();}
-  for(const [liste,fiches] of [[G.beasts,BEASTS],[G.animals||[],SPECIES]])for(const o of [...liste])if(dans(o)){const dm=dmgDe(sp);
+  for(const [liste,fiches] of [[G.beasts,BEASTS],[G.animals||[],SPECIES]])for(const o of [...liste])if(dans(o)){const dm=Math.round(dmgDe(sp)*powFact(b));
     o.hp=(o.hp??pvDe(fiches[o.sp]))-dm;
     addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);bleed(o.x,o.y);
       if(liste===G.beasts)butinMort(o);else if(typeof jnDetruit==='function')jnDetruit(o,0);}}
-  if(dans({x:G.px,y:G.py})){const dm=dmgDe(sp);G.st.vie=Math.max(0,G.st.vie-dm);
+  if(dans({x:G.px,y:G.py})){const dm=Math.round(dmgDe(sp)*powFact(b));G.st.vie=Math.max(0,G.st.vie-dm);
     addFx({kind:'num',x:G.px,y:G.py,txt:'-'+dm,col:PAL['4'],dur:1000});
     sayMore(`La mine explose : −${dm} vie.`,'warn');mortForeuse();}
   else if(vu)sayMore('La mine explose.','warn');
   else if(cheb(b,G.px,G.py)<=10)sayMore('Une explosion, tout près.','warn');
-  for(const q of [...(G.balises||[])])if(dans(q))baliseCoup(q,dmgDe(sp));   // une balise posée dans la zone encaisse aussi
+  for(const q of [...(G.balises||[])])if(dans(q))baliseCoup(q,Math.round(dmgDe(sp)*powFact(b)));   // une balise posée dans la zone encaisse aussi
   // l'explosion brise la roche et la montagne tendre de sa zone (22 novembre 2026), et aussi les murs, les portes et les
   // machines (24 novembre 2026). Seule la roche dure tient : la charge sismique reste le seul moyen de l'entamer. Le métal
   // et la Matière que la roche cachait tombent au sol.
@@ -838,7 +832,7 @@ function beastsAct(){
     if(sp.mine&&b.fuse>0&&--b.fuse<=0)boom.push(b);
     // soudeur : répare l'allié le plus abîmé à portée
     if(sp.soin&&!b.stun){let c=null,m=0;for(const o of G.beasts){if(o===b||cheb(o,b.x,b.y)>(sp.portee||3))continue;
-      const q=pvDe(BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
+      const q=pvMax(o,BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
       if(c){const h=Math.min(sp.soin,m);c.hp+=h;if(beastVisible(c)){addFx({kind:'num',x:c.x,y:c.y,txt:'+'+h,col:PAL['2'],dur:750});
         addFx({kind:'laser',o:b,x:c.x,y:c.y,ox:0,oy:0,dur:260});}}}
   }

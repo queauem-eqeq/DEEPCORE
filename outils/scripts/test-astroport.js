@@ -60,7 +60,7 @@
     const siens=avant.liste.every(a=>{const x=g.liste.find(y=>y.n===a.n);return x&&x.cout===a.cout&&x.on===(a.on?1:0)&&JSON.stringify(x.m.map(m=>[m.k,m.min,m.max]))===JSON.stringify(a.m.map(m=>[m.k,m.min,m.max]));});
     ok(siens&&g.liste.length===Math.min(40,avant.liste.length+GR_ASTRO.filter(d=>!avant.liste.some(a=>a.n===d.n)).length),
       `groupes : les ${avant.liste.length} du joueur gardés tels quels, ${g.liste.length-avant.liste.length} ajoutés`);
-    ok(GR_ASTRO.every(d=>g.niv[1].gr.includes(d.n)&&g.liste.find(x=>x.n===d.n).role===d.role),'nouveaux groupes attribués au niveau 1, avec leur rôle');
+    ok(GR_ASTRO.every(d=>g.niv[1].gr.includes(d.n)&&(g.liste.find(x=>x.n===d.n).role||'')===(d.role||'')),'nouveaux groupes attribués au niveau 1, avec leur rôle');
     const hors=avant.niv[1].gr.filter(n=>!g.niv[1].gr.includes(n));
     ok(hors.every(n=>GR_ASTRO_HORS(avant.liste.find(x=>x.n===n))),`niveau 1 : écartés par le thème ${JSON.stringify(hors)} ; gardés ${JSON.stringify(avant.niv[1].gr.filter(n=>g.niv[1].gr.includes(n)))}`);
     ok([2,3].every(n=>JSON.stringify(g.niv[n].gr)===JSON.stringify(groupesSains(avant).niv[n].gr))&&g.niv[1].budget===groupesSains(avant).niv[1].budget,
@@ -71,7 +71,7 @@
     ok(JSON.stringify(g3)===JSON.stringify(g),'groupes : rejouée sur l’ancienne copie (base de l’artefact), même résultat');
     // le chemin réel du chargement : applySaved, comme au démarrage de l'artefact
     APPLYING=true;try{applySaved({enregistreLe:new Date(0).toISOString(),groupes:JSON.parse(JSON.stringify(R.groupes)),modules:JSON.parse(JSON.stringify(R.modules))});}finally{APPLYING=false;}
-    ok(JSON.stringify(GROUPES)===JSON.stringify(g),'applySaved (chargement de reglages/courant) : même fusion des groupes');
+    ok(JSON.stringify(GROUPES)===JSON.stringify(groupesBudget2(JSON.parse(JSON.stringify(g)))),'applySaved (chargement de reglages/courant) : même fusion des groupes (puis budgets convertis une fois)');
     // (un module mal formé est écarté à la lecture, comme avant : mdlValide)
     const ids=R.modules.liste.filter(m=>mdlValide(m)).map(m=>m.id),mien=MODULES.filter(m=>ids.includes(m.id)),
       rejet=R.modules.liste.length-ids.length;

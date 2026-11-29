@@ -253,6 +253,7 @@ applique dans `survieTick` (`08-faune.js`), appelé par `regen`.
   **1 tous les 12 battements**, en marche comme au repos. **À sec : −1 de vie tous les 5 battements**, et plus aucune
   réparation automatique (ni en marche ni au repos) ; le dernier point perdu détruit la foreuse.
 - **Où en trouver** : les **éclats de métal** (+15 / +20 / +25 selon la densité ; **4 gisements de métal par carte**, quelle que
+- **Fuel garanti** (29 novembre 2026) : quand une carte n'a pas assez de roche tendre pour cacher ses 4 gisements de métal, chaque gisement manquant est remplacé par une **cellule de fuel posée au sol**, sur une case atteinte à pied depuis l'arrivée, loin d'elle et des autres cellules (`fuelGaranti`, `07-generation.js`).
   soit sa taille), la **cellule de fuel** (+30, consommable), et **chaque descente rend +30** (« FUEL : +30 RÉCUPÉRÉ DANS LE PUITS »).
 - **Vie** : **+1 tous les 20 battements en marche**, en permanence, même en combat ; **+1 tous les 4 battements au repos**
   (= la foreuse est à l'arrêt et passe son tour : attente, bouton REPOS). Rien quand le fuel est à sec. Statut **« Repos »**
@@ -261,7 +262,7 @@ applique dans `survieTick` (`08-faune.js`), appelé par `regen`.
   métal (« MÉTAL ASSIMILÉ : CONVERTI EN FUEL. »), puis à chaque éclat ramassé et à chaque descente.
 - **Réparobots** gardés (+50 sur 5 battements), **deux fois et demie plus rares dans le butin** (poids 5 → 2 parmi les capsules).
   Prix au FABLAB inchangé (réglage du joueur). **Station de réparation** et autres soins inchangés.
-- **Module de puissance** : POW +1 **et vie maximale +10** par module (la vie courante monte d'autant).
+- **Module de puissance** : POW +1 **et vie maximale +10** par module (la vie courante monte d'autant). Visé sur un ennemi (29 novembre 2026) : vie max et dégâts +25 % par module (tableau des consommables).
 - **Hack SYMBIOSE** : **récupération de vie × 2, baisse du fuel × 1,5** (définition d'origine ; du 27 au 28 novembre, faute de
   fuel, il valait +1 vie / 4 battements contre 25 % d'énergie en plus).
 - **Mini-jeu des mines** (descentes) : la vie qu'on y perd reste telle quelle.
@@ -431,7 +432,7 @@ La colonne montre la même ligne sous les boutons (en rouge quand l'énergie man
 | **Cellule de fuel** (28 novembre 2026) | Fuel +30 ; refusée si le fuel est plein (une fois identifiée) | se vide sur le sol, sans effet |
 | Fumigène | nuage là où on le lance ; **les ennemis ne perdent la trace que si la foreuse est dedans** | idem |
 | Charge sismique | explose comme une mine (3 × 3 et 5 cases autour), 30 dégâts **à la foreuse aussi**, roche brisée | idem |
-| **Module de puissance** | **POW +1 et vie max +10 pour toujours** (vie courante +10) ; chaque point de POW au-dessus du POW requis par l'arme donne **+5 % de dégâts**  | ses coups portent 25 % plus fort |
+| **Module de puissance** | **POW +1 et vie max +10 pour toujours** (vie courante +10) ; chaque point de POW au-dessus du POW requis par l'arme donne **+5 % de dégâts**  | **vie max et dégâts +25 % par module** (vie courante relevée d'autant, cumul additif : ×1,5 à deux) ; journal « LE CRABOT ALIMENTÉ, MODULE ×1 : … », fiche « MODULE ×1 : VIE ET DÉGÂTS +25 % » ; une puce : sans effet. **Aucune créature ne ramasse un objet** au sol (`o.pow` ne vient que de là ; `powFact`, `pvMax`, 07-generation.js) |
 | **Surrégime** | CRIT +50 pendant 10 battements ; la foreuse vire au rouge | ses coups sont tous critiques pendant 10 battements |
 | **Camouflage optique** | invisible 10 battements : vue seulement au contact, les poursuivants à distance lâchent ; **rompu par un coup ou un forage** ; « Camouflé N » sous les barres, comme « Englué N » | il disparaît 10 battements (visible au contact) |
 | **Balise** (néfaste sur soi) | une **sirène à deux tons** retentit ; tous les ennemis à 20 cases savent où est la foreuse ; **elle rompt son camouflage optique** | **lancée ailleurs, c'est un leurre posé au sol** (ci-dessous) |

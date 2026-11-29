@@ -349,7 +349,7 @@ function consoCible(i,x,y){const o=G.inv[i];if(!o)return;const k=o.k,d=ITEMS[k],
   let txt='',ton='good',son=d.son;const num=(t,col)=>addFx({kind:'num',x,y,txt:t,col,dur:900});
   if(k==='repar'){if(moi){const E=G.eff=G.eff||{};E.repar={t:RECUP_TOURS,v:(E.repar?E.repar.v:0)+V.soin};txt=`réparation en cours : +${V.soin} PV sur ${RECUP_TOURS} battements`;
     addFx({kind:'soin',x,y,dur:1000,gr:fxGrains(12)});}
-    else if(c){const m=pvDe(sp),a=c.hp??m;c.hp=Math.min(m,a+V.soin);txt=`${leNom(sp)} est réparé (+${c.hp-a} PV)`;ton='warn';
+    else if(c){const m=pvMax(c,sp),a=c.hp??m;c.hp=Math.min(m,a+V.soin);txt=`${leNom(sp)} est réparé (+${c.hp-a} PV)`;ton='warn';
       num('+'+(c.hp-a),PAL['2']);addFx({kind:'soin',x,y,dur:1000,gr:fxGrains(12)});}
     else{txt='les réparobots se dispersent sans rien trouver à réparer';ton='warn';}}
   // l'énergie regagnée, en blanc comme sa barre (22 novembre 2026)
@@ -369,7 +369,10 @@ addFx({kind:'ener',x,y,dur:1000,gr:fxGrains(12)});}
     // +10 de vie maximale par module (28 novembre 2026), et la vie courante monte d'autant
     st.vieMax+=REGLES.MODULE_VIE_MAX;st.vie+=REGLES.MODULE_VIE_MAX;txt=`POW +${V.pow} (POW ${st.power}), vie max +${REGLES.MODULE_VIE_MAX}`;
     addFx({kind:'boost',x,y,dur:900,gr:fxGrains(14)});}
-    else if(b){b.pow=(b.pow||0)+1;txt=`${leNom(sp)} gagne en puissance : ses coups portent plus fort`;ton='warn';num('POW+',PAL['3']);
+    /* sur un ennemi (29 novembre 2026) : +25 % de vie maximale (la vie courante monte d'autant) et +25 % de dégâts, par module */
+    else if(b){const m0=pvMax(b,sp),a=b.hp??m0;b.pow=(b.pow||0)+1;const m1=pvMax(b,sp);b.hp=a+(m1-m0);
+      txt=`${leNom(sp).toUpperCase()} ALIMENTÉ${sp.fem?'E':''}, MODULE ×${b.pow} : VIE MAX ${m1} (+${m1-m0}), DÉGÂTS +${Math.round(POW_ENNEMI*100*b.pow)} %`;
+      ton='warn';num('+'+(m1-m0),PAL['3']);
       addFx({kind:'boost',x,y,dur:900,gr:fxGrains(14)});}
     else{txt='le module grille sans rien alimenter';ton='warn';}}
   else if(k==='berserk'){if(moi){G.eff.berserk=V.duree;txt=`surrégime : CRIT +${V.crit} pendant ${V.duree} battements`;
@@ -449,7 +452,7 @@ function baliseFrappe(e,sp,q,laser){const vu=beastVisible(e)||vis[idx(q.x,q.y)],
   if(proche)BAL_SON=true;
   if(laser){if(q.x!==e.x)e.dir=Math.sign(q.x-e.x);if(vu)addFx({kind:'laser',o:e,x:q.x,y:q.y,ox:0,oy:0,dur:300});if(proche)SFX.laser();}
   else{if(vu)addFx({kind:'lunge',beast:e,dx:Math.sign(q.x-e.x),dy:Math.sign(q.y-e.y),dur:200});if(proche)SFX.bite();}
-  const cr=e.bers>0||roll(sp.crit||0);baliseCoup(q,Math.round(dmgDe(sp)*(cr?CRIT_X:1)*(1+.25*(e.pow||0))));}
+  const cr=e.bers>0||roll(sp.crit||0);baliseCoup(q,Math.round(dmgDe(sp)*(cr?CRIT_X:1)*powFact(e)));}
 // l'explosion de la balise : sur sa seule case, sans dégâts alentour (23 novembre 2026)
 function baliseBoom(q,vu){addFx({kind:'boom',x:q.x,y:q.y,cases:[[q.x,q.y]],dur:420});
   if(vu||cheb(q,G.px,G.py)<=10){addFx({kind:'shake',amp:5,dur:250});SFX.explode();}

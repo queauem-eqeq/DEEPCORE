@@ -92,14 +92,14 @@
     const html=(()=>{G.patr[0].ouv='';m.forEach(b=>{b.hunt=0;forget(b);});return seenHTML();})();
     v('fenêtre « En vue » : « À L’OUVRAGE »',/À L’OUVRAGE/.test(html));}
 
-  // 8. les gardes chassent normalement
+  // 8. un groupe sans rôle (le rôle « garde » est supprimé le 29 novembre 2026), en patrouille garde, chasse normalement
   arene();{const m=groupe(0,'paralyzor',[[36,24],[36,26]],'garde',-1);let max=0;
     for(let k=0;k<30&&!max;k++){G.px=30;G.py=24;computeFOV();pass(100);max=Math.max(max,chasse(m));}
-    v('gardes : ennemis ordinaires, ils repèrent la foreuse',max>0,`${max} en chasse`);}
+    v('sentinelles en patrouille garde : ennemis ordinaires, elles repèrent la foreuse',max>0,`${max} en chasse`);}
 
-  // 9. réglages : le rôle « aucun » est gardé, un groupe de l'Astroport sans rôle reprend le sien
-  {const d=groupesSains({liste:[{n:'Ferrailleuses',role:'aucun',m:[{k:'crabos',min:1,max:2}]},{n:'Équipe de découpe',m:[{k:'crabos',min:1,max:2}]},{n:'Mien',role:'ferraille',m:[{k:'drone',min:1,max:1}]}],niv:{}});
-    v('réglages : rôle « aucun » gardé, rôle par défaut sinon, rôle du joueur gardé',d.liste[0].role==='aucun'&&d.liste[1].role==='ferraille'&&d.liste[2].role==='ferraille',d.liste.map(g=>g.role).join(','));}
+  // 9. réglages : le rôle « aucun » est gardé, un groupe de l'Astroport sans rôle reprend le sien, un rôle « garde » est oublié
+  {const d=groupesSains({liste:[{n:'Ferrailleuses',role:'aucun',m:[{k:'crabos',min:1,max:2}]},{n:'Équipe de découpe',m:[{k:'crabos',min:1,max:2}]},{n:'Mien',role:'ferraille',m:[{k:'drone',min:1,max:1}]},{n:'Poste de garde du dépôt',role:'garde',m:[{k:'gardien',min:1,max:1}]}],niv:{}});
+    v('réglages : rôle « aucun » gardé, rôle par défaut sinon, rôle du joueur gardé, « garde » oublié',d.liste[0].role==='aucun'&&d.liste[1].role==='ferraille'&&d.liste[2].role==='ferraille'&&!d.liste[3].role,d.liste.map(g=>g.role).join(','));}
 
 
   // 10. pas de propagation : on frappe une ferrailleuse du groupe A, on entre dans le périmètre de A, un groupe hostile sans rôle
@@ -149,22 +149,31 @@
     const f=inspectHTML({x:m[0].x,y:m[0].y});
     v('fiche : première ligne « INDIFFÉRENT TANT QUE : PAS D’ATTAQUE, PAS D’INTRUSION DANS SON PÉRIMÈTRE »',/INDIFFÉRENT TANT QUE : PAS D’ATTAQUE, PAS D’INTRUSION DANS SON PÉRIMÈTRE/.test(f));}
 
-  // 15. niveau 1 avec les groupes ENREGISTRÉS du joueur (base de l'artefact, reglages/courant, 28 novembre 2026) : « Crabots » et
-  //     « Bande de relais » posés dehors deviennent des ferrailleuses ; plus aucun groupe hostile d'espèces de chantier dehors
+  // 15. niveau 1 avec les groupes ENREGISTRÉS du joueur (base de l'artefact, reglages/courant, 28 novembre 2026). Depuis le
+  //     29 novembre 2026, le rôle est celui du Lab, rien d'autre : un groupe sans rôle posé dehors reste un ennemi ordinaire,
+  //     même fait de crabots ; un groupe au rôle Ferraille travaille sur une épave.
   {const REG={"budget":80,"liste":[{"cout":3,"f":2,"lieux":[],"m":[{"k":"crabos","max":2,"min":1}],"n":"Crabots","on":1,"pats":["voyage","ronde","navette","sentinelle"]},{"cout":7,"f":2,"lieux":[],"m":[{"k":"crabos","max":6,"min":4}],"n":"Large crabot groupe","on":1,"pats":["voyage","navette","ronde"]},{"cout":5,"f":2,"lieux":[],"m":[{"k":"cafar","max":4,"min":3}],"n":"Bande de relais","on":1,"pats":["voyage","errance","ronde"]},{"cout":7,"f":0,"lieux":[],"m":[{"k":"paralyzor","max":1,"min":1},{"k":"crabos","max":1,"min":1},{"k":"cafar","max":1,"min":1},{"k":"mine","max":1,"min":1},{"k":"puce","max":1,"min":1}],"n":"Family","on":1,"pats":["territoire","ronde"]},{"cout":8,"f":0,"lieux":[],"m":[{"k":"puce","max":5,"min":3},{"k":"paralyzor","max":1,"min":1}],"n":"3-5 puces + sentinelles","on":1,"pats":["voyage"]},{"cout":3,"f":1,"lieux":[],"m":[{"k":"mine","max":2,"min":1}],"n":"1-2 Mines","on":1,"pats":["errance"]},{"cout":6,"f":1,"lieux":[],"m":[{"k":"mine","max":3,"min":3},{"k":"paralyzor","max":2,"min":2}],"n":"Mines & Sentinelles","on":1,"pats":["navette","ronde"]},{"cout":3,"f":1,"lieux":[],"m":[{"k":"paralyzor","max":3,"min":2}],"n":"2-3 sentinelles","on":1,"pats":["territoire","ronde","navette"]},{"cout":3,"f":0,"lieux":["ext"],"m":[{"k":"brochon","max":2,"min":1}],"n":"Banc de torpilles","on":1,"pats":["errance"]},{"cout":11,"f":1,"lieux":[],"m":[{"k":"mastok","max":1,"min":1}],"n":"Broyeur solitaire","on":1,"pats":["territoire","garde","sentinelle"]},{"cout":10,"f":0,"lieux":[],"m":[{"k":"puce","max":8,"min":6},{"k":"mine","max":1,"min":0}],"n":"Puces en groupes","on":1,"pats":["voyage"]},{"cout":10,"f":1,"lieux":[],"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde","on":1,"pats":["garde"]},{"cout":13,"f":1,"lieux":[],"m":[{"k":"artilleur","max":2,"min":2},{"k":"gardien","max":1,"min":0}],"n":"Batterie","on":1,"pats":["garde","sentinelle"]},{"cout":3,"f":1,"lieux":["bati","ext"],"m":[{"k":"drone","max":5,"min":3}],"n":"Essaim de drones","on":1,"pats":["voyage","navette","ronde"]},{"cout":6,"f":1,"lieux":[],"m":[{"k":"crabos","max":2,"min":2},{"k":"soudeur","max":1,"min":1}],"n":"Escouade de réparation","on":1,"pats":["ronde","navette"]},{"cout":4,"f":1,"lieux":[],"m":[{"k":"englueur","max":2,"min":1},{"k":"mine","max":2,"min":1}],"n":"Embuscade gluante","on":1,"pats":["affut"]},{"cout":7,"f":1,"lieux":["ext"],"m":[{"k":"englueur","max":1,"min":1},{"k":"cafar","max":4,"min":3}],"n":"Chasse à courre","on":1,"pats":["voyage","navette"]},{"cout":11,"f":1,"lieux":[],"m":[{"k":"gardien","max":1,"min":1},{"k":"soudeur","max":1,"min":1},{"k":"drone","max":2,"min":2}],"n":"Convoi","on":1,"pats":["navette"]},{"cout":5,"f":1,"lieux":[],"m":[{"k":"artilleur","max":2,"min":1}],"n":"Tireurs embusqués","on":1,"pats":["affut","sentinelle"]},{"cout":2,"f":1,"lieux":[],"m":[{"k":"drone","max":2,"min":2},{"k":"paralyzor","max":1,"min":1}],"n":"Ronde de drones","on":1,"pats":["ronde"]}],"niv":{"1":{"budget":80,"gr":["Crabots","Bande de relais","1-2 Mines","Banc de torpilles","Puces en groupes"],"part":{"bati":20,"ext":75,"tunnel":5}},"2":{"budget":96,"gr":["Crabots","Large crabot groupe","Bande de relais","Family","3-5 puces + sentinelles","1-2 Mines","Mines & Sentinelles","2-3 sentinelles","Banc de torpilles","Broyeur solitaire","Puces en groupes","Batterie","Essaim de drones","Tireurs embusqués","Ronde de drones"],"part":{"bati":18,"ext":80,"tunnel":2}},"3":{"budget":112,"gr":["Crabots","Large crabot groupe","Bande de relais","Family","3-5 puces + sentinelles","1-2 Mines","Mines & Sentinelles","2-3 sentinelles","Banc de torpilles","Broyeur solitaire","Puces en groupes","Poste de garde","Batterie","Essaim de drones","Escouade de réparation","Embuscade gluante","Chasse à courre","Convoi","Tireurs embusqués","Ronde de drones"],"part":{"bati":60,"ext":35,"tunnel":5}}},"pente":20,"v":2};APPLYING=true;try{applySaved({enregistreLe:new Date(0).toISOString(),groupes:JSON.parse(JSON.stringify(REG))});}finally{APPLYING=false;}
     const avant=REG.liste.map(g=>g.n+':'+(g.role||'')).join('|'),apres=GROUPES.liste.filter(g=>REG.liste.some(x=>x.n===g.n)).map(g=>g.n+':'+(g.role||'')).join('|');
     v('réglages du joueur : sa banque de groupes n’est pas touchée (rôles compris)',avant===apres);
-    let hostiles=0,conv=0,fer=0;const det=[];
-    for(let k=0;k<4;k++){recRange();recPrend('atterrissage');hasardReglages();enJeu(newGame,1);
+    const carte=()=>{recRange();recPrend('atterrissage');hasardReglages();enJeu(newGame,1);
       const gr={};for(const o of G.beasts.concat(G.animals))if(o.gi!=null)(gr[o.gi]=gr[o.gi]||[]).push(o);
-      for(const id in gr){const l=gr[id],g=GROUPES.liste[l[0].gr]||{},chantier=l.every(o=>OUVR_CHANTIER.includes(G.beasts.includes(o)?BEASTS[o.sp].key:'puce')),
-          dehors=l.filter(o=>lieuDe(idx(o.x,o.y))==='ext').length*2>l.length;
-        if(l[0].role==='ferraille'){fer++;if(!g.role)conv++;}
-        else if(chantier&&dehors&&!l[0].role){hostiles++;det.push(g.n);}}}
-    v('niveau 1, groupes du joueur : aucun groupe hostile d’espèces de chantier dehors ; ses Crabots et relais deviennent ferrailleuses',
-      hostiles===0&&conv>0,`${fer} groupes de ferrailleuses dont ${conv} convertis, ${hostiles} hostiles ${det.join(',')}`);
+      return Object.keys(gr).map(id=>{const l=gr[id];return {id:+id,l,g:GROUPES.liste[l[0].gr]||{},dehors:l.filter(o=>lieuDe(idx(o.x,o.y))==='ext').length*2>l.length};});};
+    let sansRole=0,sansRoleDehors=0,mal=[];
+    for(let k=0;k<4;k++)for(const e of carte())if(!e.g.role||e.g.role==='aucun'){sansRole++;if(e.dehors)sansRoleDehors++;
+      if(e.l.some(o=>o.role)||(G.patr[e.id]&&G.patr[e.id].role))mal.push(e.g.n);}
+    v('niveau 1, groupes du joueur sans rôle : aucun ne devient ferrailleuse (ennemis ordinaires, dehors compris)',
+      sansRole>0&&sansRoleDehors>0&&!mal.length,`${sansRole} groupes sans rôle dont ${sansRoleDehors} dehors ; rôle donné à tort : ${mal.join(',')||'aucun'}`);
+    // le joueur donne le rôle Ferraille à ses Crabots et à sa Bande de relais : ceux-là travaillent, les autres restent hostiles
+    const roles=['Crabots','Bande de relais'],r0=GROUPES.liste.map(g=>g.role);for(const g of GROUPES.liste)if(roles.includes(g.n))g.role='ferraille';
+    let fer=0,ferEpave=0,ferHost=0,autres=0,autresRole=0;
+    for(let k=0;k<4;k++)for(const e of carte()){const P=G.patr[e.id]||{};
+      if(roles.includes(e.g.n)){if(!e.dehors)continue;fer++;if(e.l.every(o=>o.role==='ferraille')&&P.epave>=0)ferEpave++;if(P.ouv==='hostile')ferHost++;}
+      else if(!e.g.role||e.g.role==='aucun'){autres++;if(e.l.some(o=>o.role))autresRole++;}}
+    GROUPES.liste.forEach((g,i)=>{g.role=r0[i];});
+    v('un groupe au rôle Ferraille travaille (épave, pas en chasse) ; un groupe sans rôle reste hostile',
+      fer>0&&ferEpave===fer&&ferHost===0&&autres>0&&autresRole===0,`${ferEpave}/${fer} équipes à leur épave, ${ferHost} en chasse ; ${autresRole}/${autres} groupes sans rôle convertis`);
     niveauSuivant(true);let n2=0;for(const o of G.beasts)if(o.role==='ferraille')n2++;
-    v('niveau 2 : la règle de pose du niveau 1 ne s’applique pas',n2===0,`${n2} ferrailleuses`);}
+    v('niveau 2 : aucune ferrailleuse (groupes du joueur sans rôle)',n2===0,`${n2} ferrailleuses`);}
 
   Object.assign(GEN,sauve);
   return out.join('\n');

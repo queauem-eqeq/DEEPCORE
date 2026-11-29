@@ -445,3 +445,40 @@ Ce qui a été remplacé, et pourquoi (demandes de l'utilisateur, « chaque mach
   décalées au départ ; découpe franche (éclat et dix étincelles sur la plaque, à chaque action).
 - Pilote : option `--niveaux 1` (et `--reglages` pour jouer avec les groupes enregistrés du joueur). Mesures : `mesures.md`, « Niveau 1
   après retouche des ferrailleuses ».
+
+- **28 novembre 2026 (soir)** : REGEN prenait la taille du niveau de la recette (4 pour l'Astroport, 3 sinon) au lieu du curseur Taille du menu Monde ; il reprend maintenant les réglages du menu tels quels. Mentions « Niveau 1 / 2 / 3 » retirées du nom des recettes.
+
+## 28 novembre 2026 (soir) — budget de menace lisible : plus de groupes payés puis sautés
+- **Retiré : `REGLES.MENACE_NB`** (bloc C : seule une part 0,6 / 0,4 / 0,4 des groupes hostiles achetés était posée, les autres
+  payés et sautés). Jugé illisible par le joueur : « il aurait simplement fallu réduire le budget, pas inventer une règle
+  illisible ». Tout groupe acheté est posé.
+- **Retiré : le facteur caché `dens`** (0,55) du niveau 1 : le budget LIFE de 80 devenait 44 sur la carte sans que rien ne le dise.
+  Le budget LIFE s'applique tel quel en taille 4 (toujours à proportion de la surface ailleurs, et LIFE le dit maintenant).
+- La baisse passe dans les budgets eux-mêmes : **36 / 38 / 45** (niveau 1 mesuré pour garder la même population ; niveaux 2 et 3 :
+  anciens budgets × 0,4). Budgets enregistrés du joueur convertis une fois (marqueur `budget2`) : × 0,45 / 0,4 / 0,4.
+- Le reste d'un lieu (bâti, tunnels) qui ne pouvait pas le dépenser était perdu (au-delà de 4) : il est repris en fin de
+  peuplement par les autres lieux. LIFE montre la carte en cours (budget, dépensé, groupes, créatures, par lieu).
+- `MENACE_DEG` (dégâts par niveau) est gardé tel quel (retiré le lendemain, voir 29 novembre 2026).
+
+
+## 29 novembre 2026 — dégâts des ennemis : ceux du Bestiaire, à tous les niveaux
+- **Retiré : `REGLES.MENACE_DEG`** (bloc C : dégâts des créatures × 1,4 / 1,6 / 1,6 selon le niveau, par-dessus le Bestiaire), à la
+  demande du joueur : « NON. Un monstre est pareil au niveau 1 ou au niveau 10. Il y en aura plus, ou il y aura d'autres ennemis plus
+  puissants. » Partent avec : `degReels`, `menaceDeg`, la ligne « Dégâts en jeu » du Bestiaire, « (NIV. n) » au palier Stats du
+  journal de bord, le réglage « Dégâts des ennemis » du banc, le second argument de `cout_groupes.py`, la clé `MENACE_DEG` de
+  `pilote.py --regles` (une clé absente de `REGLES` y est maintenant refusée).
+- Principe retenu (`conception.md`, règles à ne pas casser) : **aucune règle cachée ne modifie un chiffre que le joueur règle dans le
+  Lab** (Bestiaire, Groupes, LIFE, Items). La difficulté d'un niveau passe par son budget, ses groupes et ses espèces.
+- Le niveau 1 devient plus facile (vie perdue −16 à −29 % au pilote) ; budget indicatif pour retrouver la tension : 44 (`mesures.md`).
+
+## 29 novembre 2026 — rôle des groupes, Module de puissance sur un ennemi
+- **Retiré à la demande du joueur** : l'attribution automatique du rôle Ferraille au niveau 1 (`ouvrRoleN1`, `OUVR_CHANTIER`,
+  28 novembre 2026), qui changeait en ferrailleuses les groupes sans rôle faits de crabots, drones, soudeurs ou relais posés
+  dehors. Elle contredisait le principe « aucune règle cachée ne modifie un choix fait au Lab ». Le rôle est celui du Lab ; le
+  joueur créera lui-même des groupes dédiés au rôle Ferraille. Lab → Groupes et LIFE affichent le rôle à côté du nom.
+- **Module de puissance sur un ennemi** : avant, `b.pow` (venu seulement d'un module visé par la foreuse ; aucune créature n'a
+  jamais ramassé d'objet) donnait +25 % de dégâts par module. Désormais aussi +25 % de vie maximale (vie courante relevée
+  d'autant), dégâts des explosions de mine compris, annoncé au journal en jargon et sur la fiche de survol.
+
+
+- **29 novembre 2026** : une carte sans roche tendre (certaines ambiances de la recette classique, 1 carte sur 25) n'avait aucun gisement de métal, donc aucun fuel à miner. À la demande du joueur, le fuel manquant est désormais posé en cellules de fuel au sol (`fuelGaranti`).

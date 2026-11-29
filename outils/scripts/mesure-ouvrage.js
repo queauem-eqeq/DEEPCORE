@@ -21,7 +21,7 @@
       const contre = o => {const P = G.patr[o.gi]; return P && P.k === 0 && P.pause > 0 && !P.ouv && !!ouvrCoque(P.epave, o.x, o.y);};
       const c = {graine: s, groupes: {}, depart: {vues: 0, auTravail: 0, ferrailleuses: fer().length}, hostilesChantierDehors: 0};
       for (const o of fer()) if (vis[idx(o.x, o.y)]) {c.depart.vues++; if (contre(o)) c.depart.auTravail++;}
-      c.hcd = []; for (const o of G.beasts) if (!o.role && OUVR_CHANTIER.includes(BEASTS[o.sp].key) && lieuDe(idx(o.x, o.y)) === 'ext') {c.hostilesChantierDehors++; c.hcd.push((GROUPES.liste[o.gr] || {}).n + '@' + [o.x, o.y] + ' gi' + o.gi + ' lieux ' + G.beasts.concat(G.animals).filter(x => x.gi === o.gi).map(x => lieuDe(idx(x.x, x.y))).join('/'));}
+      c.hcd = []; for (const o of G.beasts) if (!o.role && ['crabos','drone','soudeur','cafar'].includes(BEASTS[o.sp].key) && lieuDe(idx(o.x, o.y)) === 'ext') {c.hostilesChantierDehors++; c.hcd.push((GROUPES.liste[o.gr] || {}).n + '@' + [o.x, o.y] + ' gi' + o.gi + ' lieux ' + G.beasts.concat(G.animals).filter(x => x.gi === o.gi).map(x => lieuDe(idx(x.x, x.y))).join('/'));}
       const ids = [...new Set(fer().map(o => o.gi))];
       for (const id of ids) {const P = G.patr[id], m = fer().filter(o => o.gi === id), e = ouvrEpave(P);
         c.groupes[id] = {nom: GROUPES.liste[m[0].gr] ? GROUPES.liste[m[0].gr].n : '?', n: m.length, sp: m.map(o => G.beasts.includes(o) ? BEASTS[o.sp].key : 'puce').join(','),

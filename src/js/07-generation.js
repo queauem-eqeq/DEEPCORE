@@ -291,12 +291,15 @@ function genPlanet(){
    dans le menu Monde. La descente en 5 niveaux, ses six biomes, ses archétypes de monde, son budget de menace par
    niveau et les cartes d'essai ont été retirés ce jour-là, à la demande de l'utilisateur : le jeu se règle maintenant
    entièrement depuis le menu Monde, et REGEN tire une nouvelle carte avec les mêmes réglages. */
-// pvDe / dmgDe : points de vie et dégâts d'une espèce tels que le jeu les lit (PV : ceux du Bestiaire ; dégâts : voir plus bas) ;
-// ces deux fonctions restent le seul endroit à changer si l'on veut un jour les faire varier.
+// pvDe / dmgDe : points de vie et dégâts d'une espèce tels que le jeu les lit : ceux du Bestiaire, à tous les niveaux. Aucune règle
+// cachée ne les modifie (29 novembre 2026, décision du joueur : « Un monstre est pareil au niveau 1 ou au niveau 10 ») ; la difficulté
+// d'un niveau vient de son budget de menace, de ses groupes et de ses espèces.
 // dégâts d'une créature : tirés à chaque coup entre dmin et dmax (16 novembre 2026 ; une valeur fixe avant)
-// 28 novembre 2026 (bloc C du chantier survie) : les dégâts sont ceux du niveau en cours (degReels, 00-base : Bestiaire × REGLES.MENACE_DEG).
-const pvDe=sp=>sp.pv,dmgDe=sp=>{const [a,b]=degReels(sp);return a+Math.floor(Math.random()*(Math.max(a,b)-a+1));},
-  dmgTxt=(sp,n)=>{const [a,b]=degReels(sp,n);return a===b?''+a:a+'-'+b;};
+const pvDe=sp=>sp.pv,dmgDe=sp=>sp.dmin+Math.floor(Math.random()*(Math.max(sp.dmin,sp.dmax)-sp.dmin+1)),
+  dmgTxt=sp=>sp.dmin===sp.dmax?''+sp.dmin:sp.dmin+'-'+sp.dmax;
+/* Module de puissance appliqué par la foreuse à un ennemi (29 novembre 2026) : o.pow modules, chacun +25 % de vie maximale et
+   +25 % de dégâts (cumul additif). Aucune créature ne ramasse d'objet : o.pow ne vient que de là. */
+const POW_ENNEMI=.25,powFact=o=>1+POW_ENNEMI*(o&&o.pow||0),pvMax=(o,sp)=>Math.round(pvDe(sp)*powFact(o));
 // Gisements pour une carte de taille 2 ; les autres tailles en proportion de leur surface.
 const GISEMENTS={metal:3,mat:1};
 let SANS_VAISSEAU=false;
@@ -327,6 +330,7 @@ function niveau(refait){drilling=false;
   PLANS_POSES=PLANS_POSES_M;butinExplo();   // butin des pièces secrètes, des culs-de-sac et des coins reculés (22 novembre 2026)
   if(astroRec())astroportFin();   // butin des épaves, enregistreurs des épaves scellées
   terminauxFin();   // deux terminaux au moins, leurs actions locales, le réduit à cloison au besoin (07i)
+  fuelGaranti();   // carte sans assez de roche pour les gisements : le fuel manquant est posé en cellules (29 novembre 2026)
   // garde-fou : un site inatteignable, la carte est refaite (trois fois au plus)
   if(G.sites[0]&&accesSite()<0&&(refait||0)<3)return niveau((refait||0)+1);
   spawnGroupes();mdlRemplit();   // butin et ennemis des emplacements de modules (07b)
@@ -426,15 +430,12 @@ try{if(localStorage.getItem('np-mig')!=='horloge1'){saveBest();
    espèces choisies, côte à côte dans un tableau — une ligne par statistique — pour les modifier et les comparer.
    Un clic dans la liste ajoute ou retire une espèce ; la cinquième choisie remplace la plus ancienne. */
 let BEST_SEL=null;
-// dégâts en jeu de chaque niveau (bloc C du chantier survie, 28 novembre 2026) : lecture seule, sous les champs du Bestiaire
-const bestReel=o=>NIVS.map(n=>`<span>niv. ${n} : <b>${dmgTxt(o,n)}</b></span>`).join('<br>');
 function buildBest(){const L=BEST_LIST();
   if(!BEST_SEL)BEST_SEL=L.slice(0,4).map(e=>e.key);BEST_SEL=BEST_SEL.filter(k=>L.some(e=>e.key===k));
   const S=BEST_SEL.map(k=>L.find(e=>e.key===k));
   $('bestSide').innerHTML=L.map(e=>{const n=BEST_SEL.indexOf(e.key);return `<button class="bli${n>=0?' sel':''}" data-k="${e.key}" aria-pressed="${n>=0}"><img src="${ICON[e.ic]||''}" alt=""><b>${e.o.n}</b><span>${n>=0?n+1:''}</span></button>`;}).join('');
   $('bestList').innerHTML=!S.length?'<p class="mnote">Choisissez jusqu’à quatre espèces dans la liste.</p>':`<table class="btab"><thead><tr><th></th>${S.map(e=>`<th scope="col"><img src="${ICON[e.ic]||''}" alt=""><b>${e.o.n}</b><button class="gx" data-x="${e.key}" aria-label="Retirer ${e.o.n} de la comparaison" title="Retirer">×</button></th>`).join('')}</tr></thead>
     <tbody>${BFIELDS.map(([f,l,mn,mx])=>`<tr><th scope="row">${l}</th>${S.map(e=>`<td><input type="number" id="bf-${e.key}-${f}" data-k="${e.key}" data-f="${f}" min="${mn}" max="${mx}" step="1" value="${e.o[f]}" aria-label="${l} : ${e.o.n}"></td>`).join('')}</tr>`).join('')}
-    <tr class="breel"><th scope="row" title="Dégâts min et max multipliés par la menace de chaque niveau (REGLES.MENACE_DEG) : c’est ce qui frappe en jeu">Dégâts en jeu</th>${S.map(e=>`<td id="breel-${e.key}">${bestReel(e.o)}</td>`).join('')}</tr>
     <tr class="brole"><th scope="row">Rôle</th>${S.map(e=>`<td>${e.role}</td>`).join('')}</tr></tbody></table>`;}
 function bestToggle(k){const i=BEST_SEL.indexOf(k);if(i>=0)BEST_SEL.splice(i,1);else{BEST_SEL.push(k);
   if(BEST_SEL.length>4)BEST_SEL.shift();}buildBest();}
@@ -513,6 +514,23 @@ function coutForage(max){const N=W*H,d=new Int32Array(N).fill(-1),
       if(d[j]>=0||!dur(G.t[j]))continue;d[j]=k+1;suiv.push(j);}
     front=suiv;}
   return d;}
+/* Fuel garanti (29 novembre 2026, demande de l'utilisateur) : le fuel baisse en permanence, donc chaque carte doit en offrir.
+   Quand la roche tendre manque pour cacher les REGLES.FUEL_GISEMENTS gisements de métal (carte presque sans montagne), chaque
+   gisement manquant est remplacé par une cellule de fuel posée au sol, sur une case qu'on atteint à pied depuis l'arrivée, loin
+   d'elle et loin des autres cellules. Rend le nombre de cellules posées. */
+function fuelGaranti(){const manque=REGLES.FUEL_GISEMENTS-Object.values(G.ore||{}).filter(o=>!oreMat(o)).length;
+  if(manque<=0||!G.items)return 0;
+  const d=coutForage(0),l=[];
+  for(let i=0;i<W*H;i++){const x=i%W,y=(i/W)|0;
+    if(d[i]===0&&canWalk(G.t[i],true)&&x>1&&y>1&&x<W-2&&y<H-2&&!(G.items[i]&&G.items[i].length)&&!(G.cles&&G.cles[i])
+      &&!(x===G.px&&y===G.py)&&!(G.sites||[]).some(s=>s.x===x&&s.y===y)&&!(G.lz&&G.lz[i]))l.push(i);}
+  for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]];}
+  const loin=(i,pts,r)=>pts.every(([x,y])=>Math.hypot(i%W-x,((i/W)|0)-y)>=r),pose=[];
+  for(const r of [12,6,0]){for(const i of l){if(pose.length>=manque)break;
+      if(pose.includes(i)||!loin(i,[[G.px,G.py],...pose.map(c=>[c%W,(c/W)|0])],r))continue;pose.push(i);}
+    if(pose.length>=manque)break;}
+  for(const i of pose)(G.items[i]=G.items[i]||[]).push('fuel');
+  return pose.length;}
 const ORE_DIGS=6;   // un gisement ne doit jamais demander plus de six cases à percer pour être atteint
 function hideOre(nMetal=3,nMat=1){G.ore={};const lib=[];
   /* Un gisement doit rester atteignable : pas plus de ORE_DIGS cases à percer depuis la zone de départ (26 novembre

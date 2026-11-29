@@ -200,7 +200,10 @@ function selTick(){if(!G||!selPtr||PHASE||VISEE||freeCam||INSPECT||busy()){retur
   if(!SELCAM)SELCAM={cx:camX+Math.floor(vc/2),cy:camY+Math.floor(vr/2)};
   SELCAM.cx+=dx;SELCAM.cy+=dy;camX+=dx;camY+=dy;
   const n=cellAt(selPtr);if(n.x>=0&&n.y>=0&&n.x<W&&n.y<H)HOV=n;render();}
-function selSouris(ev){if(PHASE||freeCam||INSPECT||lastPT==='touch')return;selPtr=ev;if(!selTimer)selTimer=setInterval(selTick,PHASE_PAS);}
+// Arrêté le 29 novembre 2026 à la demande du joueur : le sélecteur habituel ne fait plus défiler la vue (SEL_DEFILE) ;
+// le viseur du phaseur garde son défilement.
+const SEL_DEFILE=false;
+function selSouris(ev){if(!SEL_DEFILE||PHASE||freeCam||INSPECT||lastPT==='touch')return;selPtr=ev;if(!selTimer)selTimer=setInterval(selTick,PHASE_PAS);}
 cv.addEventListener('pointerleave',()=>{selStop();phasePtr=null;if(INSPECT||lastPT==='touch')return;if(HOV){HOV=null;render();}});
 cv.addEventListener('click',ev=>{if(PHASE){const c=cellAt(ev);phaseVers(c.x,c.y);phaseOk();return;}
   if(VISEE){const c=cellAt(ev);viseeVers(c.x,c.y);viseeOk();return;}
@@ -286,8 +289,11 @@ function inspectHTML(c){const {x,y}=c||HOV;if(x<0||y<0||x>=W||y>=H)return '';con
     /* première ligne de la fiche d'une ferrailleuse (28 novembre 2026, soir) : la règle, en clair ; alertée, le compte à rebours */
     const Pv=ouv?ouvrP(occ):null,regle=!ouv?'':ouv==='alertée'?`<p class="ouvrp al">PÉRIMÈTRE FRANCHI. CHASSE DANS ${Math.max(1,Pv&&Pv.al||1)} BATTEMENT${(Pv&&Pv.al||1)>1?'S':''}. RECULER.</p>`
       :'<p class="ouvrp">INDIFFÉRENT TANT QUE : PAS D’ATTAQUE, PAS D’INTRUSION DANS SON PÉRIMÈTRE.</p>';
-    out.push(head(ICON[isB?'bz'+occ.sp+'r':'an'+occ.sp+'r'],sp.n,`${state} · ${dt}`),regle+
-      `<div class="kv"><span>PV <b>${hp}/${pvDe(sp)}</b></span><span>DÉG <b>${dmgTxt(sp)}</b></span><span>PRE <b>${sp.pre}</b></span><span>DEF <b>${sp.def+terrModDe(sp,x,y)}</b></span><span title="Durée d’un pas sur cette case : plus petit, plus rapide">PAS <b>${Math.round(dpasDe(occ,sp))}</b></span><span title="Durée d’un coup : 50 frappe deux fois par battement, 200 une fois sur deux">COUP <b>${dcoupDe(occ,sp)}</b></span></div>`,
+    // Module de puissance appliqué par la foreuse (29 novembre 2026) : vie max et dégâts +25 % par module, dits en clair
+    const nPow=occ.pow||0,fP=powFact(occ),dP=nPow?(a=>a[0]===a[1]?''+a[0]:a.join('-'))([sp.dmin,Math.max(sp.dmin,sp.dmax)].map(v=>Math.round(v*fP))):dmgTxt(sp),
+      modP=nPow?`<p class="ouvrp">MODULE ×${nPow} : VIE ET DÉGÂTS +${Math.round(POW_ENNEMI*100*nPow)} %.</p>`:'';
+    out.push(head(ICON[isB?'bz'+occ.sp+'r':'an'+occ.sp+'r'],sp.n,`${state} · ${dt}`),regle+modP+
+      `<div class="kv"><span>PV <b>${hp}/${pvMax(occ,sp)}</b></span><span>DÉG <b>${dP}</b></span><span>PRE <b>${sp.pre}</b></span><span>DEF <b>${sp.def+terrModDe(sp,x,y)}</b></span><span title="Durée d’un pas sur cette case : plus petit, plus rapide">PAS <b>${Math.round(dpasDe(occ,sp))}</b></span><span title="Durée d’un coup : 50 frappe deux fois par battement, 200 une fois sur deux">COUP <b>${dcoupDe(occ,sp)}</b></span></div>`,
 
       (!ouv&&(isB?!(occ.hunt>0):!occ.mode)?`<p class="eye" title="Chance qu’il vous repère à chaque tour">${EYE_SVG} <b>${detectChance(occ)} %</b></p>`:''),
       `<p>Toucher <b style="color:${chanceCol(me)}">${me} %</b> · Subir <b style="color:${them==null?'var(--dim)':chanceCol(100-them)}">${them==null?'—':them+' %'}</b></p>`+

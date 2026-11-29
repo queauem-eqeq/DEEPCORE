@@ -92,6 +92,72 @@ Partie du document de conception (sommaire et règles à ne pas casser : `concep
 
 ## 9. Interface
 
+### Bureau et fenêtres (29 novembre 2026, `14n-cadres.js`)
+Tout l'écran est un fond noir où chaque fenêtre est un cadre. La tablette est mise de côté pour l'instant.
+
+**Forme d'une fenêtre**
+- Une barre de titre sur toute la largeur, avec un filet dessous.
+- Un corps qui seul défile : la barre de défilement ne touche jamais le titre.
+
+**Les fenêtres**
+
+| Fenêtre | Contenu |
+|---|---|
+| **Vue** | |
+| **Journal** | |
+| **F467** | titre = numéro d’unité ; jauges, Stats (repliable), boutons, statuts |
+| **Créatures en vue** | |
+| **Carte** | niveau · profondeur · taille, la mini-carte sur toute la largeur (sans cadre intérieur), puis les deux archétypes sur une ligne |
+| **Inspection** | fiche de la case visée (X, phaseur, tir, capsule), sinon de la case survolée, écrite directement dans la fenêtre |
+| **Inventaire** | |
+| **Lab** | petits boutons à la suite, fer à gauche : REGEN, MONDE, LIFE, Niv1-3 (couleur accent), Interface, puis les outils |
+| **Palette** | |
+| **Contrôles** | |
+| **Options** | vide pour l'instant |
+
+**Autres menus**
+- **Lab → Interface** est une fenêtre de menu, comme Modules ou Groupes : SAVE HUD, LOAD HUD, ORIGIN HUD, PLEIN ÉCRAN.
+- **F11** fait le même plein écran que le bouton.
+- **Débloquer** et **Effacer** (journal de bord, essais) sont dans la fenêtre du Journal de bord, à gauche de Fermer.
+- **Largeur commune** : les menus du Lab (Bestiaire, Discrétion, Tile editor, Monde, LIFE, Items, Modules, Artefacts,
+  Groupes, Interface), l'Équipement, le Journal de bord et le terminal (donc Hacks et Blueprints) ont tous la largeur du
+  menu Modules, 945 px.
+
+**Manipuler une fenêtre**
+- **Déplacer** : on la saisit n'importe où sur sa barre de titre.
+- **Replier ou déplier** : un simple clic sur le titre (sauf la Vue).
+- **Redimensionner** : par le coin bas droit.
+- **Premier plan** : un clic sur une fenêtre l'y passe, toujours sous les menus.
+
+**Disposition d'origine** (`FEN_DEFAUT`)
+- C'est le HUD que le joueur a enregistré le 29 novembre 2026 à 3 h 46 (relu dans la base, `hud/joueur`), bords alignés sur 8 px.
+- Pour 1920 × 1200, mise à l'échelle sur un autre écran.
+- **À gauche** : F467, Créatures en vue.
+- **Au centre** : Vue (977 × 840), Journal dessous.
+- **Colonne de droite 1** : Contrôles (replié), Carte, Inspection.
+- **Colonne de droite 2** : Options et Palette (repliés), Inventaire, Lab.
+
+**Journal** : bouton « Ouvrir » (le journal en grand) en haut à droite, à 8 px du haut et du bord droit.
+
+**Menus** : jamais plus de 70 % de la hauteur de l'écran ; au-delà, leur contenu défile.
+
+**Mémoire**
+- **En cours** : dès qu'on déplace, redimensionne ou replie une fenêtre, la disposition est retenue (`np-fenetres`).
+- **Enregistrée** : SAVE HUD la garde à part (`np-fenetres-mienne`).
+- **Retour** : LOAD HUD revient à la disposition enregistrée, ORIGIN HUD à celle d'origine.
+- **Base de l'artefact** : la disposition en cours et l'enregistrée y partent aussi (`hud/joueur`), au chargement et à chaque SAVE HUD.
+- **Au chargement** : la disposition en cours, sinon l'enregistrée, sinon celle d'origine.
+
+**Contenu de F467**
+- **Jauges** : Vie (bio), Énergie (blanc), Fuel (monde), Matière (accent, sur 300). Le plafond de 300 n'est qu'affiché.
+- **Alignement** : le chiffre suit la barre ; stats et boutons sur la même largeur (480 px au plus).
+- **Ligne CANON** : retirée. « TIR a-b » rejoint les stats.
+
+**Créatures en vue** : colonnes ramenées à gauche.
+
+**Sélecteur** : le sélecteur habituel (souris) ne fait plus défiler la vue au bord du cadre (29 novembre 2026,
+`SEL_DEFILE`) ; le viseur du phaseur défile toujours.
+
 - **« Matière {µ} »** : partout où le jeu parle de la ressource (colonne, fabricateur, journal, objets,
   inspection, sonar, Lab → Items, descente), elle s'écrit « Matière {µ} ». Le « MATIÈRE » du tableau de bord des descentes
   désigne la roche traversée (argile, filon…) et garde son nom.
@@ -340,4 +406,4 @@ sa liste et posera **en priorité**, avant de générer le reste. **Branché sur
 **Nom du modèle dans le journal (28 novembre 2026)** : les messages du journal disent « F.467 mkIV » (constante `NOM_FOREUSE`, `00-base.js`) au lieu de « la foreuse ». Les descriptions d'objets et le Lab gardent « la foreuse ». Le journal en grand n'a plus de bouton Actualiser : fermer puis rouvrir.
 
 **Nom « F467 » partout (28 novembre 2026)** : le modèle s'appelle F467 (le prochain sera F468, jamais « mkIV »), dans le journal, les descriptions d'objets, les fiches et le Lab (constante `NOM_FOREUSE`, `00-base.js`). Le « + » du journal est de la couleur d'interface (`--c1`).
-**Sélecteur à la souris** : comme le viseur du phaseur, la vue défile d'une case toutes les 70 ms quand le pointeur reste à 2 cases du cadre (`selSouris`, `12-souris.js`) ; elle revient sur la foreuse à la sortie du pointeur, au clic ou à la première touche.
+**Sélecteur à la souris** (défilement arrêté le 29 novembre 2026, voir « Disposition de l’écran et cadres ») : comme le viseur du phaseur, la vue défile d'une case toutes les 70 ms quand le pointeur reste à 2 cases du cadre (`selSouris`, `12-souris.js`) ; elle revient sur la foreuse à la sortie du pointeur, au clic ou à la première touche.

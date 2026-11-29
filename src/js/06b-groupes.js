@@ -22,18 +22,18 @@ const LIEUX=[['ext','Extérieur'],['bati','Bâti'],['tunnel','Tunnels']];
    actif (Lab → Groupes) ET dans la liste du niveau. Départ : les groupes arrivent peu à peu, les plus durs au niveau 3.
    Un groupe créé par le joueur est permis partout tant qu'il ne l'a pas retiré d'un niveau. */
 /* Astroport (28 novembre 2026) : les groupes du niveau 1. Ferrailleuses (role 'ferraille') : elles naissent près d'une épave,
-   la gardent en mémoire (G.patr[id].epave) et font la navette entre elle et le sas du dépôt. Gardes (role 'garde') : au sas et
-   dans le dépôt. Le rôle se lit dans g.role (et sur chaque créature posée, o.role). Écartés du niveau 1 : les groupes à mines,
+   la gardent en mémoire (G.patr[id].epave) et font la navette entre elle et le sas du dépôt. Le rôle « garde »
+   a été supprimé le 29 novembre 2026 (il ne faisait que poser le groupe près du sas) ; un rôle enregistré « garde » est oublié. Le rôle se lit dans g.role (et sur chaque créature posée, o.role). Écartés du niveau 1 : les groupes à mines,
    Broyeur, artilleurs, englueur et les puces en masse (GR_ASTRO_HORS). */
-const GR_ROLES=['ferraille','garde'];
+const GR_ROLES=['ferraille'];
 // Lab → Groupes, réglage du rôle (28 novembre 2026). « aucun » : ennemi ordinaire, même pour un groupe de l'Astroport.
-const GR_ROLES_UI=[['aucun','Aucun'],['ferraille','Ferraille (à l’ouvrage)'],['garde','Garde']];
+const GR_ROLES_UI=[['aucun','Aucun'],['ferraille','Ferraille (à l’ouvrage)']];
 const GR_ASTRO=[
   {"cout":5,"f":1,"m":[{"k":"crabos","max":3,"min":2}],"n":"Ferrailleuses","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
   {"cout":7,"f":1,"m":[{"k":"crabos","max":2,"min":2},{"k":"soudeur","max":1,"min":1}],"n":"Équipe de découpe","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
   {"cout":4,"f":1,"m":[{"k":"drone","max":4,"min":3}],"n":"Essaim de récupération","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
-  {"cout":4,"f":1,"m":[{"k":"paralyzor","max":3,"min":2}],"n":"Sentinelles du sas","on":1,"pats":["garde"],"lieux":["tunnel","bati"],"role":"garde"},
-  {"cout":10,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde du dépôt","on":1,"pats":["garde","territoire"],"lieux":["bati"],"role":"garde"}];
+  {"cout":4,"f":1,"m":[{"k":"paralyzor","max":3,"min":2}],"n":"Sentinelles du sas","on":1,"pats":["garde"],"lieux":["tunnel","bati"]},
+  {"cout":10,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde du dépôt","on":1,"pats":["garde","territoire"],"lieux":["bati"]}];
 const GR_ASTRO_HORS=g=>g.m.some(m=>['mine','mastok','artilleur','englueur'].includes(m.k)||(m.k==='puce'&&m.max>=5));
 const GR_NIVS=NIVS,GR_NIV_DEF={"Ferrailleuses":[1],"Équipe de découpe":[1],"Essaim de récupération":[1],"Sentinelles du sas":[1],"Poste de garde du dépôt":[1],
   "1-2 Mines":[2,3],"Puces en groupes":[2,3],"Crabots":[2,3],"Bande de relais":[2,3],"Large crabot groupe":[2,3],"Family":[2,3],"3-5 puces + sentinelles":[2,3],"Mines & Sentinelles":[2,3],"2-3 sentinelles":[2,3],"Broyeur solitaire":[2,3],"Poste de garde":[3],"Batterie":[2,3],"Essaim de drones":[2,3],"Escouade de réparation":[3],"Embuscade gluante":[3],"Chasse à courre":[3],"Convoi":[3],"Tireurs embusqués":[2,3],"Ronde de drones":[2,3]};
@@ -53,7 +53,12 @@ function partSaine(p,n){const o=PART_DEF(n);
 // bâtis sur les cinq espèces du
 // 21 novembre. VALEURS MESURÉES le 21 novembre au banc de combat (voir docs/mesures.md) : vie perdue par la foreuse de série face au
 // groupe en assaut, moyenne de l'effectif minimal et de l'effectif maximal, divisée par 4.
-const GROUPES_DEF=()=>groupesSains({budget:80,v:2,pente:20,liste:[
+/* Budgets par défaut (28 novembre 2026 au soir, budget de menace lisible) : ce que LIFE affiche est ce que reçoit une carte de taille 4.
+   Niveau 1 : 36, mesuré pour garder la population d'avant (80, compté sur 55 % de la surface, dont 6 groupes hostiles sur 10
+   posés) : autant de créatures hostiles, à peu près autant de ferrailleuses (docs/mesures.md, « Budget de menace lisible ») ; niveaux 2 et 3 : les anciens budgets × 0,4 (ils seront refondus). BUDGET2 : rapport appliqué une fois aux budgets
+   enregistrés par le joueur (groupesBudget2). */
+const BUDGET_DEF={1:36,2:38,3:45},BUDGET2={1:BUDGET_DEF[1]/80,2:.4,3:.4};
+const GROUPES_DEF=()=>groupesSains({budget:BUDGET_DEF[1],v:2,pente:20,niv:{1:{budget:BUDGET_DEF[1]},2:{budget:BUDGET_DEF[2]},3:{budget:BUDGET_DEF[3]}},liste:[
   {"cout":3,"f":2,"m":[{"k":"crabos","max":2,"min":1}],"n":"Crabots","on":1,"pats":["voyage","ronde","navette","sentinelle"],"lieux":[]},
   {"cout":7,"f":2,"m":[{"k":"crabos","max":6,"min":4}],"n":"Large crabot groupe","on":1,"pats":["voyage","navette","ronde"],"lieux":[]},
   {"cout":5,"f":2,"m":[{"k":"cafar","max":4,"min":3}],"n":"Bande de relais","on":1,"pats":["voyage","errance","ronde"],"lieux":[]},
@@ -74,7 +79,7 @@ const GROUPES_DEF=()=>groupesSains({budget:80,v:2,pente:20,liste:[
   {"cout":11,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"soudeur","max":1,"min":1},{"k":"drone","max":2,"min":2}],"n":"Convoi","on":1,"pats":["navette"],"lieux":[]},
   {"cout":5,"f":1,"m":[{"k":"artilleur","max":2,"min":1}],"n":"Tireurs embusqués","on":1,"pats":["affut","sentinelle"],"lieux":[]},
   {"cout":2,"f":1,"m":[{"k":"drone","max":2,"min":2},{"k":"paralyzor","max":1,"min":1}],"n":"Ronde de drones","on":1,"pats":["ronde"],"lieux":[]},
-  ...GR_ASTRO],astro:1});
+  ...GR_ASTRO],astro:1,budget2:1});
 /* Passage à la version 2 : des groupes enregistrés avant le 21 novembre 2026 (navigateur ou base de l'artefact) n'ont ni lieux, ni
    densités, ni les neuf groupes nouveaux. Une seule fois : un groupe qui porte le nom d'un groupe de départ reçoit ses lieux et sa
    valeur mesurée (son état actif et sa fréquence sont gardés), les groupes nouveaux sont ajoutés à la suite, les autres ne bougent pas. */
@@ -98,7 +103,7 @@ function groupesSains(d){const ks=ESPECES().map(e=>e[0]),
     pats:[...new Set(Array.isArray(g.pats)?g.pats:[g.pat||'errance'])].filter(v=>PATS.some(p=>p[0]===v)),
     m:(Array.isArray(g.m)?g.m:[]).map(m=>m&&m.k===ANC_PUCE?Object.assign({},m,{k:'puce'}):m).filter(m=>m&&ks.includes(m.k)).slice(0,6).map(m=>{const a=n(m.min,0,20,1),b=n(m.max,1,20,Math.max(1,a));return {k:m.k,min:Math.min(a,b),max:Math.max(a,b)};})}));
   const bud=n(d.budget,0,2000,80),pen=n(d.pente,0,200,20),niv=nivSains(d.niv,liste,bud,pen);
-  return {budget:niv[1].budget,v:d.v>=2?2:1,pente:pen,niv,liste,astro:d.astro|0};}
+  return {budget:niv[1].budget,v:d.v>=2?2:1,pente:pen,niv,liste,astro:d.astro|0,budget2:d.budget2|0};}
 /* Passage à l'Astroport (28 novembre 2026), une seule fois (marqueur astro) : des groupes enregistrés avant (navigateur, base de
    l'artefact) passent avant le code, mais reçoivent les groupes du niveau 1 qui leur manquent (par nom ; un groupe du joueur du
    même nom est gardé tel quel), et le niveau 1 perd les groupes écartés par le thème (ils restent dans la banque et aux autres
@@ -110,8 +115,17 @@ function groupesAstroport(g){if(!g||g.astro>=1)return g;
     for(const d of GR_ASTRO)if(g.liste.some(x=>x.n===d.n)&&!n1.gr.includes(d.n))n1.gr.push(d.n);}
   for(const n of GR_NIVS)if(n>1&&g.niv&&g.niv[n])g.niv[n].gr=g.niv[n].gr.filter(x=>!GR_ASTRO.some(d=>d.n===x)||(GR_NIV_DEF[x]||[]).includes(n));
   g.astro=1;return g;}
+/* Budget de menace lisible (28 novembre 2026 au soir), une seule fois (marqueur budget2) : le budget enregistré était compté sur
+   une part cachée de la carte (55 % au niveau 1) et seuls 6 groupes hostiles achetés sur 10 (4 aux niveaux 2 et 3) étaient posés.
+   Désormais LIFE donne le budget réel ; pour garder la même population, chaque budget enregistré est multiplié par BUDGET2,
+   arrondi, au moins 5 (0 reste 0 : un niveau laissé vide le reste). Rejouée, elle ne change rien de plus. */
+function groupesBudget2(g){if(!g||g.budget2>=1)return g;
+  for(const n of GR_NIVS)if(g.niv&&g.niv[n]){const b=g.niv[n].budget;g.niv[n].budget=b>0?Math.max(5,Math.round(b*(BUDGET2[n]||.4))):0;}
+  if(g.niv&&g.niv[1])g.budget=g.niv[1].budget;g.budget2=1;return g;}
+// tous les passages des groupes enregistrés, dans l'ordre (navigateur ici, base de l'artefact dans applySaved)
+const groupesMigres=g=>groupesBudget2(groupesAstroport(groupesV2(g)));
 let GROUPES=GROUPES_DEF();
-try{const g=groupesSains(JSON.parse(localStorage.getItem('np-groupes')||'null'));if(g)GROUPES=groupesAstroport(groupesV2(g));}catch(e){}
+try{const g=groupesSains(JSON.parse(localStorage.getItem('np-groupes')||'null'));if(g)GROUPES=groupesMigres(g);}catch(e){}
 // un groupe supprimé quitte les listes des niveaux
 function saveGroupes(){for(const n of GR_NIVS)GROUPES.niv[n].gr=GROUPES.niv[n].gr.filter(x=>GROUPES.liste.some(g=>g.n===x));
   GROUPES.budget=GROUPES.niv[1].budget;
@@ -126,11 +140,13 @@ const grCompo=g=>{const E=ESPECES();
 /* Fenêtre Groupes (refaite le 19 novembre 2026) : à gauche la fiche du groupe choisi, à droite la liste en colonne.
    Dans la liste, un clic choisit le groupe, la case l'active, et on le déplace à la souris (glisser) ou par ↑ ↓. */
 let GR_SEL=0;
+// le rôle donné dans le Lab, lu à côté du nom (29 novembre 2026) : « · ferraille » ; rien sans rôle
+const grRole=g=>g&&g.role==='ferraille'?' · '+g.role:'';
 function buildGroupes(){const E=ESPECES(),ic=k=>ICON[k==='puce'?'an0r':'bz'+BEASTS.findIndex(b=>b.key===k)+'r']||'',L=GROUPES.liste;
   GR_SEL=Math.max(0,Math.min(L.length-1,GR_SEL));
   $('grList').innerHTML=L.map((g,i)=>`<div class="grl${i===GR_SEL?' sel':''}${g.on?'':' inactif'}" data-g="${i}" draggable="true">
       <span class="grip" aria-hidden="true">⠿</span><input type="checkbox" data-f="on"${g.on?' checked':''} aria-label="Activer le groupe ${grEsc(g.n)}" title="Actif">
-      <button class="grnom" data-a="sel" aria-pressed="${i===GR_SEL}"><b>${grEsc(g.n)}</b><span>${['− ','','+ '][g.f??1]}valeur ${g.cout} · ${grEsc(grCompo(g))}</span></button>
+      <button class="grnom" data-a="sel" aria-pressed="${i===GR_SEL}"><b>${grRole(g)?`<span class="grn">${grEsc(g.n)}</span><i class="grrole">${grRole(g)}</i>`:grEsc(g.n)}</b><span>${['− ','','+ '][g.f??1]}valeur ${g.cout} · ${grEsc(grCompo(g))}</span></button>
       <button class="gx" data-a="up"${i?'':' disabled'} aria-label="Monter le groupe ${grEsc(g.n)}" title="Monter">↑</button><button class="gx" data-a="down"${i<L.length-1?'':' disabled'} aria-label="Descendre le groupe ${grEsc(g.n)}" title="Descendre">↓</button></div>`).join('')
     ||'<p class="mnote">Aucun groupe : la carte sera vide.</p>';
   const g=L[GR_SEL];
@@ -143,7 +159,7 @@ function buildGroupes(){const E=ESPECES(),ic=k=>ICON[k==='puce'?'an0r':'bz'+BEAS
       ${g.pats.length<PATS.length?`<select data-f="addp" aria-label="Ajouter une patrouille"><option value="">+ Ajouter…</option>${PATS.filter(([v])=>!g.pats.includes(v)).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:''}</div>
     <h3>Lieux <span>${(g.lieux||[]).length?'seulement là':'partout'}</span></h3>
     <div class="grow">${LIEUX.map(([v,l])=>`<label class="gon"><input type="checkbox" data-f="lieu" data-v="${v}"${(g.lieux||[]).includes(v)?' checked':''}>${l}</label>`).join('')}</div>
-    <h3>Rôle <span>${g.role==='ferraille'?'ignore la foreuse, sauf attaque ou approche':g.role==='garde'?'ennemi ordinaire, au sas':'ennemi ordinaire'}</span></h3>
+    <h3>Rôle <span>${g.role==='ferraille'?'ignore la foreuse, sauf attaque ou approche':'ennemi ordinaire'}</span></h3>
     <div class="grow"><select data-f="role" aria-label="Rôle du groupe">${GR_ROLES_UI.map(([v,l])=>`<option value="${v}"${(g.role&&g.role!=='aucun'?g.role:'aucun')===v?' selected':''}>${l}</option>`).join('')}</select></div>
     <h3>Composition <span>effectif : ${grEffectif(g)}</span></h3>
     <div class="gmb">${g.m.map((m,j)=>`<div class="gm" data-m="${j}"><img src="${ic(m.k)}" alt=""><select data-f="k" aria-label="Espèce">${E.map(([k,l])=>`<option value="${k}"${k===m.k?' selected':''}>${grEsc(l)}</option>`).join('')}</select>
@@ -159,18 +175,28 @@ function buildLife(){const LS=document.querySelector('#life .lfscroll'),haut=LS?
     artHors=ART_LISTE.filter(([k])=>!(ARTEFACTS[k].niv||ART_NIVS).includes(N));
   $('life').innerHTML=`<div class="lfniv" role="group" aria-label="Niveau de profondeur"><span>Niveau</span>${GR_NIVS.map(n=>`<button data-niv="${n}" aria-pressed="${n===N}"${n===N?' class="on"':''}>${n}</button>`).join('')}</div>`
     +`<div class="g2"><label for="lfBudget">Budget de menace du niveau ${N}</label><input type="number" id="lfBudget" min="0" max="2000" step="5" value="${L.budget}"></div>`
+    // ce que la carte en cours a reçu (28 novembre 2026 au soir), juste sous le budget : toujours visible
+    +`<div class="sum lfcarte">${lifeCarte(N)}</div>`
     +`<div class="lfscroll"><div class="sub">Groupes possibles au niveau ${N} <span>${L.gr.length} sur ${GROUPES.liste.length}</span></div>`
-    +`<div class="gpats">${L.gr.map(x=>{const g=GROUPES.liste.find(g=>g.n===x);return puce('delgn',x,x+(g&&!g.on?' (inactif)':''),g&&!g.on);}).join('')||'<span class="mnote">Aucun : ce niveau sera vide.</span>'}
+    +`<div class="gpats">${L.gr.map(x=>{const g=GROUPES.liste.find(g=>g.n===x);return puce('delgn',x,x+grRole(g)+(g&&!g.on?' (inactif)':''),g&&!g.on);}).join('')||'<span class="mnote">Aucun : ce niveau sera vide.</span>'}
       ${grHors.length?`<select data-f="addgn" aria-label="Ajouter un groupe au niveau ${N}"><option value="">+ Ajouter…</option>${grHors.map(g=>`<option value="${grEsc(g.n)}">${grEsc(g.n)} (valeur ${g.cout})</option>`).join('')}</select>`:''}</div>`
     +`<div class="sub">Artefacts et machines possibles au niveau ${N} <span>${arts.length} sur ${ART_LISTE.length}</span></div>`
     +`<div class="gpats">${arts.map(([k,l])=>puce('delan',k,l+(ARTEFACTS[k].on?'':' (inactif)'),!ARTEFACTS[k].on)).join('')||'<span class="mnote">Aucun.</span>'}
       ${artHors.length?`<select data-f="addan" aria-label="Ajouter un artefact au niveau ${N}"><option value="">+ Ajouter…</option>${artHors.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>`:''}</div>`
     +`<div class="sub">Répartition des ennemis au niveau ${N} <span>% du budget</span></div>`+LIEUX.map(([k,l])=>`<div class="g2"><label for="lfD-${k}">${l}</label><input type="number" id="lfD-${k}" data-d="${k}" min="0" max="100" step="5" value="${L.part[k]}"></div>`).join('')
     +(()=>{const s=LIEUX.reduce((a,[k])=>a+L.part[k],0);return s===100?'':`<div class="mnote">Total ${s} % : ${s?'les trois parts sont ramenées à 100 ('+LIEUX.map(([k,l])=>l.toLowerCase()+' '+Math.round(L.part[k]*100/s)).join(', ')+').':'aucun ennemi à ce niveau.'}</div>`;})()
-    +(G&&G.menace&&G.menace.lieux?`<div class="sum">Carte en cours (niveau ${G.niv||1}) : ${LIEUX.map(([k,l])=>l.toLowerCase()+' '+(G.menace.lieux[k]?G.menace.lieux[k].dep+' / '+G.menace.lieux[k].b:'0')).join(' · ')}.</div>`:'')
     // sous le budget, tout défile (22 novembre 2026) : la fenêtre ne dépasse plus l'écran
-    +`<div class="sum">Le budget vaut pour une carte de 96 × 64 et suit la surface de la carte (ici ${Math.round(L.budget*W*H/(96*64))}).</div></div>`;
+    +`<div class="sum">Le budget vaut pour une carte de taille 4 (96 × 64) ; une carte plus petite ou plus grande en reçoit la part de sa surface.</div></div>`;
   {const s=document.querySelector('#life .lfscroll');if(s)s.scrollTop=haut;}}
+/* La ligne « Carte en cours » de LIFE pour le niveau N : budget de la carte (et sa taille), dépensé, groupes et créatures posés,
+   puis le dépensé sur la part de chaque lieu. Rien si la carte en cours n'est pas de ce niveau. */
+function lifeCarte(N){const M=G&&G.menace;if(!M||!M.lieux||(M.niv||G.niv||1)!==N)return 'Aucune carte de ce niveau en cours.';
+  const surf=M.surf||W*H/(96*64),t=SIZES.findIndex(s=>s&&Math.abs(s[0]*s[1]/(96*64)-surf)<1e-9),
+    pct=Math.round(surf*100),pl=(n,u,v)=>n+' '+(n>1?v:u);
+  return `Carte en cours : budget ${M.total} (${t>0?'taille '+t+' : ':''}${pct===100?'surface de référence':pct+' % de la surface de référence'})`
+    +` · dépensé ${M.total-M.reste} · ${pl(M.groupes??Object.values(M.pose||{}).reduce((a,b)=>a+b,0),'groupe','groupes')}`
+    +(M.creatures!=null?`, ${pl(M.creatures,'créature','créatures')}`:'')
+    +`<br>Par lieu (dépensé / part) : ${LIEUX.map(([k,l])=>`${l} ${M.lieux[k]?M.lieux[k].dep+' / '+M.lieux[k].b:'0 / 0'}`).join(' · ')}`;}
 $('life').addEventListener('change',e=>{const t=e.target,L=nivDe(LIFE_NIV);
   if(t.dataset.d){L.part[t.dataset.d]=Math.max(0,Math.min(100,Math.round(+t.value||0)));saveGroupes();buildLife();return;}
   if(t.id==='lfBudget'){L.budget=Math.max(0,Math.min(2000,Math.round(+t.value||0)));saveGroupes();buildLife();return;}

@@ -1,2 +1,2 @@
-atterrissage · Canyons · Coffre-fort · carte 3957e53b · faune 431884ef (8+0) · objets cce3b486 · après 250 actions 93ea61b0 vie 99954
-classique · Pierrier · Citadelle · carte 73ba0763 · faune 4f18d5d9 (8+0) · objets 4784fece · après 250 actions 259bb4ce vie 100000
+atterrissage · Canyons · Coffre-fort · carte 94fdc263 · faune 9a1160b9 (16+0) · objets ac9b9924 · après 250 actions 7bae3e2f vie 100000
+classique · Pierrier · Citadelle · carte e7dc30bb · faune 5d4ff70f (11+0) · objets e7a97e2 · après 250 actions b8a6a852 vie 100000

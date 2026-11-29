@@ -7,8 +7,18 @@ Partie du document de conception (sommaire et règles à ne pas casser : `concep
 La carte est peuplée par **groupes**. Un groupe réunit une ou plusieurs espèces, chacune avec un effectif minimal
 et maximal, et porte une **valeur de menace** fixée à la main.
 
-- **Génération** (`spawnGroupes`) : un **budget de menace** (110 par défaut, donné pour une carte de 96 × 64 et
-  rapporté à la surface jouée) achète des groupes **actifs** tirés au hasard, tant qu'il en reste un d'abordable.
+- **Génération** (`spawnGroupes`) : le **budget de menace** du niveau (fenêtre LIFE, donné pour une carte de taille 4,
+  96 × 64, et rapporté à la surface jouée) achète des groupes **actifs** tirés au hasard, tant qu'il en reste un d'abordable.
+  **Règle simple (28 novembre 2026 au soir)** : ce que LIFE affiche est ce que la carte reçoit, et **tout groupe acheté est
+  posé**. Rien d'autre ne change le nombre d'ennemis.
+- **Budget de la carte** = budget LIFE × surface de la carte ÷ surface de 96 × 64 (taille 4 : tel quel ; taille 3 : 56 %).
+  Budgets du code : **36 / 38 / 45** (niveaux 1, 2, 3).
+- **Par lieu** : chaque lieu reçoit sa part du budget (voir « Lieux » plus bas) et la dépense ; ce qu'un lieu ne peut pas
+  dépenser (aucun groupe permis dans ce lieu, plus rien d'assez bon marché, plus de place) est **reporté** en fin de peuplement :
+  une passe de plus tire des groupes dans les lieux qui en ont encore de possibles, selon leur part (un lieu à 0 % ne reçoit
+  rien). Le dépensé approche le budget à moins d'un groupe le moins cher près.
+- **LIFE, « Carte en cours »** (sous le budget) : budget de la carte et sa taille, dépensé, groupes et créatures posés, puis
+  le dépensé sur la part de chaque lieu ; « Aucune carte de ce niveau en cours. » sinon (`lifeCarte`, `G.menace`).
   Chaque groupe est posé d'un bloc autour d'un point, à 20 cases au moins de la foreuse ; un groupe qui ne trouve
   pas sa place (pas d'eau pour des torpilles) est écarté après trois échecs.
 - **Fréquence** : un sélecteur [− = +] par groupe. Au tirage, un groupe « − » sort deux fois moins souvent qu'un
@@ -20,22 +30,13 @@ et maximal, et porte une **valeur de menace** fixée à la main.
 - Mémorisé dans le navigateur (`np-groupes`) et dans l'enregistrement des réglages.
 - Les effectifs par espèce (`LIFE`, `spawnAnimals`, `spawnBeasts`) ne servent plus qu'au banc de combat et aux mesures.
 
-### Moins nombreux, plus dangereux (chantier survie, bloc C, 28 novembre 2026)
+### Dégâts des ennemis : ceux du Bestiaire, à tous les niveaux (29 novembre 2026)
 
-Deux réglages par niveau dans `REGLES` (`00-base.js`), appliqués **par-dessus** les réglages du joueur (groupes, budgets par
-niveau, bestiaire : rien n'est modifié ni réécrit) :
-- **`MENACE_NB` = 0,6 / 0,4 / 0,4** (niveaux 1, 2, 3) : le budget est dépensé comme avant, mais seule cette part des groupes
-  **hostiles** achetés (gardes, groupes sans rôle) est posée ; les autres sont payés et sautés (`G.menace.saute`). Les
-  **ferrailleuses** sont toutes posées : le décor vivant de l'Astroport ne change pas.
-- **`MENACE_DEG` = 1,4 / 1,6 / 1,6** : dégâts des créatures multipliés au niveau en cours (`degReels`, `dmgDe`) : coups au contact,
-  tirs (sentinelle, artilleur), **explosions de mines** (sur la foreuse comme sur les autres créatures et les balises). Inchangés :
-  lasers et pièges des machines, glu (sans dégâts), charge lancée par la foreuse, mini-jeu des descentes.
-- La fiche de survol, le palier Stats du journal de bord (avec « NIV. n » quand le multiplicateur change d'un niveau à l'autre) et la
-  ligne « Dégâts en jeu » du Bestiaire (lecture seule, un chiffre par niveau) montrent les **vrais** dégâts ; les champs du
-  Bestiaire restent les valeurs de base.
-- Banc de combat : réglage « Dégâts des ennemis » (`cfg.niv` : 0 = base, valeur par défaut ; 1 à 3 = ceux du niveau). La valeur des
-  groupes (`valeur_groupes.py`) se mesure en dégâts de base : c'est la monnaie du budget, le nombre est réduit à part.
-- Recalé au pilote automatique sur la cible « un groupe de face ≈ un tiers de la vie » (`mesures.md`, « Survie C »).
+Un ennemi frappe partout avec les dégâts de sa fiche du Bestiaire (`dmgDe`, tirés entre `dmin` et `dmax`) : coups au contact,
+tirs (sentinelle, artilleur), explosions de mines. Aucun multiplicateur selon le niveau. Le survol (`dmgTxt`), le palier Stats du
+journal de bord et le Bestiaire montrent ces mêmes chiffres, sans mention de niveau. La difficulté d'un niveau se règle par son
+budget de menace (LIFE), les groupes qui lui sont attribués et les espèces qu'ils contiennent : « Un monstre est pareil au niveau 1
+ou au niveau 10. Il y en aura plus, ou il y aura d'autres ennemis plus puissants. » (le joueur, 29 novembre 2026).
 
 ### Groupes de l'Astroport (niveau 1, 28 novembre 2026)
 
@@ -43,12 +44,14 @@ niveau, bestiaire : rien n'est modifié ni réécrit) :
   soudeur, 7), *Essaim de récupération* (3-4 drones, 4). Dehors. Chacune naît au pied d'une épave qui a une coque (voir
   ci-dessous), la retient (`G.patr[id].epave`, `o.epave` sur chaque membre, `G.epaves[k].groupes`) et fait la navette entre
   elle et le quai du dépôt. Au niveau 1, les groupes du joueur posés dehors et faits d'espèces de chantier le deviennent aussi.
-- **Gardes** (`role:'garde'`) : *Sentinelles du sas* (2-3 sentinelles, 4 ; tunnels et bâti, nées au sas quand elles
-  naissent dans les tunnels), *Poste de garde du dépôt* (gardien et 1-2 sentinelles, 10 ; bâti). Patrouille garde ou
+- **Gardes** (sans rôle depuis le 29 novembre 2026 : le rôle « garde » est supprimé) : *Sentinelles du sas* (2-3 sentinelles, 4 ; tunnels et bâti), *Poste de garde du dépôt* (gardien et 1-2 sentinelles, 10 ; bâti). Patrouille garde ou
   territoire.
 - **Écartés du niveau 1** : groupes à mines, Broyeur, artilleurs, englueur, puces en masse (`GR_ASTRO_HORS`).
-- **Densité** : le budget du niveau 1 est compté sur 55 % de la surface (`NIVEAUX[1].dens`) : sur la carte de taille 4,
-  à peu près autant de créatures qu'avant sur la taille 3, donc deux fois moins serrées.
+- **Densité** : budget 36 sur la carte de taille 4 : environ 7,5 groupes et 25 créatures (8 hostiles, 16 à 17 ferrailleuses), à peu près autant qu'une carte de
+  taille 3 aux autres niveaux, donc deux fois moins serrées.
+- **Budgets enregistrés** : une seule fois (marqueur `budget2`, `groupesBudget2`, au chargement du navigateur comme de la base,
+  via `groupesMigres`), chaque budget du joueur est multiplié par `BUDGET2` (0,45 au niveau 1, 0,4 aux niveaux 2 et 3), arrondi,
+  au moins 5 (0 reste 0) : son ancien 80 devient 36, la valeur qu'il voit et règle dans LIFE. Essai : `test-survie.js` §10.
 - **Réglages enregistrés** : une seule fois (marqueur `astro`), les groupes manquants s'ajoutent à la banque du joueur et à
   son niveau 1, et les écartés quittent son niveau 1 (pas sa banque, ni les autres niveaux). Même chose pour les modules
   (par identifiant, niveau 1 relevé à quatre modules). Essai : `outils/scripts/test-astroport.js`.
@@ -86,21 +89,20 @@ la voit. En route vers le quai, elle porte une pièce (petit bloc couleur bâti 
 - **Épaves de travail** : jamais une fosse vide ni une épave sans plaque. La première équipe posée prend l'épave éligible la plus
   proche de l'arrivée (à 13 cases au moins, `OUVR_DEPART`) et commence au travail ; les autres, la moins entourée, chacune à un
   moment tiré de son cycle (`ouvrDepart`) : à l'arrivée, on voit à la fois des équipes contre les coques et des navettes.
-- **Niveau 1, groupes dehors** (`ouvrRoleN1`) : un groupe posé dehors, **sans rôle**, fait seulement d'espèces de chantier
-  (crabot, drone, soudeur, relais : `OUVR_CHANTIER`) devient une équipe de ferrailleuses (épave, navette, règle ci-dessus). Dehors,
-  une créature qui ressemble à une ferrailleuse en est une ; les hostiles à vue sont les gardes, au sas et dans le dépôt. La banque
-  de groupes du joueur n'est pas modifiée (c'est la règle de pose), un rôle choisi au Lab (« aucun » compris) est respecté, et le
-  nombre de groupes posés ne change pas (la part `MENACE_NB` s'applique comme avant à ces groupes).
+- **Rôle = celui du Lab, rien d'autre** (29 novembre 2026, à la demande du joueur) : un groupe sans rôle posé dehors au niveau 1
+  est un ennemi ordinaire, même fait de crabots. Les groupes du code qui portent `role:'ferraille'` gardent leur rôle.
+  Le rôle se lit dans Lab → Groupes (« · ferraille » à côté du nom) et dans LIFE (groupes du niveau).
 - **Interface** : contour du périmètre au sol (voir `conception-interface.md`) ; « En vue » : menaces d'abord, puis l'intertitre
   « À L'OUVRAGE » et les ouvrières en couleur neutre ; fiche, première ligne : « INDIFFÉRENT TANT QUE : PAS D'ATTAQUE, PAS
   D'INTRUSION DANS SON PÉRIMÈTRE. » (alertée : « PÉRIMÈTRE FRANCHI. CHASSE DANS N BATTEMENTS. RECULER. »). Journal de bord :
   page de tutoriel « FERRAILLEUSES ». Exploration automatique, repos et trajets ne s'arrêtent pas pour une ferrailleuse à
   l'ouvrage.
 - Vaut pour **tout groupe** de rôle `ferraille` ; un groupe sans épave (hors du niveau 1, Lab) n'est provoqué que par l'attaque.
-  **Lab → Groupes → Rôle** : Aucun, Ferraille, Garde. Les gardes sont des ennemis ordinaires.
+  **Lab → Groupes → Rôle** : Aucun, Ferraille. Le rôle « Garde » a été supprimé le 29 novembre 2026 : il ne faisait que
+  poser le groupe près du sas quand il naissait dans les tunnels ; un rôle « garde » enregistré est oublié au chargement.
 - Réglages en tête de section dans `08-faune.js` : `OUVR_R` (3), `OUVR_VUE` (10), `OUVR_ALERTE` (3), `OUVR_RECIDIVE` (20),
-  `OUVR_PART` (0,6), `OUVR_DECOUPE_MIN` (24), `OUVR_CONTOUR` (6), `OUVR_CHANTIER`. Code : `ouvrTick`, `ouvrJoue`, `ouvrAttaque`,
-  `ouvrCycle`, `ouvrAffecte`, `ouvrDepart`, `ouvrQuai`, `ouvrRoleN1`, `aOuvrage`, `ouvrAlerte` ; état du groupe dans
+  `OUVR_PART` (0,6), `OUVR_DECOUPE_MIN` (24), `OUVR_CONTOUR` (6). Code : `ouvrTick`, `ouvrJoue`, `ouvrAttaque`,
+  `ouvrCycle`, `ouvrAffecte`, `ouvrDepart`, `ouvrQuai`, `aOuvrage`, `ouvrAlerte` ; état du groupe dans
   `G.patr[id].ouv` ('' | 'alerte' | 'hostile'), `P.rec` (battement de la dernière sortie), `P.trajet`, `P.decoupe`, `P.arm`.
   Essai : `outils/scripts/test-ouvrage.js` ; diagnostic : `outils/scripts/diag-ferrailleuses.js` ; mesure du cycle :
   `outils/scripts/mesure-ouvrage.js`.
@@ -109,7 +111,8 @@ la voit. En route vers le quai, elle porte une pièce (petit bloc couleur bâti 
 
 - **Trois lieux** (`lieuDe`) : l'**extérieur** (terrain naturel, poches et cavernes comprises), le **bâti** (sol des bâtiments) et les **tunnels**. Le budget de chaque niveau est réparti entre eux (`GROUPES.niv[n].part`, fenêtre LIFE, en % du budget) : niveau 1 : 75 / 20 / 5 ; niveau 2 : 80 / 18 / 2 ; niveau 3 : 35 / 60 / 5 (extérieur / bâti / tunnels), ramenées à 100. Un lieu absent de la carte rend sa part aux autres ; un lieu ne reçoit jamais plus de **trois fois sa part de surface** (`PART_PLAFOND`).
 - Chaque groupe déclare ses **lieux** (Lab → Groupes ; aucun coché : partout) et naît dans son lieu.
-- Budget de départ **80** pour 96 × 64, rapporté à la surface ; il monte de **20 % par niveau** (`GROUPES.pente`).
+- Budgets de départ **36 / 38 / 45** pour 96 × 64 (`BUDGET_DEF`), rapportés à la surface. (`GROUPES.pente` ne sert plus qu'à
+  relire de très anciens réglages sans budget par niveau.)
 - **Valeur d'un groupe = vie perdue au banc ÷ 4** (`outils/valeur_groupes.py`), avec un supplément pour ce que le banc ne voit pas : mines (explosion par surprise), relais (alerte), englueur (il empêche la fuite). Tableau dans `mesures.md`.
 - **Référence du joueur** (relue le 21 novembre 2026, 23 h 39) : les vingt groupes de départ (`GROUPES_DEF`), leur ordre, valeurs, fréquences, patrouilles et lieux, et les groupes permis par niveau (`GR_NIV_DEF`) sont ceux qu'il a réglés dans l'artefact ; les valeurs sont les siennes, pas forcément celles du banc (Puces en groupes 10, Chasse à courre 7, Mines & Sentinelles 6, Large crabot groupe 7). Presque tous les groupes sont sans lieu imposé ; Banc de torpilles et Chasse à courre restent en extérieur, Essaim de drones en extérieur et bâti. Groupes permis : niveau 1, cinq (Crabots, Bande de relais, 1-2 Mines, Banc de torpilles, Puces en groupes) ; niveau 2, quinze ; niveau 3, les vingt. Artefacts : croix laser désactivée par défaut, ponts à levier et station de réparation au niveau 3 seulement, fabricateur aux niveaux 2 et 3 (`ART_NIV_DEF`). Palette Néon : `#ffa53a`, `#8fe6cf`, `#285e86`.
 - Mesuré en taille 3 : 27, 34 et 37 créatures aux niveaux 1, 2 et 3 (`mesures.md`).
@@ -121,7 +124,7 @@ menace**, les **groupes possibles** et les **artefacts et machines possibles**. 
 patrouilles d'un groupe : des étiquettes qu'on retire, un menu déroulant pour en ajouter. En dessous, la **répartition des ennemis** du niveau entre extérieur, bâti
 et tunnels (% du budget).
 
-- `GROUPES.niv[n] = {budget, gr:[noms]}`. Budgets de départ 80, 96 et 112 ; la « menace en plus par niveau » en % a
+- `GROUPES.niv[n] = {budget, gr:[noms]}`. Budgets de départ 36, 38 et 45 (80, 96 et 112 avant le 28 novembre 2026 au soir) ; la « menace en plus par niveau » en % a
   disparu, chaque budget se règle à part. Un groupe n'est posé que s'il est actif (Lab → Groupes) **et** dans la liste du
   niveau.  Un groupe créé ou dupliqué est permis partout ; renommé ou supprimé, les
   listes suivent.

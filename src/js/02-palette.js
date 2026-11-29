@@ -7,9 +7,9 @@
 const LACKING64=['#d6e0f9','#b5c8ea','#94aada','#7c85c5','#7f65bb','#80459e','#9e79b3','#c99acf','#e8bfe2','#ebd2d4','#e0b5bb','#e09f9d','#da827a','#ca614e','#d8180b','#a91d18','#8d1123','#650c25','#380b2a','#1c0b21','#010000','#11103b','#1f088e','#171fa9','#0443be','#116bb5','#2e9adc','#6de6e7','#3ab99d','#1a946c','#0b5d40','#073a31','#041623','#163d4a','#30626d','#4d858d','#75a3a8','#afc8c8','#fffeff','#f7f688','#ebbf4a','#e38d18','#b56303','#833e11','#532918','#331b1a','#140e0e','#966949','#af8568','#c3a389','#d7bea7','#ffe7ad','#efd28b','#dfae65','#be8f44','#947e31','#676920','#395609','#164402','#0a3001','#1d1d1c','#414040','#6f6f6e','#a9a9a9'];
 const PAL_N=5,PAL_CLES=['1','2','3','4','5'];
 const PRESETS=[   // c : accent, bio, monde, danger, bâti ; palettes du joueur relues dans l'artefact le 25 novembre 2026
-  {n:'Braise',c:['#c99acf','#6de6e7','#ca614e','#d8180b','#7c85c5']},
+  {n:'Braise',c:['#c99acf','#116bb5','#ca614e','#d8180b','#7c85c5']},   // bio relu le 29 novembre 2026 (avant : #6de6e7)
   {n:'Lagoon',c:['#da827a','#f7f688','#2e9adc','#d8180b','#75a3a8']},
-  {n:'Désert sombre',c:['#1a946c','#ffe7ad','#833e11','#d8180b','#163d4a']},
+  {n:'Désert',c:['#6de6e7','#4d858d','#b56303','#d8180b','#af8568']},   // relue le 29 novembre 2026 (avant : « Désert sombre »)
   {n:'Jungle',c:['#2e9adc','#ebbf4a','#1a946c','#d8180b','#4d858d']},
   {n:'Améthyste',c:['#116bb5','#6de6e7','#7f65bb','#d8180b','#30626d']},
   {n:'Cendre',c:['#e38d18','#3ab99d','#6f6f6e','#d8180b','#af8568']},

@@ -93,7 +93,8 @@
     ok(clos&&it&&G.t[a.c]===RUBBLE&&canWalk(G.t[a.c],true)&&a.sol.every(j=>G.t[j]===FLOOR)&&a.fait,`cloison : réduit de ${a.sol.length} cases, butin dedans, la cloison tombe (gravats praticables)`);}
     if(!fait)ok(false,'cloison : aucun réduit creusé en 6 cartes');}
   // 5. exploration automatique : un terminal ne l'arrête jamais en ouvrant le menu
-  {carte('atterrissage');fog=true;let ouvert=false,pas=0;startExplore();
+  //    (créatures retirées : un ennemi en vue arrête l'exploration, ce n'est pas ce qu'on mesure ici ; 29 novembre 2026)
+  {carte('atterrissage');fog=true;G.beasts=[];G.animals=[];computeFOV();let ouvert=false,pas=0;startExplore();
     for(let k=0;k<400&&EXPL;k++){clearTimeout(EXPL.tm);exploreStep();pas++;if(!$('terminal').hidden)ouvert=true;
       if(!EXPL&&!G.over){startExplore();if(!EXPL)break;}}
     stopExplore();ok(!ouvert&&pas>=10,`exploration automatique : ${pas} pas, menu jamais ouvert`);
