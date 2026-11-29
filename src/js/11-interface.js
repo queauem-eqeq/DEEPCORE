@@ -190,6 +190,7 @@ function side(){
     if(typeof tirDegs==='function'){const [a,b]=tirDegs(tirArme());h+=`<span title="Dégâts de l’arme de tir en cours"><i>TIR</i> <b>${a}-${b}</b></span>`;}
     if(h!==HSTATS_H&&$('hstats')){HSTATS_H=h;$('hstats').innerHTML=h;}if(typeof stipMaj==='function')stipMaj();}   // avalée par le commentaire depuis le 16 novembre 2026 : la matière ne s'affichait plus
   if(!$('inventaire').hidden)invDraw();
+  if($('fenNom'))$('fenNom').textContent=NOM_FOREUSE;   // titre de la fenêtre de la foreuse (son numéro d'unité)
   $('msg').innerHTML=seenHTML();
   // fiche de la case visée (28 novembre 2026) : inspection, phaseur, visée d'une capsule ; réécrite seulement si elle change
   // Cadre « Inspection » sous la mini-carte (29 novembre 2026) : la case visée (inspection, phaseur, tir, capsule), sinon la
@@ -395,7 +396,7 @@ function toggleFog(){fog=!fog;try{localStorage.setItem('np-fog',fog?'on':'off');
 $('fd-carte').addEventListener('toggle',()=>{if(G)render();});   // la mini-carte se dessine à l'ouverture
 // « Stats » (26 novembre 2026) s'ouvre de lui-même la première fois : ces valeurs étaient visibles sans repli avant
 ['fd-sac','fd-carte','fd-stats','fd-pal','fd-lab','fd-ctrl'].forEach(id=>{const d=$(id);
-  try{const v=localStorage.getItem('np-'+id);d.open=v?v==='open':id==='fd-stats';}catch(e){}
+  try{const v=localStorage.getItem('np-'+id);d.open=v?v==='open':!['fd-lab','fd-pal','fd-ctrl'].includes(id);}catch(e){}   // ouverts d'origine, sauf Lab, Palette, Contrôles (29 novembre 2026)
   d.addEventListener('toggle',()=>{try{localStorage.setItem('np-'+id,d.open?'open':'closed');}catch(e){}});});
 // REGEN : les réglages du menu Monde tels quels, taille comprise (28 novembre 2026 ; avant : la taille du niveau)
 $('restart').onclick=e=>{e.preventDefault();e.stopPropagation();unlock();SFX.start();newGame();started=true;

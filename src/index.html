@@ -170,11 +170,11 @@
 <div class="introskip" id="introSkip" hidden>Échap : passer · clic : activer le son</div>
 <canvas class="intro" id="forageCv" hidden aria-label="Cinématique de forage vers le niveau suivant"></canvas>
 <div class="introskip" id="forageSkip" hidden>Échap : passer</div>
-<!-- Disposition de l'écran (29 novembre 2026) : la vue (22 × 22 cases, taille fixe) en haut à gauche ; la colonne du milieu
-     (jauges, stats, boutons, statuts, créatures en vue) ; le HUD à droite sur toute la hauteur (carte, inspection, inventaire,
-     Lab, palette, contrôles) ; le journal sous la vue et la colonne du milieu. Chaque sous-menu est un cadre qu'on peut
-     détacher et déplacer (14n-cadres.js). -->
-<div class="game">
+<!-- Bureau (29 novembre 2026) : chaque fenêtre (Vue, Journal, F467, Créatures en vue, Carte, Inspection, Inventaire, Lab,
+     Palette, Contrôles) est un cadre posé sur le fond noir, qu'on déplace par sa barre de titre et qu'on redimensionne par son
+     coin ; placement d'origine et disposition enregistrée : 14n-cadres.js. -->
+<div class="game" id="bureau">
+  <div class="fen" id="fen-vue"><h2>Vue</h2>
   <section class="view" id="mapwrap">
     <canvas id="view" aria-label="Vue du terrain autour du robot"></canvas>
     <canvas id="fxv" aria-hidden="true"></canvas>
@@ -182,8 +182,11 @@
     <div class="camtag" id="camTag" hidden>MODE CARTE · déplacements = défilement · mini-carte : clic = recentrer, glisser = défiler · <kbd>M</kbd> pour revenir</div>
     <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
   </section>
+  </div>
+  <div class="fen" id="fen-log"><h2>Journal</h2>
   <section class="log" aria-label="Journal de bord"><ul id="log" aria-live="polite"></ul><button class="logplus" id="logPlus" type="button" title="Ouvrir le journal en grand (texte fixe, sélectionnable)" aria-label="Ouvrir le journal en grand">+</button></section>
-  <aside class="col colmid" id="colMid">
+  </div>
+  <div class="fen" id="fen-f467"><h2><span id="fenNom">F467</span></h2>
     <div class="jauges">
       <div class="carteinfo"><div id="cProf"></div><div id="cMonde"></div><div id="cBati"></div></div>
       <div class="rows">
@@ -203,14 +206,13 @@
         <div class="stip" id="stip" role="tooltip" hidden></div>
       </div>
     </div>
-    <div class="cadre" id="cad-statuts"><h2>Statuts</h2>
+    <div class="statuts" id="cad-statuts"><h3>Statuts</h3>
         <div class="effs" id="effs" role="status" aria-label="Effets en cours"></div>
     </div>
+  </div>
     <div class="cadre" id="cad-vue"><h2>Créatures en vue</h2>
     <div class="seenwrap"><div class="seen" id="msg" role="region" aria-label="En vue"></div></div>
     </div>
-  </aside>
-  <aside class="col colhud" id="colHud">
     <details class="fold" id="fd-carte">
       <summary><h2>Carte</h2></summary>
       <canvas id="mini" aria-label="Mini-carte des zones explorées"></canvas>
@@ -220,26 +222,20 @@
     <div class="fichevide" id="ficheVide">Survoler une case, ou <kbd>X</kbd> pour inspecter.</div>
     <div class="fiche" id="fiche" role="region" aria-label="Fiche de la case visée" hidden></div>
     </div>
+
     <details class="fold" id="fd-sac">
       <summary><h2>Inventaire</h2><span class="cnt" id="sacN" title="Places occupées sur 20 : chaque exemplaire prend une place"></span></summary>
       <div class="sac" id="sac"></div>
     </details>
-    <div class="pad" id="pad">
-      <div class="dpad">
-        <button data-d="-1,-1" aria-label="Haut gauche">↖</button><button data-d="0,-1" aria-label="Haut">↑</button><button data-d="1,-1" aria-label="Haut droite">↗</button>
-        <button data-d="-1,0" aria-label="Gauche">←</button><button id="waitPad" aria-label="Attendre un tour" title="Attendre un tour">·</button><button data-d="1,0" aria-label="Droite">→</button>
-        <button data-d="-1,1" aria-label="Bas gauche">↙</button><button data-d="0,1" aria-label="Bas">↓</button><button data-d="1,1" aria-label="Bas droite">↘</button>
-      </div>
-      <button id="restPad" class="pace" title="Repos (P) : attendre sur place pour réparer la coque (vie +1 tous les 4 battements tant qu’il reste du fuel) et recharger l’énergie ; s’arrête si un ennemi chasse ou si le fuel baisse sous 25 %">REPOS</button>
-    </div>
     <details class="fold" id="fd-lab">
       <summary><h2>Lab</h2></summary>
       <div class="foldwrap">
+        <div class="btnrow disp"><button id="dispSave" title="Enregistrer la place, la taille et l’état ouvert ou fermé de chaque fenêtre">Enregistrer ma disposition</button><button id="dispMienne" title="Revenir à la disposition enregistrée">La mienne</button><button id="dispOrig" title="Revenir à la disposition d’origine, calculée pour la taille de l’écran">D’origine</button></div>
+        <div class="dispmsg" id="dispMsg" aria-live="polite"></div>
         <div class="btnrow"><button class="go" id="restart" title="Relancer une carte avec les réglages en cours du menu Monde">REGEN</button><button id="mondeBtn" aria-haspopup="dialog" title="Relief, taille et archétypes de monde">MONDE</button><button id="lifeBtn" aria-haspopup="dialog" title="Faune : budget de menace et groupes d’ennemis">LIFE</button></div>
         <div class="btnrow nivrow"><button id="niv1Btn" title="Rejouer la cinématique d’arrivée, puis un niveau 1 aux réglages tirés au hasard">Niv1</button><button id="niv2Btn" title="Jouer la cinématique de forage, puis un niveau 2 aux réglages tirés au hasard">Niv2</button><button id="niv3Btn" title="Jouer la seconde descente (le mini-jeu des mines), puis un niveau 3 aux réglages tirés au hasard">Niv3</button></div>
         <div class="btnrow nivrow"><button id="pleinBtn" title="Plein écran : le jeu occupe tout l’écran (Échap pour en sortir)">PLEIN ÉCRAN</button></div>
         <div class="labbtns">
-          <button id="cadresReset" title="Remettre chaque cadre détaché à sa place d’origine">Cadres : remettre en place</button>
           <button id="bestBtn">Bestiaire</button>
           <button id="grBtn" aria-haspopup="dialog" title="Créer et régler les groupes d’ennemis">Groupes</button>
           <button id="artBtn" aria-haspopup="dialog" title="Antennes, pièces d’herbe, machines, terminaux">Artefacts</button>
@@ -271,7 +267,6 @@
         <div class="presets" id="presets"></div>
       </div>
     </details>
-    <!-- Contrôles (22 novembre 2026) : l'aide des touches, sortie du Lab, une commande par ligne -->
     <details class="fold" id="fd-ctrl">
       <summary><h2>Contrôles</h2></summary>
       <div class="ctrl">
@@ -308,7 +303,14 @@
         </dl>
       </div>
     </details>
-  </aside>
+    <div class="pad" id="pad">
+      <div class="dpad">
+        <button data-d="-1,-1" aria-label="Haut gauche">↖</button><button data-d="0,-1" aria-label="Haut">↑</button><button data-d="1,-1" aria-label="Haut droite">↗</button>
+        <button data-d="-1,0" aria-label="Gauche">←</button><button id="waitPad" aria-label="Attendre un tour" title="Attendre un tour">·</button><button data-d="1,0" aria-label="Droite">→</button>
+        <button data-d="-1,1" aria-label="Bas gauche">↙</button><button data-d="0,1" aria-label="Bas">↓</button><button data-d="1,1" aria-label="Bas droite">↘</button>
+      </div>
+      <button id="restPad" class="pace" title="Repos (P) : attendre sur place pour réparer la coque (vie +1 tous les 4 battements tant qu’il reste du fuel) et recharger l’énergie ; s’arrête si un ennemi chasse ou si le fuel baisse sous 25 %">REPOS</button>
+    </div>
 </div>
 
 <script src="js/00-base.js"></script>
