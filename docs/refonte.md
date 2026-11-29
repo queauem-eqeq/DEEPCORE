@@ -43,6 +43,15 @@ Interrupteurs du moteur pour les mesures, **tous déclarés dans `00-base.js`** 
 ## Reste à faire (une conversation par ligne, dans cet ordre)
 
 1. **Lab** : la liste des briques et des mécaniques du niveau, activables et réglables (fenêtre LIFE) ; Lab isolé dans son module.
+   Cadrage du 29 novembre 2026 (16 h 35) avec le joueur :
+   - LIFE, par niveau : budget et groupes, artefacts (déjà là), puis **Briques**, **Mécaniques**, **Histoire** (trois titres séparés).
+   - **Histoire** = les contenus narratifs du niveau, aujourd'hui rangés à tort avec les mécaniques : `recit-astroport` (journal de
+     la foreuse) et `registre-port` (un terminal liste les unités précédentes).
+   - **Modules** : ils restent affectés à un niveau depuis leur page (chantier suivant) ; LIFE n'affiche qu'un rappel du nombre
+     (décidé). Une brique n'est pas un module : étape de génération écrite dans le code, que LIFE active et règle.
+   - **À confirmer en ouvrant le chantier** (idée du joueur, pas encore validée noir sur blanc) : `fablab-garanti` et
+     `rapport-mission` deviennent des **règles de base de tous les niveaux** et sortent de la ligne du niveau 1 ; le texte du rapport
+     reste propre à chaque niveau. Le niveau 1 garderait : briques `fosses-epaves`, `butin-epaves` ; mécanique `ferrailleurs`.
 2. **Lab → Modules** (modifs TODO) : sélecteur de niveau, modules affectés à un niveau, bouton Supprimer, antenne extérieure.
 3. **Terminaux** (modifs TODO) : fenêtre de connexion au noyau, ÉVEIL, réseau local, encodage « blueprint ou 3 hacks », antenne portée 8.
 4. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
