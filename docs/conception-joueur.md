@@ -404,7 +404,10 @@ La colonne montre la même ligne sous les boutons (en rouge quand l'énergie man
   de surface (`tirFx` dans `fxCouche`) : canon, un obus blanc et une traînée, quatre éclats à l'impact ; lance-flammes, une langue de
   pixels qui s'étend puis se retire, blanche à la buse, rouge au bout (et des braises sur la cible tant qu'elle brûle) ; canon à glu,
   une boule bio en cloche qui éclate en gouttes ; shotgun, cinq plombs en gerbe puis des bouffées ; laser, un faisceau d'un seul tenant,
-  cœur blanc et liserés couleur monde. Les chiffres de dégâts attendent l'arrivée du projectile. Illustration ASCII et tuile au sol
+  cœur blanc et liserés couleur monde. Les chiffres de dégâts attendent l'arrivée du projectile. **Tir, fin (29 novembre 2026)** : pendant le vol, les créatures restent montrées là où
+  elles étaient ; le battement qui suit ne se montre qu'à l'arrivée. De même, quand un ennemi tire (trait de la sentinelle) à
+  la vue de la foreuse, l'image reste figée 320 ms avant la suite. Seul l'affichage attend (`vueGel`, 10-rendu) : la partie,
+  elle, avance d'un coup ; sans dessin (essais, pilote), rien ne change. Une nouvelle action efface l'attente. Illustration ASCII et tuile au sol
   (`o_canon`, `o_lanceflamme`, `o_canonglu`, `o_shotgun`, `o_laser`, `o_silforage`, `o_siltir`) pour chacun.
 
 ## 6 bis. Équipement et inventaire

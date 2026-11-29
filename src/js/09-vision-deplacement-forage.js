@@ -110,7 +110,8 @@ function portesPrises(){const s=new Set();for(const l of [ET.G.animals,ET.G.beas
 function portesBruit(av){for(const i of portesPrises())if(!av.has(i)&&ET.vis[i]){mSons.SFX.porte(.6);return;}}
 /* Le temps passe : on déroule, dans l'ordre des instants, les actions des créatures et les battements du monde qui
    tombent pendant la durée d de l'action de la foreuse. G.bat porte l'instant du prochain battement. */
-function pass(d,wait){const fin=(ET.G.time||0)+d;
+const TIR_GEL=320;   // ms : durée d'un trait ennemi à l'écran avant que la suite ne se montre
+function pass(d,wait){const fin=(ET.G.time||0)+d;if(!ET.VUE_GARDE)mRendu.vueReset();ET.VUE_GARDE=false;
   if(ET.G.bat==null)ET.G.bat=(ET.G.time||0)+TICK;
   let garde=0;
   while(!ET.G.over&&garde++<4000){
@@ -118,9 +119,11 @@ function pass(d,wait){const fin=(ET.G.time||0)+d;
       batOk=ET.G.bat<=fin+1e-6,                            // le battement qui tombe au bout de l'action compte, lui
       creOk=tc<fin-1e-6;                                // mais la foreuse joue avant une créature prête au même instant
     if(!batOk&&!creOk)break;
+    const nt=ET.nTirsVus;
     if(creOk&&(!batOk||tc<ET.G.bat)){ET.G.time=tc;mFaune.creatureJoue(c);}   // une créature agit sur son horloge
-    else{ET.G.time=ET.G.bat;ET.G.bat+=TICK;ACC.battement(wait);}}    // le battement du monde (égalité : il passe d'abord)
-  ET.G.time=fin;
+    else{ET.G.time=ET.G.bat;ET.G.bat+=TICK;ACC.battement(wait);}    // le battement du monde (égalité : il passe d'abord)
+    if(ET.nTirsVus!==nt)mRendu.vueGel(TIR_GEL);}   // un tir ennemi vu : personne d'autre ne bouge tant que le trait luit (10-rendu)
+  ET.G.time=fin;ET.FX_DEC=0;
   if(!ET.G.over)turnStealth();}                            // une action rapide peut ne faire battre personne : la portée affichée reste juste
 function battement(wait){if(wait)drift(true);const av=portesPrises();mFaune.animalsAct();mFaune.beastsAct();if(typeof mTir.tirTick==='function')mTir.tirTick();mMachines.machTick();
   portesBruit(av);mFaune.effTick();mFaune.regen(wait);mBatiments.chercheSecrets(wait);}   // la foreuse cherche les portes dérobées à chaque battement (07b)

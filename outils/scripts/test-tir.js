@@ -108,6 +108,18 @@
   arene();{bete('mastok',38,24,{hunt:1});v('canon : portée 8 (8 cases : accepté)',!tirRefus(38,24),tirRefus(38,24));
     bete('crabos',39,24,{hunt:1});v('canon : portée 8 (9 cases : refusé)',/portée/.test(tirRefus(39,24)||''),tirRefus(39,24));}
   arene();{G.st.matiere=295;const g=matierePlus(15);v('Matière : plafond à 300',G.st.matiere===300&&g===5&&REGLES.MATIERE_MAX===300,`${G.st.matiere}, entré ${g}`);}
+  // tir, fin (29 novembre 2026) : pendant le vol du projectile, les créatures restent montrées où elles étaient ; un tir ennemi vu
+  // fige de même l'image le temps du trait ; la logique, elle, ne change pas (le temps passe d'un coup)
+  arene();{const b=bete('mastok',36,24,{hunt:1}),c=bete('mastok',30,30,{hunt:1});b.pret=c.pret=G.time||0;const x0=c.x,y0=c.y;tire(36,24);
+    const V=VUES[0],p=V&&V.pos.find(q=>q[0]===c);
+    v('tir, fin : image figée pendant le vol, à la place d’avant le battement',!!p&&p[1]===x0&&p[2]===y0&&V.fin>performance.now(),
+      p?`montré en ${p[1]},${p[2]}, réel ${c.x},${c.y}`:'pas d’image figée');
+    const f=FX.find(q=>q.kind==='lunge'||q.kind==='num'&&q.x===G.px);
+    v('tir, fin : les coups reçus ensuite attendent la fin du vol',!f||f.t0>=V.fin-1,f?`décalé de ${Math.round(f.t0-performance.now())} ms`:'aucun coup reçu');
+    pass(100);v('tir, fin : l’action suivante efface l’attente',!VUES.length&&FX_DEC===0);}
+  arene();{const s=bete('paralyzor',34,24,{hunt:5,aware:1});s.pret=G.time||0;const n=nTirsVus;for(let i=0;i<8&&nTirsVus===n;i++)pass(100);
+    v('tir ennemi vu : image figée le temps du trait',nTirsVus>n&&VUES.length>0,`${nTirsVus-n} tir(s), ${VUES.length} image(s)`);}
+  MUET=true;arene();{const b=bete('mastok',36,24,{hunt:1});tire(36,24);v('sans dessin (essais, pilote) : aucune image figée',!VUES.length);}MUET=false;
   window.requestAnimationFrame=raf;Object.assign(GEN,sauve);
   return '\n'+out.join('\n');
 })()
