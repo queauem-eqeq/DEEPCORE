@@ -28,15 +28,12 @@ const LIEUX=[['ext','Extérieur'],['bati','Bâti'],['tunnel','Tunnels']];
 const GR_ROLES=['ferraille'];
 // Lab → Groupes, réglage du rôle (28 novembre 2026). « aucun » : ennemi ordinaire, même pour un groupe de l'Astroport.
 const GR_ROLES_UI=[['aucun','Aucun'],['ferraille','Ferraille (à l’ouvrage)']];
-const GR_ASTRO=[
-  {"cout":5,"f":1,"m":[{"k":"crabos","max":3,"min":2}],"n":"Ferrailleuses","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
-  {"cout":7,"f":1,"m":[{"k":"crabos","max":2,"min":2},{"k":"soudeur","max":1,"min":1}],"n":"Équipe de découpe","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
-  {"cout":4,"f":1,"m":[{"k":"drone","max":4,"min":3}],"n":"Essaim de récupération","on":1,"pats":["navette"],"lieux":["ext"],"role":"ferraille"},
-  {"cout":4,"f":1,"m":[{"k":"paralyzor","max":3,"min":2}],"n":"Sentinelles du sas","on":1,"pats":["garde"],"lieux":["tunnel","bati"]},
-  {"cout":10,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde du dépôt","on":1,"pats":["garde","territoire"],"lieux":["bati"]}];
+/* Groupes de l'Astroport du 28 novembre 2026 (Ferrailleuses, Équipe de découpe, Essaim de récupération, Sentinelles du sas, Poste de
+   garde du dépôt) : supprimés le 29 novembre 2026 avec tous les anciens groupes, à la demande du joueur, qui refait les siens au fur et
+   à mesure. La liste reste, vide, pour le passage à l'Astroport des réglages très anciens (marqueur astro), qui n'ajoute donc plus rien. */
+const GR_ASTRO=[];
 const GR_ASTRO_HORS=g=>g.m.some(m=>['mine','mastok','artilleur','englueur'].includes(m.k)||(m.k==='puce'&&m.max>=5));
-const GR_NIVS=NIVS,GR_NIV_DEF={"Ferrailleuses":[1],"Équipe de découpe":[1],"Essaim de récupération":[1],"Sentinelles du sas":[1],"Poste de garde du dépôt":[1],
-  "1-2 Mines":[2,3],"Puces en groupes":[2,3],"Crabots":[2,3],"Bande de relais":[2,3],"Large crabot groupe":[2,3],"Family":[2,3],"3-5 puces + sentinelles":[2,3],"Mines & Sentinelles":[2,3],"2-3 sentinelles":[2,3],"Broyeur solitaire":[2,3],"Poste de garde":[3],"Batterie":[2,3],"Essaim de drones":[2,3],"Escouade de réparation":[3],"Embuscade gluante":[3],"Chasse à courre":[3],"Convoi":[3],"Tireurs embusqués":[2,3],"Ronde de drones":[2,3]};
+const GR_NIVS=NIVS,GR_NIV_DEF={};   // niveaux de départ des groupes : donnés par GROUPES_DEF (29 novembre 2026)
 function nivSains(d,liste,budget,pente){const o={};
   for(const n of GR_NIVS){const s=d&&d[n],
     b=s&&isFinite(+s.budget)?Math.max(0,Math.min(2000,Math.round(+s.budget))):Math.round(budget*(1+pente/100*(n-1)));
@@ -57,29 +54,16 @@ function partSaine(p,n){const o=PART_DEF(n);
    Niveau 1 : 36, mesuré pour garder la population d'avant (80, compté sur 55 % de la surface, dont 6 groupes hostiles sur 10
    posés) : autant de créatures hostiles, à peu près autant de ferrailleuses (docs/mesures.md, « Budget de menace lisible ») ; niveaux 2 et 3 : les anciens budgets × 0,4 (ils seront refondus). BUDGET2 : rapport appliqué une fois aux budgets
    enregistrés par le joueur (groupesBudget2). */
-const BUDGET_DEF={1:36,2:38,3:45},BUDGET2={1:BUDGET_DEF[1]/80,2:.4,3:.4};
-const GROUPES_DEF=()=>groupesSains({budget:BUDGET_DEF[1],v:2,pente:20,niv:{1:{budget:BUDGET_DEF[1]},2:{budget:BUDGET_DEF[2]},3:{budget:BUDGET_DEF[3]}},liste:[
-  {"cout":3,"f":2,"m":[{"k":"crabos","max":2,"min":1}],"n":"Crabots","on":1,"pats":["voyage","ronde","navette","sentinelle"],"lieux":[]},
-  {"cout":7,"f":2,"m":[{"k":"crabos","max":6,"min":4}],"n":"Large crabot groupe","on":1,"pats":["voyage","navette","ronde"],"lieux":[]},
-  {"cout":5,"f":2,"m":[{"k":"cafar","max":4,"min":3}],"n":"Bande de relais","on":1,"pats":["voyage","errance","ronde"],"lieux":[]},
-  {"cout":7,"f":0,"m":[{"k":"paralyzor","max":1,"min":1},{"k":"crabos","max":1,"min":1},{"k":"cafar","max":1,"min":1},{"k":"mine","max":1,"min":1},{"k":"puce","max":1,"min":1}],"n":"Family","on":1,"pats":["territoire","ronde"],"lieux":[]},
-  {"cout":8,"f":0,"m":[{"k":"puce","max":5,"min":3},{"k":"paralyzor","max":1,"min":1}],"n":"3-5 puces + sentinelles","on":1,"pats":["voyage"],"lieux":[]},
-  {"cout":3,"f":1,"m":[{"k":"mine","max":2,"min":1}],"n":"1-2 Mines","on":1,"pats":["errance"],"lieux":[]},
-  {"cout":6,"f":1,"m":[{"k":"mine","max":3,"min":3},{"k":"paralyzor","max":2,"min":2}],"n":"Mines & Sentinelles","on":1,"pats":["navette","ronde"],"lieux":[]},
-  {"cout":3,"f":1,"m":[{"k":"paralyzor","max":3,"min":2}],"n":"2-3 sentinelles","on":1,"pats":["territoire","ronde","navette"],"lieux":[]},
-  {"cout":3,"f":0,"m":[{"k":"brochon","max":2,"min":1}],"n":"Banc de torpilles","on":1,"pats":["errance"],"lieux":["ext"]},
-  {"cout":11,"f":1,"m":[{"k":"mastok","max":1,"min":1}],"n":"Broyeur solitaire","on":1,"pats":["territoire","garde","sentinelle"],"lieux":[]},
-  {"cout":10,"f":0,"m":[{"k":"puce","max":8,"min":6},{"k":"mine","max":1,"min":0}],"n":"Puces en groupes","on":1,"pats":["voyage"],"lieux":[]},
-  {"cout":10,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"paralyzor","max":2,"min":1}],"n":"Poste de garde","on":1,"pats":["garde"],"lieux":[]},
-  {"cout":13,"f":1,"m":[{"k":"artilleur","max":2,"min":2},{"k":"gardien","max":1,"min":0}],"n":"Batterie","on":1,"pats":["garde","sentinelle"],"lieux":[]},
-  {"cout":3,"f":1,"m":[{"k":"drone","max":5,"min":3}],"n":"Essaim de drones","on":1,"pats":["voyage","navette","ronde"],"lieux":["bati","ext"]},
-  {"cout":6,"f":1,"m":[{"k":"crabos","max":2,"min":2},{"k":"soudeur","max":1,"min":1}],"n":"Escouade de réparation","on":1,"pats":["ronde","navette"],"lieux":[]},
-  {"cout":4,"f":1,"m":[{"k":"englueur","max":2,"min":1},{"k":"mine","max":2,"min":1}],"n":"Embuscade gluante","on":1,"pats":["affut"],"lieux":[]},
-  {"cout":7,"f":1,"m":[{"k":"englueur","max":1,"min":1},{"k":"cafar","max":4,"min":3}],"n":"Chasse à courre","on":1,"pats":["voyage","navette"],"lieux":["ext"]},
-  {"cout":11,"f":1,"m":[{"k":"gardien","max":1,"min":1},{"k":"soudeur","max":1,"min":1},{"k":"drone","max":2,"min":2}],"n":"Convoi","on":1,"pats":["navette"],"lieux":[]},
-  {"cout":5,"f":1,"m":[{"k":"artilleur","max":2,"min":1}],"n":"Tireurs embusqués","on":1,"pats":["affut","sentinelle"],"lieux":[]},
-  {"cout":2,"f":1,"m":[{"k":"drone","max":2,"min":2},{"k":"paralyzor","max":1,"min":1}],"n":"Ronde de drones","on":1,"pats":["ronde"],"lieux":[]},
-  ...GR_ASTRO],astro:1,budget2:1});
+const BUDGET_DEF={1:40,2:38,3:45},BUDGET2={1:BUDGET_DEF[1]/80,2:.4,3:.4};
+/* Groupes de départ : ceux du joueur, relus dans la base de l'artefact le 29 novembre 2026 à 12 h 12 (Lab → Groupes et LIFE) ; tous
+   les anciens groupes sont supprimés, le joueur refait les siens au fur et à mesure. Budgets et répartition par lieu : les siens. */
+const GROUPES_DEF=()=>groupesSains({budget:BUDGET_DEF[1],v:2,pente:20,astro:1,budget2:1,
+  niv:{1:{budget:40,part:{bati:50,ext:50,tunnel:0},gr:["Ferailleurs","Crabots","Ferrail-soud"]},
+    2:{budget:38,part:{bati:18,ext:80,tunnel:2},gr:["Ferailleurs","Crabots","Ferrail-soud"]},
+    3:{budget:45,part:{bati:60,ext:35,tunnel:5},gr:["Ferailleurs","Crabots","Ferrail-soud"]}},liste:[
+  {"cout":3,"f":2,"lieux":["ext"],"m":[{"k":"cafar","max":3,"min":3}],"n":"Ferailleurs","on":1,"pats":["voyage"],"role":"ferraille"},
+  {"cout":6,"f":1,"lieux":["bati","tunnel"],"m":[{"k":"crabos","max":4,"min":2},{"k":"paralyzor","max":1,"min":1}],"n":"Crabots","on":1,"pats":["garde","voyage"],"role":""},
+  {"cout":4,"f":1,"lieux":["ext"],"m":[{"k":"cafar","max":3,"min":3},{"k":"soudeur","max":1,"min":1}],"n":"Ferrail-soud","on":1,"pats":["voyage"],"role":"ferraille"}]});
 /* Passage à la version 2 : des groupes enregistrés avant le 21 novembre 2026 (navigateur ou base de l'artefact) n'ont ni lieux, ni
    densités, ni les neuf groupes nouveaux. Une seule fois : un groupe qui porte le nom d'un groupe de départ reçoit ses lieux et sa
    valeur mesurée (son état actif et sa fréquence sont gardés), les groupes nouveaux sont ajoutés à la suite, les autres ne bougent pas. */

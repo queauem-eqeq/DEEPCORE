@@ -305,6 +305,8 @@ Deux fenêtres, ouvertes par les boutons **MONDE** (le relief) et **LIFE** (la f
 
 - **Monde** : voir « Menu Monde par recette ». **GÉNÉRER LA CARTE** ferme la fenêtre et génère aussitôt.
 - **Life** : budget de menace, groupes et artefacts par niveau. Sous le budget, tout défile : la fenêtre ne dépasse jamais l'écran (la fenêtre Artefacts du Lab non plus). Ces réglages ne font partie d'aucun archétype ni preset : ils valent pour toutes les cartes jusqu'à ce qu'on les change.
+  Niveaux de départ des artefacts (réglage du joueur, 29 novembre 2026, `ART_NIV_DEF`) : antenne, machines, FABLAB et
+  terminaux au niveau 1 ; les autres à aucun niveau pour l'instant.
 - **Presets de niveau** (`np-mondes`, joints à l'enregistrement dans la base) : champ **Nom**, **Enregistrer** (sous un nom existant : met à jour), liste, **Supprimer**. Détail dans « Archétypes monde et bâti ».
 
 ### Banc de combat
