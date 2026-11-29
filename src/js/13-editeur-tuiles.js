@@ -35,7 +35,7 @@ function drawCurPrev(){const x=mBase.$('curPrev').getContext('2d'),k=ET.edKey,im
     if(TERRAIN.has(k))x.drawImage(img,px,py,32,32);       // terrain : pavage pour juger les raccords
     else{x.globalAlpha=.6;x.drawImage(ET.TL.ground0,px,py,32,32);x.globalAlpha=1;if((i+j)%2===1)x.drawImage(img,px,py,32,32);}}}
 function tileChanged(){if(ET.TILE_OV[ET.edKey])mTuilesEditables.saveTiles();else mTuilesEditables.saveTiles();mTuilesEditables.rebuildTile(ET.edKey);drawCurEd();drawCurPrev();
-  const b=mBase.$('curList').querySelector(`button[data-k="${ET.edKey}"]`);if(b)drawThumb(b.querySelector('canvas'),ET.edKey);mRendu.render();}
+  const b=mBase.$('curList').querySelector(`button[data-k="${ET.edKey}"]`);if(b)drawThumb(b.querySelector('canvas'),ET.edKey);ACC.render();}
 function curPaint(ev){const [w,h]=mTuilesEditables.tileDim(ET.edKey),r=mBase.$('curEd').getBoundingClientRect(),px=Math.floor((ev.clientX-r.left)/r.width*w),
   py=Math.floor((ev.clientY-r.top)/r.height*h);
   if(px<0||py<0||px>=w||py>=h)return;const rows=mReglages.rowsOf(ET.edKey).map(l=>[...l]);
@@ -51,7 +51,7 @@ function curRemplace(ev){const [w,h]=mTuilesEditables.tileDim(ET.edKey),r=mBase.
   const rows=mReglages.rowsOf(ET.edKey),de=rows[py][px];curPipette(false);if(de===ET.edInk)return;
   ET.TILE_OV[ET.edKey]=rows.map(l=>l.split(de).join(ET.edInk));tileChanged();}
 function openCur(){if(ET.TRAV)mSouris.stopTravel();drawInks();drawCurList();drawCurEd();drawCurPrev();mBase.$('viseurs').hidden=false;mBase.$('curClose').focus();}
-function closeCur(){curPipette(false);mBase.$('viseurs').hidden=true;mBase.$('curBtn').focus();mRendu.render();}
+function closeCur(){curPipette(false);mBase.$('viseurs').hidden=true;mBase.$('curBtn').focus();ACC.render();}
 mBase.$('curBtn').onclick=openCur;mBase.$('curClose').onclick=closeCur;
 mBase.$('viseurs').addEventListener('click',e=>{if(e.target===mBase.$('viseurs'))closeCur();});
 mBase.$('curList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;ET.edKey=b.dataset.k;

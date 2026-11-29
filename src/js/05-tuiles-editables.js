@@ -115,6 +115,6 @@ function buildTiles(){
   mPalette.PAL_CLES.forEach(k=>{mBase.$('pc'+k).style.background=ET.PAL_U[k];mBase.$('pc'+k).title=ET.PAL_U[k];});
 }
 function setPal(p){ET.PAL_U=p;mPalette.palNiveauRaz();try{localStorage.setItem('np-palette',JSON.stringify(ET.PAL_U));}catch(e){}mBase.touchLocal();mPalette.palBiome(ET.TEINTE);
-  buildTiles();mRendu.render();}
+  buildTiles();ACC.render();}
 return {curGen,curOutline,CURSOR_DEF,TILE_LIST,TILE_DEPS,TILE_GRANDES,tileDim,validTile,PAT_ORIG,commitTileBase,saveTiles,TF,crestY,laserL,ROUGE_FIXE,inkCol,tileCanvas,batiSrc,tuileSrc,eauSrc,tuileDans,MUR_DANS,murComposites,rebuildTile,buildTiles,setPal};
 });

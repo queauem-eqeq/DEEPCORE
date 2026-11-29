@@ -1,5 +1,9 @@
 NP.module('rendu',function(NP,ET,ACC){
-Object.assign(NP.m.rendu,{resize,drawVisCells,gore,smokeOn,smokeKick,smokeStep,tuileEtourdie,tuilePhase,traitLaser,rayonsBloqueur,explode,drawBoom,addFx,fxLoop,lungeOff,put,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,ensureSolOv,voile,sonarStart,sonarR,caseDecor,peintre,decorVue,render,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.explode=explode;
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.render=render;ACC.addFx=addFx;ACC.fxLoop=fxLoop;
+Object.assign(NP.m.rendu,{resize,drawVisCells,gore,smokeOn,smokeKick,smokeStep,tuileEtourdie,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,lungeOff,put,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,ensureSolOv,voile,sonarStart,sonarR,caseDecor,peintre,decorVue,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche});
 const mBase=NP.m.base,mGeneration=NP.m.generation,mFaune=NP.m.faune,mSons=NP.m.sons,mArtefacts=NP.m.artefacts,mReglages=NP.m.reglages,mPalette=NP.m.palette,mMachines=NP.m.machines,mBatiments=NP.m.batiments,mAstroport=NP.m.astroport,mSouris=NP.m.souris,mTir=NP.m.tir,mInterface=NP.m.interface,mInventaire=NP.m.inventaire,mVisionDeplacementForage=NP.m.visionDeplacementForage,mObjets=NP.m.objets,mTuilesEditables=NP.m.tuilesEditables,mTuiles=NP.m.tuiles,mHacks=NP.m.hacks;
 /* ---------- Rendu ---------- */
 const cv=mBase.$('view'),ctx=cv.getContext('2d'),fcv=mBase.$('fxv'),fctx=fcv.getContext('2d');ET.cols=20,ET.rows=15,ET.camX=0,ET.camY=0,ET.vw=0,ET.vh=0,ET.SELCAM=null;
@@ -22,7 +26,7 @@ function resize(){const r=mBase.$('mapwrap').getBoundingClientRect(),lw=Math.max
   else{ET.VZ=1;ET.vw=lw;ET.vh=lh;for(const c of [cv,fcv])c.style.width=c.style.height='';
     cv.width=ET.vw*dpr;cv.height=ET.vh*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);fcv.width=ET.vw*dpr;fcv.height=ET.vh*dpr;
     fctx.setTransform(dpr,0,0,dpr,0,0);}
-  ET.cols=Math.ceil(ET.vw/mBase.S);ET.rows=Math.ceil(ET.vh/mBase.S);render();}
+  ET.cols=Math.ceil(ET.vw/mBase.S);ET.rows=Math.ceil(ET.vh/mBase.S);ACC.render();}
 const hash=(x,y)=>((x*73856093)^(y*19349663))>>>0;
 ET.ox=0,ET.oy=0;
 /* ---------- Effets de percussion ---------- */
@@ -77,7 +81,7 @@ function smokeStep(now){const dt=Math.min(.05,(now-SMOKE.last)/1000);SMOKE.last=
     q.x+=(q.vx+Math.sin(now/600+q.l*9)*4)*dt;q.y+=q.vy*dt;if(q.smoke)q.vy*=Math.exp(-.6*dt);
     SMOKE.p[n++]=q;   // pixel art strict : taille fixe, opaque, calé sur la grille des pixels de tuile (2 px), disparaît d'un coup
     fctx.fillStyle=q.c;fctx.fillRect(Math.round((q.x-ET.camX*mBase.S)/2)*2,Math.round((q.y-ET.camY*mBase.S)/2)*2,q.sz,q.sz);}
-  SMOKE.p.length=n;fctx.globalAlpha=1;if(landed)render();
+  SMOKE.p.length=n;fctx.globalAlpha=1;if(landed)ACC.render();
   SMOKE.raf=(on||n)?mBase.raf20(smokeStep):0;if(!SMOKE.raf)fctx.clearRect(0,0,ET.vw,ET.vh);}
 /* Créature étourdie (batterie, court-circuit ; 22 novembre 2026) : toute sa silhouette devient un damier d'un pixel sur deux,
    couleur bio et couleur bâti en quinconce ; les deux couleurs s'échangent à chaque battement, pour qu'on voie qu'elle ne
@@ -134,8 +138,8 @@ function explode(done){
   for(let j=0;j<520;j++){const an=Math.random()*Math.PI*2,v=1.5+Math.random()*11;
     p.push({x:cx+Math.cos(an)*.2,y:cy+Math.sin(an)*.2,z:.1+Math.random()*.3,vx:Math.cos(an)*v,vy:Math.sin(an)*v,vz:2+Math.random()*9,
       l:.6+Math.random()*1.6,a:0,sz:2+(Math.random()<.3?1:0)+(Math.random()<.06?2:0),c:cols[(Math.random()*cols.length)|0]});}
-  ET.BOOM={p,last:performance.now(),t0:performance.now(),done};mSons.SFX.explode();addFx({kind:'shake',amp:10,dur:600});
-  if(mBase.reduced){ET.BOOM=null;render();setTimeout(done,400);return;}
+  ET.BOOM={p,last:performance.now(),t0:performance.now(),done};mSons.SFX.explode();ACC.addFx({kind:'shake',amp:10,dur:600});
+  if(mBase.reduced){ET.BOOM=null;ACC.render();setTimeout(done,400);return;}
   // la zone hors de vue arrête les éclats
   const hard=(x,y)=>{const a=Math.floor(x),b=Math.floor(y);if(a<0||b<0||a>=ET.W||b>=ET.H)return true;const i=mBase.idx(a,b),v=ET.G.t[i];
     return v===mBase.ROCK||v===mBase.MOUNT||v===mBase.HARD||v===mBase.SHIP||mBase.bati(v)||(ET.fog&&!ET.vis[i]);};
@@ -148,8 +152,8 @@ function explode(done){
       if(air){q.vz-=28*dt;q.z+=q.vz*dt;if(q.z<=0){q.z=0;if(ET.G.t[mBase.idx(Math.floor(q.x),Math.floor(q.y))]===mBase.CHASM)continue;
         if(q.vz<-1.2){q.vz=-q.vz*.45;q.vx*=.75;q.vy*=.75;}else q.vz=0;}}
       ET.BOOM.p[n++]=q;}
-    ET.BOOM.p.length=n;render();
-    if(n)mBase.raf20(step);else{const d=ET.BOOM.done;ET.BOOM=null;render();setTimeout(d,250);}};
+    ET.BOOM.p.length=n;ACC.render();
+    if(n)mBase.raf20(step);else{const d=ET.BOOM.done;ET.BOOM=null;ACC.render();setTimeout(d,250);}};
   mBase.raf20(step);}
 function drawBoom(){const fl=1-(performance.now()-ET.BOOM.t0)/180;
   // éclair de l'explosion
@@ -160,16 +164,16 @@ function drawBoom(){const fl=1-(performance.now()-ET.BOOM.t0)/180;
 /* Combat lisible (28 novembre 2026) : l'élan d'un coup, la secousse et les chiffres de dégâts s'animent à 60 images/s
    (FX_VIF) ; tout le reste garde le pas de FPS. Les coups étalés puis groupés du même jour ont été retirés (historique.md). */
 const FX_VIF=new Set(['lunge','shake','num']);
-function addFx(f){f.t0=performance.now();if(f.kind==='num')f.stack=ET.FX.filter(o=>o.kind==='num'&&o.x===f.x&&o.y===f.y&&fxP(o)<.5).length;
+function addFx(f){if(ET.MUET)return;f.t0=performance.now();if(f.kind==='num')f.stack=ET.FX.filter(o=>o.kind==='num'&&o.x===f.x&&o.y===f.y&&fxP(o)<.5).length;
   ET.FX.push(f);if(!ET.fxRaf)ET.fxRaf=fxSuite();}
 // grains d'un effet de consommable : position dans la case et instant d'apparition, tirés une fois pour toutes
 // (perdue le 28 novembre 2026 avec la PR #58, rétablie : sans elle, éclats, réparobots et station levaient une erreur)
 const fxGrains=n=>Array.from({length:n},()=>({x:mBase.rnd(0,13),y:mBase.rnd(3,14),d:Math.random()*.55}));
 // prochaine image : à 60 images/s tant qu'un effet de combat bouge, sinon au pas de FPS
-const fxSuite=()=>ET.FX.some(f=>FX_VIF.has(f.kind))?requestAnimationFrame(fxLoop):mBase.raf20(fxLoop);
+const fxSuite=()=>ET.FX.some(f=>FX_VIF.has(f.kind))?requestAnimationFrame(ACC.fxLoop):mBase.raf20(ACC.fxLoop);
 function fxLoop(){const now=performance.now();ET.FX=ET.FX.filter(f=>now-f.t0<f.dur);if(mArtefacts.antAnime())mArtefacts.antVis();
-  if(fxSurface())fxRapide();else render();
-  fxLoop._img=now;ET.fxRaf=(ET.FX.length||mFaune.animVif())?fxSuite():0;}
+  if(fxSurface())fxRapide();else ACC.render();
+  ACC.fxLoop._img=now;ET.fxRaf=(ET.FX.length||mFaune.animVif())?fxSuite():0;}
 const fxP=f=>Math.min(1,(performance.now()-f.t0)/f.dur);
 function lungeOff(match){if(mBase.reduced)return [0,0];const f=ET.FX.find(match);if(!f)return [0,0];const k=Math.sin(Math.PI*fxP(f))*.4*mBase.S;
   return [f.dx*k,f.dy*k];}
@@ -249,7 +253,7 @@ function voile(x,y,px,py,a,cx2,uni){const c=cx2||ctx;   // uni : couleur unie, s
 const SONAR_V=38,SONAR_MIN=2600;                         // cases par seconde ; durée minimale du balayage, en ms
 function sonarStart(){ET.G.sonar=2;ET.G.sonX=ET.G.px;ET.G.sonY=ET.G.py;
   const r=Math.hypot(Math.max(ET.G.px,ET.W-ET.G.px),Math.max(ET.G.py,ET.H-ET.G.py))+2,dur=mBase.reduced?1:Math.max(SONAR_MIN,r/SONAR_V*1000);
-  addFx({kind:'sonar',x:ET.G.px,y:ET.G.py,r,dur});mSons.SFX.sonar(dur/1000);
+  ACC.addFx({kind:'sonar',x:ET.G.px,y:ET.G.py,r,dur});mSons.SFX.sonar(dur/1000);
   const l=Object.values(ET.G.ore||{}),m=l.filter(mGeneration.oreMat).length,n=l.length-m;
   mGeneration.sayMore(`Sonar : ${n} gisement${n>1?'s':''} de métal et ${m} de Matière {µ} détecté${l.length>1?'s':''}.`,'info');}
 // f.ant : le cercle d'une antenne ne détecte pas les gisements
@@ -268,7 +272,7 @@ const FOND='#020605',FOG_K=.28;   // couleur de fond, et ce qui reste d'une case
    Contrôles : empreinte-image.js et test-decor-cache.js (cache contre dessin direct, au pixel près). */
 const DECOR={cv:document.createElement('canvas'),cv2:document.createElement('canvas'),sig:[],cam:null,k:0,ids:new WeakMap(),n:0};
 const decorId=o=>{if(!o)return 'u';let v=DECOR.ids.get(o);if(v==null){v=++DECOR.n;DECOR.ids.set(o,v);}return v;};
-let DECOR_OFF=false;   // true : dessin direct, sans cache (pour les contrôles)
+ET.DECOR_OFF=false;   // true : dessin direct, sans cache (pour les contrôles)
 // ce que dessine une case du décor, par trois gestes : une tuile entière, un morceau 16×16 d'une grande image, une couleur
 function caseDecor(x,y,P){
   /* Brouillard (26 novembre 2026) : la case est dessinée **en entier, à pleine opacité**, puis assombrie d'un
@@ -320,7 +324,7 @@ const ENR={l:[],img:(tl,a)=>ENR.l.push(decorId(tl),a),sub:(im,sx,sy,a)=>ENR.l.pu
 function decorVue(){
   const x1=Math.min(ET.W,ET.camX+ET.cols+1),y1=Math.min(ET.H,ET.camY+ET.rows+1),k=ctx.getTransform().a,pas=mBase.S*k;
   // sans cache : le dessin d'avant, case par case, directement dans la vue
-  if(DECOR_OFF||Math.abs(pas-Math.round(pas))>1e-6){const P=peintre(ctx);
+  if(ET.DECOR_OFF||Math.abs(pas-Math.round(pas))>1e-6){const P=peintre(ctx);
     for(let y=ET.camY;y<y1;y++)for(let x=ET.camX;x<x1;x++){P.px=(x-ET.camX)*mBase.S;P.py=(y-ET.camY)*mBase.S;caseDecor(x,y,P);}DECOR.cam=null;return;}
   const D=DECOR;let c=D.cv,g=c.getContext('2d');
   // vue, densité ou carte changées : tout repeindre
@@ -346,10 +350,10 @@ function decorVue(){
   g.globalAlpha=1;
   // la vue reçoit le décor tel quel, pixel pour pixel (la secousse décale seulement l'ensemble)
   const m=ctx.getTransform();ctx.save();ctx.setTransform(1,0,0,1,m.e,m.f);ctx.globalAlpha=1;ctx.drawImage(c,0,0);ctx.restore();}
-function render(){
+function render(){if(ET.MUET)return;
   // planches de pont dont l'instant est venu : elles cessent d'être cachées
   if(mMachines.PONT_AN.size){const now=performance.now();for(const [i,q] of mMachines.PONT_AN)if(q<=now)mMachines.PONT_AN.delete(i);}
-  if(!ET.fxRaf&&mFaune.animVif())ET.fxRaf=mBase.raf20(fxLoop);
+  if(!ET.fxRaf&&mFaune.animVif())ET.fxRaf=mBase.raf20(ACC.fxLoop);
   if(ET.G&&ET.G.sonar===1&&ET.G.turn>=(ET.G.sonarAt||0)&&ET.started&&!ET.INTRO&&!ET.BOOM&&!ET.G.over&&mBase.$('overlay').hidden&&mBase.$('introCv').hidden)sonarStart();
   if(!ET.G||!ET.TL.robot)return;ensureChasmOv();ensureSolOv();
   const vc=ET.vw/mBase.S,vr=ET.vh/mBase.S;
@@ -475,7 +479,7 @@ function render(){
   ctx.restore();
   smokeKick();
   curseurCase();
-  ctx.globalAlpha=1;ACC.side();mInterface.mini();
+  ctx.globalAlpha=1;ACC.side();ACC.mini();
 }
 /* ---------- Effets de surface sur le décor figé (26 novembre 2026) ----------
    Pendant un effet, la boucle redessinait tout l'écran à chaque image. La plupart des effets (chiffres de dégâts, soins,
@@ -643,5 +647,5 @@ function fxCouche(){
   if(ET.BOOM)drawBoom();
 }
 const mv=mBase.$('mini'),mctx=mv.getContext('2d');
-return {cv,ctx,fcv,fctx,VUE_MAX,vueTablette,resize,hash,drawVisCells,SMOKE,SPLAT_MAX,gore,smokeOn,smokeKick,smokeStep,ETOURDI_VAR,tuileEtourdie,PHASE_ORD,PHASE_VAR,tuilePhase,traitLaser,rayonsBloqueur,explode,drawBoom,FX_VIF,addFx,fxGrains,fxSuite,fxLoop,fxP,lungeOff,put,hash3,lipD,isCh,solid,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,solH,solN,SOL_REG,ensureSolOv,voile,SONAR_V,SONAR_MIN,sonarStart,sonarR,sonarVu,FOND,FOG_K,DECOR,decorId,DECOR_OFF,caseDecor,peintre,ENR,decorVue,render,FX_DECOR,FX_SNAP,fxCle,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche,mv,mctx};
+return {cv,ctx,fcv,fctx,VUE_MAX,vueTablette,resize,hash,drawVisCells,SMOKE,SPLAT_MAX,gore,smokeOn,smokeKick,smokeStep,ETOURDI_VAR,tuileEtourdie,PHASE_ORD,PHASE_VAR,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,FX_VIF,fxGrains,fxSuite,fxP,lungeOff,put,hash3,lipD,isCh,solid,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,solH,solN,SOL_REG,ensureSolOv,voile,SONAR_V,SONAR_MIN,sonarStart,sonarR,sonarVu,FOND,FOG_K,DECOR,decorId,caseDecor,peintre,ENR,decorVue,FX_DECOR,FX_SNAP,fxCle,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche,mv,mctx};
 });

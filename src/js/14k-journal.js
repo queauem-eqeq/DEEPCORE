@@ -244,7 +244,7 @@ function jnRendu(){jnSync(true);const E=jnEntrees(ET.JN_TAB);let n=ET.JN_SEL[ET.
   mBase.$('jdbFiche').scrollTop=0;const b=mBase.$('jdbListe').querySelector('.sel');if(b)b.scrollIntoView({block:'nearest'});jnBouton();}
 function jnOuvre(){if(typeof ET.G==='undefined'||!ET.G)return;if(typeof ET.TRAV!=='undefined'&&ET.TRAV)mSouris.stopTravel();if(typeof ET.EXPL!=='undefined'&&ET.EXPL)mSouris.stopExplore();
   if(typeof ET.REST!=='undefined'&&ET.REST)mSouris.stopRest();mBase.$('jdb').hidden=false;jnRendu();mBase.$('jdb').querySelector('.mcard').focus();mSons.SFX.spot();}
-function jnFerme(){if(mBase.$('jdb').hidden)return;mBase.$('jdb').hidden=true;mRendu.render();}
+function jnFerme(){if(mBase.$('jdb').hidden)return;mBase.$('jdb').hidden=true;ACC.render();}
 function jnOnglet(t){if(!JN_ONGLETS.some(o=>o[0]===t))return;ET.JN_TAB=t;jnRendu();const b=mBase.$('jdbTabs').querySelector('.sel');if(b)b.focus();}
 function jnChoix(n){ET.JN_SEL[ET.JN_TAB]=n;jnRendu();}
 function jnKey(ev){const k=ev.key;

@@ -105,7 +105,7 @@ function playIntro(){
   mBase.raf20(introFrame);}
 function skipIntro(){if(!ET.INTRO)return;if(ET.INTRO.ascii){arriveeSkip();return;}const now=performance.now();
   if((now-ET.INTRO.t0)/1000<ET.T5)ET.INTRO.t0=now-ET.T5*1000;ET.INTRO.ev.touch=true;ET.INTRO.ev.reen=true;}
-function endIntro(){ET.INTRO=null;introCv.hidden=true;mBase.$('introSkip').hidden=true;introCv.style.opacity=1;markIntro();mRendu.render();}
+function endIntro(){ET.INTRO=null;introCv.hidden=true;mBase.$('introSkip').hidden=true;introCv.style.opacity=1;markIntro();ACC.render();}
 introCv.addEventListener('pointerdown',()=>{mSons.unlock();});
 // une case de terrain, comme dans le jeu (sans brouillard ni créatures) ; le vaisseau au sol n'est pas dessiné
 function introCell(x,i,px,py){const t=ET.G.t[i],h=mRendu.hash(i%ET.W,(i/ET.W)|0),put2=(tl,a)=>{if(!tl)return;x.globalAlpha=a;x.drawImage(tl,px,py,mBase.S,mBase.S);};
@@ -271,7 +271,7 @@ for(const b of ['niv1Btn','niv2Btn','niv3Btn'])mBase.$(b).addEventListener('clic
   /* plus de cadre de focus qui reste autour du bouton après le clic */
 mBase.$('niv1Btn').onclick=()=>{mSons.unlock();if(ET.TRAV)mSouris.stopTravel();
   const sauve=JSON.parse(JSON.stringify(ET.GEN));mReglages.recRange();mReglages.recPrend(mBase.RECETTE_NIV(1));mReglages.hasardReglages();mGeneration.enJeu(mGeneration.newGame,1);
-  mGeneration.genRemet(sauve);ET.started=true;mBase.$('overlay').hidden=true;mRendu.render();playIntro();};
+  mGeneration.genRemet(sauve);ET.started=true;mBase.$('overlay').hidden=true;ACC.render();playIntro();};
 mBase.$('niv2Btn').onclick=()=>{mSons.unlock();if(ET.TRAV)mSouris.stopTravel();mBase.$('overlay').hidden=true;ET.started=true;
   mForage.descendre(1,true,()=>{ET.G.niv=1;});};
 // Niv3 : la seconde descente (mini-jeu des mines), puis une grande base aux réglages tirés au hasard
@@ -307,14 +307,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&ET.pickKey)closePick();});
 mBase.$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;usePreset(+b.dataset.p);});
 mBase.$('palReset').onclick=()=>{mPalette.PRESETS[ET.PRESET_ACTIVE].c=mPalette.PRESETS_DEF[ET.PRESET_ACTIVE].c.slice();usePreset(ET.PRESET_ACTIVE);};
 drawPresets();
-if(!mBase.reduced)setInterval(()=>{ET.liqFrame^=1;if(ET.G&&mBase.$('overlay').hidden)mRendu.render();},650);
+if(!mBase.reduced)setInterval(()=>{ET.liqFrame^=1;if(ET.G&&mBase.$('overlay').hidden)ACC.render();},650);
 
-function start(data){
-  mTuilesEditables.buildTiles();mReglages.buildGen();mGroupes.buildLife();
-  // partie reprise à chaud : la carte garde la taille qu'elle avait
-  if(data&&data.G&&data.G.t){const g=data.G,w=g.w||96,h=g.h||64;if(g.t.length===w*h){ET.W=w;ET.H=h;ET.F=ET.W/96;ET.vis=new Uint8Array(ET.W*ET.H);}}
-  const fromHot=!!(data&&data.G&&data.G.t&&data.G.t.length===ET.W*ET.H);
-  if(data&&data.G&&data.G.t&&data.G.st&&data.G.t.length===ET.W*ET.H){ET.G=data.G;ET.G.dmg=ET.G.dmg||{};
+/* Conversions d'une partie enregistrée, par version de départ : SAUVE_CONV[v] amène une partie de la version v à la version v + 1.
+   Chacune ne joue qu'une fois par partie. Version 1 : toute partie d'avant la refonte du 29 novembre 2026 (sans numéro). */
+const SAUVE_CONV={1(){
+  ET.G.dmg=ET.G.dmg||{};
     if(ET.G.st)ET.G.st.cout=mBase.REGLES.FORAGE_ENERGIE;
     if(!ET.G.ore)mGeneration.hideOre();
       if(!ET.G.st||ET.G.st.pre==null||ET.G.st.energieMax==null){ET.G.st={vie:100,vieMax:100,energie:100,energieMax:100,repar:0,power:10,pas:0,
@@ -329,13 +327,30 @@ function start(data){
   delete ET.G.mode;delete ET.G.biome;delete ET.G.suite;   // partie enregistrée avant le 16 novembre 2026 : ses biomes n'existent plus
   if(!(ET.G.niv>=1&&ET.G.niv<=mBase.NIV_MAX))ET.G.niv=1;   // la descente est revenue le 21 novembre 2026, sur NIV_MAX niveaux
   if(ET.G.st.matiere==null)ET.G.st.matiere=0;if(ET.G.sonar==null)ET.G.sonar=1;   // partie commencée avant la descente
-  mPalette.palBiome(null);mTuilesEditables.buildTiles();   // partie commencée avant l'inventaire
   delete ET.G.gems;   // le joyau et son menu d'amélioration ont été retirés le 16 novembre 2026
   if(!ET.G.beasts||!ET.G.animals)mFaune.spawnGroupes();
-  if(ET.G.fv!==2){ET.G.fv=2;ET.G.blood={};mFaune.spawnGroupes();}ET.started=!!data.started;mVisionDeplacementForage.computeFOV();}else mGeneration.enJeu(mGeneration.newGame);
+  if(ET.G.fv!==2){ET.G.fv=2;ET.G.blood={};mFaune.spawnGroupes();}
+  // refonte : un tir brûle 1 Matière ; une partie en cours reçoit de quoi tirer
+  if((ET.G.st.matiere||0)<mBase.REGLES.MATIERE_DEPART)ET.G.st.matiere=mBase.REGLES.MATIERE_DEPART;
+  ET.G.st.matiere=Math.min(ET.G.st.matiere,mBase.REGLES.MATIERE_MAX);}};
+function start(data){
+  mTuilesEditables.buildTiles();mReglages.buildGen();mGroupes.buildLife();
+  // partie reprise à chaud : la carte garde la taille qu'elle avait
+  if(data&&data.G&&data.G.t){const g=data.G,w=g.w||96,h=g.h||64;if(g.t.length===w*h){ET.W=w;ET.H=h;ET.F=ET.W/96;ET.vis=new Uint8Array(ET.W*ET.H);}}
+  const fromHot=!!(data&&data.G&&data.G.t&&data.G.t.length===ET.W*ET.H);
+  /* Reprise d'une partie en cours (publication de l'artefact, rechargement à chaud). REFONTE du 29 novembre 2026 : la partie porte
+     un numéro de version (G.ver, posé par newGame = SAUVE_VERSION, 00-base). Une partie à jour est reprise TELLE QUELLE : plus aucune
+     conversion ne se rejoue à chaque publication (c'est ce qui avait donné les Broyeurs à 6 PV). Une partie plus ancienne passe UNE
+     fois par les conversions de sa version (SAUVE_CONV), puis prend le numéro courant. Une partie plus récente que le code (retour à
+     une version précédente) n'est pas reprise : nouvelle partie. */
+  const reprise=!!(data&&data.G&&data.G.t&&data.G.st&&data.G.t.length===ET.W*ET.H&&!((data.G.ver||1)>mBase.SAUVE_VERSION));
+  if(reprise){ET.G=data.G;
+    for(let v=ET.G.ver||1;v<mBase.SAUVE_VERSION;v++){SAUVE_CONV[v]&&SAUVE_CONV[v]();ET.G.ver=v+1;}
+    ET.G.w=ET.W;ET.G.h=ET.H;mPalette.palBiome(null);mTuilesEditables.buildTiles();
+    ET.started=!!data.started;mVisionDeplacementForage.computeFOV();}else mGeneration.enJeu(mGeneration.newGame);
   new ResizeObserver(mRendu.resize).observe(mBase.$('mapwrap'));mRendu.resize();
   // pas d'écran d'accueil : la partie commence directement
-  if(ET.G.over&&ET.G.over.dead)mVisionDeplacementForage.dead();else if(ET.G.over)mVisionDeplacementForage.end(ET.G.sites.find(s=>s.id===ET.G.over.site));else{ET.started=true;mBase.$('overlay').hidden=true;}
+  if(ET.G.over&&ET.G.over.dead)ACC.dead();else if(ET.G.over)mVisionDeplacementForage.end(ET.G.sites.find(s=>s.id===ET.G.over.site));else{ET.started=true;mBase.$('overlay').hidden=true;}
   // cinématique d'arrivée au tout premier lancement seulement (pas sur une partie reprise après une mise à jour)
   if(!fromHot&&!ET.G.over&&!introSeen())playIntro();
   ET.BOOT=false;

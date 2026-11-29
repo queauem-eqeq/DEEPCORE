@@ -118,7 +118,7 @@ function antAllume(i){ET.G.art=ET.G.art||{};const x=i%ET.W,y=(i/ET.W)|0;
   mSons.SFX.sonar(.7);
   mGeneration.say(`L’antenne s’allume : ${n?`${n} cases apparaissent sur la carte`:'la zone alentour est en vue'} pendant ${ANT_TOURS} tours. Ensuite elle signalera encore les ennemis.`,'good');
   return n;}
-function antAnime0(i){if(!mBase.reduced)ANT_ANIM[i]=performance.now();mRendu.addFx({kind:'sonar',ant:1,x:i%ET.W,y:(i/ET.W)|0,r:ANT_R+1,dur:mBase.reduced?1:ANT_DUR});}
+function antAnime0(i){if(!mBase.reduced)ANT_ANIM[i]=performance.now();ACC.addFx({kind:'sonar',ant:1,x:i%ET.W,y:(i/ET.W)|0,r:ANT_R+1,dur:mBase.reduced?1:ANT_DUR});}
 function antenneUse(i){mTerminaux.termOuvre(i);}
 function terminalUse(i){mTerminaux.termOuvre(i);}
 
@@ -128,7 +128,7 @@ function buildArtefacts(){const n=ET.G&&ET.G.artN;
     <input type="checkbox" id="art-${k}"${ET.ARTEFACTS[k].on?' checked':''}><label for="art-${k}"><b>${nom}</b><span>${d}${n?` Sur cette carte : ${n[k]||0}.`:''}</span></label>${freqHtml(ET.ARTEFACTS[k].f,nom)}</div>`).join('');}
 function openArtefacts(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();buildArtefacts();mBase.$('artefacts').hidden=false;
   mBase.$('artefacts').querySelector('.mcard').focus();}
-function closeArtefacts(){mBase.$('artefacts').hidden=true;mBase.$('artBtn').focus();mRendu.render();}
+function closeArtefacts(){mBase.$('artefacts').hidden=true;mBase.$('artBtn').focus();ACC.render();}
 mBase.$('artBtn').onclick=openArtefacts;mBase.$('artClose').onclick=closeArtefacts;
 mBase.$('artefacts').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('artefacts'))closeArtefacts();});
 mBase.$('artList').addEventListener('change',e=>{const r=e.target.closest('.artl');if(!r||e.target.type!=='checkbox')return;ET.ARTEFACTS[r.dataset.k].on=e.target.checked?1:0;saveArtefacts();buildArtefacts();const c=mBase.$('art-'+r.dataset.k);if(c)c.focus();});

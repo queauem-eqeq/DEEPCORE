@@ -1,5 +1,7 @@
 NP.module('interface',function(NP,ET,ACC){
-Object.assign(NP.m.interface,{setFreeCam,panCam,miniMove,mini,logBigBuild,logBigOpen,logBigClose,asciiBar,seenHTML,logDraw,applySaved,saveSettings,toggleSound,toggleVision,toggleFog});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.mini=mini;ACC.logDraw=logDraw;
+Object.assign(NP.m.interface,{setFreeCam,panCam,miniMove,logBigBuild,logBigOpen,logBigClose,asciiBar,seenHTML,applySaved,saveSettings,toggleSound,toggleVision,toggleFog});
 const mRendu=NP.m.rendu,mBase=NP.m.base,mVisionDeplacementForage=NP.m.visionDeplacementForage,mGeneration=NP.m.generation,mSouris=NP.m.souris,mObjets=NP.m.objets,mArtefacts=NP.m.artefacts,mHacks=NP.m.hacks,mFaune=NP.m.faune,mTuiles=NP.m.tuiles,mInventaire=NP.m.inventaire,mForage=NP.m.forage,mTir=NP.m.tir,mIntro=NP.m.intro,mCadres=NP.m.cadres,mReglages=NP.m.reglages,mFabricateur=NP.m.fabricateur,mTerminaux=NP.m.terminaux,mJournal=NP.m.journal,mGroupes=NP.m.groupes,mEditeurTuiles=NP.m.editeurTuiles,mModules=NP.m.modules,mPalette=NP.m.palette,mTuilesEditables=NP.m.tuilesEditables,mSons=NP.m.sons;
 const HSTATS_ORDRE=['power','capteur','degats','pre','def','crit','pas','coup','dis','detec'];
 ET.HSTATS_H='';   // dernier contenu écrit dans les statistiques de la colonne
@@ -10,14 +12,14 @@ ET.freeCam=false,ET.camCX=0,ET.camCY=0;
 ET.CARTE_AVANT=null;
 function setFreeCam(on){const f=mBase.$('fd-carte');if(on&&!ET.freeCam){ET.CARTE_AVANT=f.open;f.open=true;
   }else if(!on&&ET.freeCam&&ET.CARTE_AVANT===false){f.open=false;ET.CARTE_AVANT=null;}
-  ET.freeCam=on;if(on){ET.camCX=ET.G.px;ET.camCY=ET.G.py;}mBase.$('camTag').hidden=!on;mRendu.render();}
-function panCam(dx,dy){ET.camCX=Math.max(0,Math.min(ET.W-1,ET.camCX+dx));ET.camCY=Math.max(0,Math.min(ET.H-1,ET.camCY+dy));mRendu.render();}
+  ET.freeCam=on;if(on){ET.camCX=ET.G.px;ET.camCY=ET.G.py;}mBase.$('camTag').hidden=!on;ACC.render();}
+function panCam(dx,dy){ET.camCX=Math.max(0,Math.min(ET.W-1,ET.camCX+dx));ET.camCY=Math.max(0,Math.min(ET.H-1,ET.camCY+dy));ACC.render();}
 // Mini-carte : un clic recentre la vue ; bouton maintenu + glisser = défilement en temps réel.
 // Saisi à l'intérieur, le cadre suit le pointeur sans sauter ; saisi à l'extérieur, il se centre d'abord sous le pointeur.
 ET.miniDrag=null;
 const miniCell=ev=>{const r=mRendu.mv.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*ET.W,(ev.clientY-r.top)/r.height*ET.H];};
 function miniMove(ev){const [x,y]=miniCell(ev);ET.camCX=Math.max(0,Math.min(ET.W-1,Math.round(x-ET.miniDrag.ox)));
-  ET.camCY=Math.max(0,Math.min(ET.H-1,Math.round(y-ET.miniDrag.oy)));mRendu.render();}
+  ET.camCY=Math.max(0,Math.min(ET.H-1,Math.round(y-ET.miniDrag.oy)));ACC.render();}
 mRendu.mv.addEventListener('pointerdown',ev=>{if(!ET.G||!mBase.$('overlay').hidden||ev.button>0)return;ev.preventDefault();
   // visée longue du phaseur (26 novembre 2026) : la mini-carte sert à viser loin d'un seul geste, sans toucher au mode carte
   if(ET.PHASE){const [x,y]=miniCell(ev);ET.phasePtr=null;mObjets.phaseVers(Math.round(x),Math.round(y));return;}
@@ -97,7 +99,7 @@ function logBigBuild(){const lg=ET.G&&ET.G.log||[],blocs=[];
     b.ev.map((e,k)=>`<span class="ev ${e.c||''}">${e.m}${e.n>1?` ×${e.n}`:''}</span>`+(k<b.ev.length-1?'<span class="sep">║</span>':'')).join('')+'</span></div>').join('');}
 function logBigOpen(){if(!ET.G)return;if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();
   logBigBuild();mBase.$('logBig').hidden=false;const t=mBase.$('lbTxt');t.scrollTop=t.scrollHeight;mBase.$('lbClose').focus();}
-function logBigClose(){mBase.$('logBig').hidden=true;mBase.$('logPlus').focus();mRendu.render();}
+function logBigClose(){mBase.$('logBig').hidden=true;mBase.$('logPlus').focus();ACC.render();}
 mBase.$('logPlus').addEventListener('click',logBigOpen);mBase.$('lbClose').addEventListener('click',logBigClose);
 mBase.$('logBig').addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();logBigClose();}ev.stopPropagation();});
 mBase.$('logBig').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('logBig'))logBigClose();});
@@ -108,7 +110,7 @@ ET.ICON={};
    bien que 70 % de vie remplissait presque toute la largeur visible. La longueur est maintenant un pourcentage, donc
    juste à toute largeur de colonne et à toute taille de police. Le nombre de caractères n'est plus qu'un remplissage :
    il en faut assez pour déborder, le trop-plein est masqué. */
-const ABAR_CH=48,MAT_MAX=300;
+const ABAR_CH=48,MAT_MAX=mBase.REGLES.MATIERE_MAX;
 function asciiBar(v,max){const p=max>0?Math.max(0,Math.min(100,v/max*100)):0;
   return `<span class="ae">${'░'.repeat(ABAR_CH)}</span><span class="af" style="width:${p.toFixed(2)}%">${'█'.repeat(ABAR_CH)}</span>`;}
 /* Repère de cadence (25 novembre 2026) : d'un coup d'œil, la vitesse de ce que la créature est en train de faire —
@@ -178,7 +180,7 @@ ACC.side=function side(){
   {const n=ET.G.niv||1,p=mForage.profNiv(n),[am,ab]=ET.G.archM?[ET.G.archM,ET.G.archB]:typeof ET.G.amb==='string'?ET.G.amb.split(' · '):[];
     mBase.$('cProf').textContent=`Niveau ${n} · ${p?'−'+p:0} m · ${ET.W}×${ET.H}`;mBase.$('cMonde').textContent=am||'Personnalisé';
       mBase.$('cBati').textContent=ab||'Personnalisé';}
-  // Matière sur 300 (29 novembre 2026) : jauge en couleur accent, chiffre « réserve/300 » ; le plafond n'est qu'affiché pour l'instant
+  // Matière sur 300 (29 novembre 2026) : jauge en couleur accent, chiffre « réserve/300 » ; plafond appliqué par matierePlus (00-base)
   {const m=ET.G.st.matiere||0;mBase.$('matT').innerHTML=asciiBar(m,MAT_MAX);mBase.$('matN').textContent=m+'/'+MAT_MAX;
     mBase.$('matT').setAttribute('aria-valuenow',m);mBase.$('matT').setAttribute('aria-valuemax',MAT_MAX);}
   // statistiques de la foreuse dans le sous-menu « Stats » (25 novembre 2026) : les mêmes valeurs que la fenêtre Équipement, terrain compris
@@ -200,7 +202,7 @@ ACC.side=function side(){
   // case survolée ; rien ne disparaît plus de la colonne pendant la visée.
   {const vc=mSouris.viseCible()||(ET.HOV&&!mSouris.busy()?ET.HOV:null),f=mBase.$('fiche');f.hidden=!vc;mBase.$('ficheVide').hidden=!!vc;
     const h=vc?mSouris.inspectHTML(vc):'';if(h!==ET.FICHE_H){ET.FICHE_H=h;f.innerHTML=h;}}
-  logDraw();
+  ACC.logDraw();
 };
 /* Journal du bas (22 novembre 2026) : il défile (molette, barre) pour relire les messages plus anciens. Il n'est refait que
    quand il change ; un nouveau message le ramène tout en bas, sinon on reste là où on lisait. */
@@ -295,14 +297,14 @@ addEventListener('keydown',ev=>{
     return;}
   if(k==='x'){ev.preventDefault();mSouris.setInspect(true);return;}
   // reprise du pilotage au clavier : le viseur disparaît jusqu'au prochain mouvement de souris
-  if(ET.HOV&&!['shift','control','alt','meta'].includes(k)){ET.HOV=null;mRendu.render();}
+  if(ET.HOV&&!['shift','control','alt','meta'].includes(k)){ET.HOV=null;ACC.render();}
   if(k==='m'){ev.preventDefault();setFreeCam(!ET.freeCam);return;}
   if(ev.key==='!'){ev.preventDefault();toggleSound();return;}
   // attendre reste possible en mode carte (22 novembre 2026, pour les essais) : la vue ne bouge pas
   if(ET.freeCam&&(k===' '||ev.code==='Numpad5'||(k==='5'&&!ev.code.startsWith('Numpad'))||k==='.')){ev.preventDefault();mVisionDeplacementForage.waitTurn();return;}
   if(ET.freeCam){if(KEYS[k]){ev.preventDefault();const st=ev.shiftKey?5:2;panCam(KEYS[k][0]*st,KEYS[k][1]*st);
     }else if(k==='escape'){ev.preventDefault();setFreeCam(false);}else if(k==='b'){ev.preventDefault();toggleFog();}return;}
-  if(KEYS[k]){ev.preventDefault();mVisionDeplacementForage.tryMove(...KEYS[k]);}else if(k==='f'){ev.preventDefault();mVisionDeplacementForage.askDrill();
+  if(KEYS[k]){ev.preventDefault();ACC.tryMove(...KEYS[k]);}else if(k==='f'){ev.preventDefault();mVisionDeplacementForage.askDrill();
     }else if(k==='b'){ev.preventDefault();toggleFog();}else if(k==='r'){ev.preventDefault();mVisionDeplacementForage.toggleSprint();
     }else if(k==='p'){ev.preventDefault();mSouris.startRest();}else if(k==='t'){ev.preventDefault();mInventaire.invToggle();
     }else if(k==='j'){ev.preventDefault();mJournal.jnOuvre();   // journal de bord (14k, 28 novembre 2026)
@@ -310,7 +312,7 @@ addEventListener('keydown',ev=>{
     }else if(k==='g'){ev.preventDefault();mTir.tirStart();   // arme de tir (14m, 28 novembre 2026)
     }else if(k===' '||k==='5'||k==='.'||ev.code==='Numpad5'){ev.preventDefault();mVisionDeplacementForage.waitTurn();}
 });
-mBase.$('pad').addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b||!mBase.$('overlay').hidden)return;const [dx,dy]=b.dataset.d.split(',').map(Number);if(ET.freeCam)panCam(dx*2,dy*2);else mVisionDeplacementForage.tryMove(dx,dy);});
+mBase.$('pad').addEventListener('click',ev=>{const b=ev.target.closest('button[data-d]');if(!b||!mBase.$('overlay').hidden)return;const [dx,dy]=b.dataset.d.split(',').map(Number);if(ET.freeCam)panCam(dx*2,dy*2);else ACC.tryMove(dx,dy);});
 mBase.$('waitPad').onclick=mVisionDeplacementForage.waitTurn;
 mBase.$('restPad').onclick=()=>{if(mBase.$('overlay').hidden)mSouris.startRest();};
 mBase.$('restBtn').onclick=()=>{mBase.$('restBtn').blur();if(mBase.$('overlay').hidden)mSouris.startRest();};
@@ -354,7 +356,7 @@ function applySaved(d){
   try{const snap=await ET.DB.doc('reglages/courant').get();if(snap.exists){const data=snap.data(),dbT=Date.parse(data.enregistreLe)||0;
     let localT=0;try{localT=+localStorage.getItem('np-maj')||0;}catch(e){}
     if(dbT>=localT){ET.APPLYING=true;try{applySaved(data);}finally{ET.APPLYING=false;}try{localStorage.setItem('np-maj',String(dbT));}catch(e){}}
-    mRendu.render();}}
+    ACC.render();}}
   catch(e){}}).catch(()=>{});
 // Bouton « Enregistrer » du Tile editor : envoie tuiles et réglages dans la base de l'artefact (Claude peut ensuite les lire et les adopter)
 // b, m : bouton et zone de message (Tile editor par défaut, ou Bestiaire)
@@ -370,9 +372,9 @@ async function saveSettings(b,m,journal){b=b instanceof HTMLElement?b:mBase.$('s
   try{await ET.DB.doc('reglages/courant').set(data);mTuilesEditables.commitTileBase();try{localStorage.setItem('np-maj',String(Date.parse(data.enregistreLe)));
     }catch(e){}if(!mBase.$('viseurs').hidden)mEditeurTuiles.drawCurEd();const t=new Date();m.className='saved ok';
     m.textContent=`Réglages enregistrés à ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}.`;
-    if(journal)try{mGeneration.sayMore(m.textContent,'good');mRendu.render();}catch(e){}}
+    if(journal)try{mGeneration.sayMore(m.textContent,'good');ACC.render();}catch(e){}}
   catch(e){m.className='saved err';m.textContent=e&&e.code==='invalid_argument'?'Vous n’avez pas le droit d’enregistrer sur cette page.':'Échec de l’enregistrement. Réessayez dans un instant.';}
-  if(journal&&/err/.test(m.className))try{mGeneration.sayMore(m.textContent,'warn');mRendu.render();}catch(e){}
+  if(journal&&/err/.test(m.className))try{mGeneration.sayMore(m.textContent,'warn');ACC.render();}catch(e){}
   b.disabled=false;b.textContent='Enregistrer';}
 mBase.$('saveBtn').onclick=()=>saveSettings();
 mBase.$('bestSave').onclick=()=>saveSettings(mBase.$('bestSave'),mBase.$('bestMsg'));
@@ -382,8 +384,8 @@ mBase.$('bestClose').onclick=mGeneration.closeBest;
 mBase.$('discClose').onclick=mGeneration.closeDisc;
 mBase.$('discretion').addEventListener('click',e=>{if(e.target===mBase.$('discretion'))mGeneration.closeDisc();});
 mBase.$('discList').addEventListener('change',e=>{const t=e.target;
-  if(t.id==='bf-stealth'){mVisionDeplacementForage.setStealthBase(+t.value||0);mVisionDeplacementForage.turnStealth();ACC.side();mRendu.render();mGeneration.buildDisc();mBase.$('bf-stealth').focus();}});
-mBase.$('discReset').onclick=()=>{mVisionDeplacementForage.setStealthBase(10);mVisionDeplacementForage.turnStealth();ACC.side();mRendu.render();mGeneration.buildDisc();};
+  if(t.id==='bf-stealth'){mVisionDeplacementForage.setStealthBase(+t.value||0);mVisionDeplacementForage.turnStealth();ACC.side();ACC.render();mGeneration.buildDisc();mBase.$('bf-stealth').focus();}});
+mBase.$('discReset').onclick=()=>{mVisionDeplacementForage.setStealthBase(10);mVisionDeplacementForage.turnStealth();ACC.side();ACC.render();mGeneration.buildDisc();};
 mBase.$('bestiary').addEventListener('click',e=>{if(e.target===mBase.$('bestiary'))mGeneration.closeBest();});
 mBase.$('bestList').addEventListener('change',e=>{const t=e.target;
   if(!t.dataset||!t.dataset.f)return;const ent=mGeneration.BEST_LIST().find(x=>x.key===t.dataset.k),fd=mGeneration.BFIELDS.find(x=>x[0]===t.dataset.f);
@@ -395,18 +397,18 @@ mBase.$('bestList').addEventListener('change',e=>{const t=e.target;
   mGeneration.saveBest();});
 mBase.$('bestReset').onclick=()=>{mGeneration.BEST_LIST().forEach(e=>Object.assign(e.o,mGeneration.BEST_DEF[e.key]));mGeneration.saveBest();mGeneration.buildBest();};
 const saveSnd=()=>{try{localStorage.setItem('np-son',JSON.stringify(ET.SND));}catch(e){}};
-function toggleSound(){ET.SND.on=!ET.SND.on;saveSnd();mGeneration.say(ET.SND.on?'Son activé.':'Son coupé.','info');if(ET.SND.on){mSons.unlock();mSons.SFX.spot();}mRendu.render();}
-function toggleVision(){ET.SHOWVIS=!ET.SHOWVIS;mGeneration.say(ET.SHOWVIS?'Portée de discrétion affichée.':'Portée de discrétion masquée.','info');mRendu.render();}
+function toggleSound(){ET.SND.on=!ET.SND.on;saveSnd();mGeneration.say(ET.SND.on?'Son activé.':'Son coupé.','info');if(ET.SND.on){mSons.unlock();mSons.SFX.spot();}ACC.render();}
+function toggleVision(){ET.SHOWVIS=!ET.SHOWVIS;mGeneration.say(ET.SHOWVIS?'Portée de discrétion affichée.':'Portée de discrétion masquée.','info');ACC.render();}
 function toggleFog(){ET.fog=!ET.fog;try{localStorage.setItem('np-fog',ET.fog?'on':'off');
-  }catch(e){}mGeneration.say(ET.fog?'Brouillard de guerre activé.':'Brouillard de guerre désactivé.','info');mRendu.render();}
-mBase.$('fd-carte').addEventListener('toggle',()=>{if(ET.G)mRendu.render();});   // la mini-carte se dessine à l'ouverture
+  }catch(e){}mGeneration.say(ET.fog?'Brouillard de guerre activé.':'Brouillard de guerre désactivé.','info');ACC.render();}
+mBase.$('fd-carte').addEventListener('toggle',()=>{if(ET.G)ACC.render();});   // la mini-carte se dessine à l'ouverture
 // « Stats » (26 novembre 2026) s'ouvre de lui-même la première fois : ces valeurs étaient visibles sans repli avant
 ['fd-sac','fd-carte','fd-stats','fd-pal','fd-lab','fd-ctrl'].forEach(id=>{const d=mBase.$(id);
   try{const v=localStorage.getItem('np-'+id);d.open=v?v==='open':!['fd-lab','fd-pal','fd-ctrl'].includes(id);}catch(e){}   // ouverts d'origine, sauf Lab, Palette, Contrôles (29 novembre 2026)
   d.addEventListener('toggle',()=>{try{localStorage.setItem('np-'+id,d.open?'open':'closed');}catch(e){}});});
 // REGEN : les réglages du menu Monde tels quels, taille comprise (28 novembre 2026 ; avant : la taille du niveau)
 mBase.$('restart').onclick=e=>{e.preventDefault();e.stopPropagation();mSons.unlock();mSons.SFX.start();mGeneration.newGame();ET.started=true;
-  mBase.$('overlay').hidden=true;mRendu.render();};
+  mBase.$('overlay').hidden=true;ACC.render();};
 /* Plein écran (26 novembre 2026) : le bouton met toute la page en plein écran, ou en sort. Dans l'artefact claude.ai, la page
    est dans un cadre : si le site hôte ne l'autorise pas, le navigateur refuse, et le journal le dit (ouvrir alors l'artefact
    dans un onglet à part, ou passer le navigateur en plein écran avec F11). Le jeu se redimensionne seul (resize). */
@@ -419,5 +421,5 @@ mBase.$('restart').onclick=e=>{e.preventDefault();e.stopPropagation();mSons.unlo
     if(!f||!(d.fullscreenEnabled||d.webkitFullscreenEnabled)){refus();return;}
     try{const p=f.call(el);if(p&&p.catch)p.catch(refus);}catch(er){refus();}});
   for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{maj();setTimeout(()=>{mRendu.resize();},60);});}
-return {HSTATS_ORDRE,setFreeCam,panCam,miniCell,miniMove,miniEnd,MINI_FOND,mini,logBigBuild,logBigOpen,logBigClose,ABAR_CH,MAT_MAX,asciiBar,CADGL,seenHTML,LOG_PAS,LOG_SOMBRE,logDraw,KEYS,applySaved,saveSettings,saveSnd,toggleSound,toggleVision,toggleFog};
+return {HSTATS_ORDRE,setFreeCam,panCam,miniCell,miniMove,miniEnd,MINI_FOND,logBigBuild,logBigOpen,logBigClose,ABAR_CH,MAT_MAX,asciiBar,CADGL,seenHTML,LOG_PAS,LOG_SOMBRE,KEYS,applySaved,saveSettings,saveSnd,toggleSound,toggleVision,toggleFog};
 });

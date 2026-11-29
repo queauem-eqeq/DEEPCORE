@@ -1,5 +1,7 @@
 NP.module('tunnels',function(NP,ET,ACC){
-Object.assign(NP.m.tunnels,{distExt,tunnels});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.tunnels=tunnels;
+Object.assign(NP.m.tunnels,{distExt});
 const mBatiments=NP.m.batiments,mBase=NP.m.base,mReglages=NP.m.reglages,mGeneration=NP.m.generation,mFaune=NP.m.faune;
 /* ---------- Zones et tunnels (20 novembre 2026) ----------
    Refonte de la génération : la carte n'est plus « du terrain partout », mais un plan de zones. ZONE vaut 0 dans la zone
@@ -93,5 +95,5 @@ function tunnels(t,B,strs,dE){
   // débouchés du réseau sur l'extérieur ; les épaves vieillissent en s'en approchant, les ferrailleuses y font la navette
   ET.G.sas=principal[0];ET.G.debouches=sorties.slice();
   ET.G.tunN=all.length;ET.G.tunS=sorties.length;return all.length>=100*aire;}   // moins de 100 cases : le massif était trop étroit, on recommence
-return {distExt,tunnels};
+return {distExt};
 });

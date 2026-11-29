@@ -1,5 +1,7 @@
 NP.module('faune',function(NP,ET,ACC){
-Object.assign(NP.m.faune,{distReset,distCarte,prochaineCreature,creatureJoue,spawnAnimals,stepToward,robotDistAvoid,chaseStep,voitForeuse,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,stepAway,engage,fumPose,fumTick,patBfs,distTerre,sortEau,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,ouvrProvoque,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,patSwap,patMove,patPas,errStep,animalsAct,animalJoue,salleOk,beastFits,lacForeuse,spawnBeasts,poseGroupe,spawnGroupes,robotDist,distFromVol,distFrom,mortForeuse,hurtRobot,effTick,glue,zoneBoom,minePartie,explose,beastsAct,beastJoue,regen,fuelInit,fuelPose,survieTick,fuelDescente,spend,packBfs,packTarget,packTick,packMove,packOk,packStep,raiseAlarm,bleed});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.voitForeuse=voitForeuse;ACC.ouvrProvoque=ouvrProvoque;ACC.raiseAlarm=raiseAlarm;ACC.hurtRobot=hurtRobot;ACC.stepAway=stepAway;
+Object.assign(NP.m.faune,{distReset,distCarte,prochaineCreature,creatureJoue,spawnAnimals,stepToward,robotDistAvoid,chaseStep,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,fumPose,fumTick,patBfs,distTerre,sortEau,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,patSwap,patMove,patPas,errStep,animalsAct,animalJoue,salleOk,beastFits,lacForeuse,spawnBeasts,poseGroupe,spawnGroupes,robotDist,distFromVol,distFrom,mortForeuse,effTick,glue,zoneBoom,minePartie,explose,beastsAct,beastJoue,regen,fuelInit,fuelPose,survieTick,fuelDescente,spend,packBfs,packTarget,packTick,packMove,packOk,packStep,bleed});
 const mBase=NP.m.base,mGeneration=NP.m.generation,mTuiles=NP.m.tuiles,mVisionDeplacementForage=NP.m.visionDeplacementForage,mGroupes=NP.m.groupes,mHacks=NP.m.hacks,mRendu=NP.m.rendu,mSons=NP.m.sons,mHistoire=NP.m.histoire,mObjets=NP.m.objets,mInventaire=NP.m.inventaire,mMachines=NP.m.machines;
 /* ---------- Faune ---------- */
 const animalAt=(x,y)=>ET.G.animals&&ET.G.animals.find(a=>a.x===x&&a.y===y);
@@ -129,7 +131,7 @@ function voitForeuse(o,chasse){
   if(d<=ET.G.stealth&&Math.random()<mHacks.noticeCh()){o.lost=0;return true;}         // vous remarque (de nouveau)
   return false;}
 // Petit « ! » au-dessus d'un ennemi qui vient de repérer la foreuse (15 novembre 2026) : seulement s'il est en vue
-function alerte(o){if(ET.vis[mBase.idx(o.x,o.y)])mRendu.addFx({kind:'alerte',o,dur:900});}
+function alerte(o){if(ET.vis[mBase.idx(o.x,o.y)])ACC.addFx({kind:'alerte',o,dur:900});}
 function spot(o){o.mem=[ET.G.px,ET.G.py];o.search=0;o.stuck=0;o.lost=0;o.sg=null;const dx=Math.sign(ET.G.px-o.x);if(dx)o.dir=dx;}
 /* Chance qu'un ennemi calme vous remarque ce tour-ci (affichée au survol) : plate dans la portée de
    discrétion et en ligne de vue, nulle au-delà. Voir la portée de discrétion dans 09. */
@@ -312,7 +314,7 @@ function ouvrProvoque(id,zone){const P=ET.G.patr&&ET.G.patr[id];if(!P||P.ouv==='
     spot(o);if(ET.vis[mBase.idx(o.x,o.y)])vu=true;}
   if(vu&&zone){mGeneration.sayMore('MOBILES : DÉCOUPE INTERROMPUE. CIBLE : UNITÉ.','warn');mSons.SFX.spot();}}
 // la foreuse frappe (ou vise d'une capsule nuisible, ou tire sur) une ferrailleuse : tout son groupe passe en chasse, lui seul
-function ouvrAttaque(o){const P=ouvrP(o);if(P&&P.ouv!=='hostile')ouvrProvoque(o.gi,false);}
+function ouvrAttaque(o){const P=ouvrP(o);if(P&&P.ouv!=='hostile')ACC.ouvrProvoque(o.gi,false);}
 // la foreuse est-elle dans le périmètre de l'épave du groupe P, sous les yeux d'un membre ?
 function ouvrDedans(P,m){const e=ouvrEpave(P);if(!e||(ET.G.eff&&(ET.G.eff.fum>0||ET.G.eff.camo>0)))return false;
   return ouvrDist(e,ET.G.px,ET.G.py)<=OUVR_R&&m.some(o=>cheb(o,ET.G.px,ET.G.py)<=OUVR_VUE&&mVisionDeplacementForage.los(o.x,o.y,ET.G.px,ET.G.py));}
@@ -329,11 +331,11 @@ function ouvrTick(){if(!ET.G.patr||ET.G.over)return;const mb={};
     const dedans=ouvrDedans(P,m);
     if(!dedans){if(P.ouv==='alerte'){P.ouv='';P.al=0;P.rec=ouvrBat();}}   // ressortie à temps : retour immédiat au travail
     else if(P.ouv!=='alerte'){
-      const b=ouvrBat();if(P.rec!=null&&b>=P.rec&&b-P.rec<=OUVR_RECIDIVE){ouvrProvoque(id,true);continue;}   // récidive : chasse directe
+      const b=ouvrBat();if(P.rec!=null&&b>=P.rec&&b-P.rec<=OUVR_RECIDIVE){ACC.ouvrProvoque(id,true);continue;}   // récidive : chasse directe
       P.ouv='alerte';P.al=OUVR_ALERTE;
       for(const o of m){const dx=Math.sign(ET.G.px-o.x);if(dx)o.dir=dx;}
       if(m.some(o=>ET.vis[mBase.idx(o.x,o.y)])){mGeneration.sayMore('PÉRIMÈTRE DE DÉCOUPE. MOBILES EN ALERTE. RECULER.','warn');mSons.SFX.blocked();}}
-    else if(--P.al<=0)ouvrProvoque(id,true);
+    else if(--P.al<=0)ACC.ouvrProvoque(id,true);
     // la première fois qu'une ferrailleuse en vue, à OUVR_VUE cases au plus, ignore la foreuse
     if(!ET.G.ouvrVu&&P.ouv!=='hostile'&&m.some(o=>ET.vis[mBase.idx(o.x,o.y)]&&cheb(o,ET.G.px,ET.G.py)<=OUVR_VUE)){ET.G.ouvrVu=1;
       mGeneration.logPush(typeof mHistoire.n1Texte==='function'?mHistoire.n1Texte('ferrailleuse_ignore',0):'MOBILE IGNORE L’UNITÉ. ACTIVITÉ : DÉCOUPE. CLASSEMENT MAINTENU : MENACE.','info');}}}
@@ -396,7 +398,7 @@ function ouvrJoue(o,fits){const P=ouvrP(o);if(!P||P.ouv==='hostile')return false
   const c=contre||[Math.sign(Math.max(e.x,Math.min(e.x+e.w-1,o.x))-o.x),Math.sign(Math.max(e.y,Math.min(e.y+e.h-1,o.y))-o.y)],
     [dx,dy]=c;
   if(dx)o.dir=dx;
-  if(ET.vis[mBase.idx(o.x,o.y)]&&beastVisible(o)){ET.FX=ET.FX.filter(f=>!(f.kind==='etinc'&&f.o===o));mRendu.addFx({kind:'etinc',o,dx,dy,x0:o.x,y0:o.y,s:mBase.rnd(0,99),dur:2400});
+  if(ET.vis[mBase.idx(o.x,o.y)]&&beastVisible(o)){ET.FX=ET.FX.filter(f=>!(f.kind==='etinc'&&f.o===o));ACC.addFx({kind:'etinc',o,dx,dy,x0:o.x,y0:o.y,s:mBase.rnd(0,99),dur:2400});
     if(ET.OUVR_SON!==ET.G.turn){ET.OUVR_SON=ET.G.turn;if(mSons.SFX.decoupe)mSons.SFX.decoupe();}}
   return true;}
 /* Départ du niveau (28 novembre 2026) : les groupes sont déjà au travail, chacun à un moment différent de son cycle (on voit à la fois
@@ -491,7 +493,7 @@ function animalsAct(){
   if(!ET.G.animals||ET.G.over)return;let fled=null,swarm=null;
   // Puce étourdie par une batterie : comme les autres robots, elle ne fait rien (22 novembre 2026 ; avant, elle n’en tenait pas compte)
   for(const a of ET.G.animals){if(ET.G.over)break;if(a.stun>0){a.stun--;continue;}
-    const sp=mTuiles.SPECIES[a.sp],sees=aOuvrage(a)?false:voitForeuse(a,!!a.aware);
+    const sp=mTuiles.SPECIES[a.sp],sees=aOuvrage(a)?false:ACC.voitForeuse(a,!!a.aware);
     if(sees){if(!a.aware)alerte(a);a.aware=1;spot(a);}
     else if(a.aware&&a.search>0&&--a.search===0){a.aware=0;a.enraged=false;forget(a);}   // fouille terminée : il oublie
     else if(a.aware&&!a.mem)a.aware=0;
@@ -510,9 +512,9 @@ function animalsAct(){
 function animalJoue(a){const sp=mTuiles.SPECIES[a.sp];
   if(a.stun>0)return dpasDe(a,sp);                                   // étourdi : son temps passe sans qu'il agisse
   const mA=mouilleOk(sp,a),okA=(x,y)=>animalOk(x,y,mA),dist=distCarte(mA,false);
-  if(a.mode==='attack'&&canHit(a)){hurtRobot(a,sp);return dcoupDe(a,sp);}
+  if(a.mode==='attack'&&canHit(a)){ACC.hurtRobot(a,sp);return dcoupDe(a,sp);}
   if(a.mode==='attack'||a.mode==='follow')stepToward(a,dist,okA);
-  else if(a.mode==='flee')stepAway(a,okA);
+  else if(a.mode==='flee')ACC.stepAway(a,okA);
   else if(a.mode==='seek'){if(!a.mem||!seekStep(a,okA,ET.DC,mA))a.mode=a.search>0?'search':'';}
   else if(a.mode==='search')searchStep(a,okA,ET.DC,mA);
   // au calme : patrouille, retour à terre ou errance — un pas par battement au plus, quelle que soit sa vitesse
@@ -586,7 +588,7 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
   /* Astroport (28 novembre 2026) : une ferrailleuse naît au pied d'une épave (loin de l'arrivée, la moins entourée d'abord) et la
      garde en mémoire ; un garde, au sas du dépôt quand il naît dans les tunnels. Ailleurs, rien ne change. */
   let epv=-1,premiere=false;
-  if(g.role==='ferraille'&&ET.G.epaves&&ET.G.epaves.length&&lieu==='ext'){
+  if(g.role==='ferraille'&&mBase.mecaActive('ferrailleurs')&&lieu==='ext'){
     // (soir du 28 novembre 2026) jamais une fosse vide ni une épave sans plaque : il faut une coque à découper ; assez près de
     // l'arrivée pour qu'on voie travailler une équipe en sortant du vaisseau (OUVR_DEPART), plus près qu'un groupe hostile
     const l=ET.G.epaves.map((e,k)=>[e,k]).filter(([e,k])=>e.etat!=='v'&&ouvrPlaques(k)>0&&Math.hypot(e.x+e.w/2-ET.G.px,e.y+e.h/2-ET.G.py)>=OUVR_DEPART());
@@ -610,6 +612,8 @@ function poseGroupe(g,gi,id,cases){{const l=g.pats&&g.pats.length?g.pats:g.pat?[
     if(ok){patInit(g,id,[...posB,...posA]);if(mGroupes.GR_ROLES.includes(g.role)){patRole(g,id,[...posB,...posA],epv);ouvrDepart(id,premiere&&epv>=0);}return true;}
     ET.G.animals=ET.G.animals.filter(a=>!posA.includes(a));ET.G.beasts=ET.G.beasts.filter(b=>!posB.includes(b));}
   return false;}
+// Mécanique « ferrailleurs » : les groupes au rôle ferrailleur découpent les épaves (il en faut sur la carte)
+mBase.mecanique('ferrailleurs',{nom:'Ferrailleurs à l’ouvrage sur les épaves',si:()=>!!(ET.G&&ET.G.epaves&&ET.G.epaves.length)});
 ET.NIV_GEN=1;   // niveau de la descente en cours de génération (posé par newGame et niveauSuivant) : la menace monte avec lui
 const lieuDe=i=>{const v=ET.G.t[i];return ET.G.tun&&ET.G.tun[i]?'tunnel':(v===mBase.FLOOR||v===mBase.DOOR||(v===mBase.BRIDGE&&ET.G.pb&&ET.G.pb[i]))?'bati':'ext';};
 /* Budget de menace lisible (28 novembre 2026 au soir) : le budget du niveau affiché dans la fenêtre LIFE est celui que la carte
@@ -725,24 +729,24 @@ function hurtRobot(b,sp,o){sp=sp||mTuiles.BEASTS[b.sp];o=o||{};const le=LeNom(sp
   // la foreuse est attaquée, que le coup porte ou non : les puces qui suivent attaquent
   const ch=hitChance(sp.pre,robotDef());engage();
   // geste : le bond de l'attaquant, ou le trait du laser — droit sur la foreuse s'il touche, à côté s'il rate
-  const geste=rate=>{if(!o.laser){mRendu.addFx({kind:'lunge',beast:b,dx:Math.sign(ET.G.px-b.x),dy:Math.sign(ET.G.py-b.y),dur:200});return;}
+  const geste=rate=>{if(!o.laser){ACC.addFx({kind:'lunge',beast:b,dx:Math.sign(ET.G.px-b.x),dy:Math.sign(ET.G.py-b.y),dur:200});return;}
     const an=Math.random()*Math.PI*2,r=rate?10+Math.random()*5:0;if(ET.G.px!==b.x)b.dir=Math.sign(ET.G.px-b.x);mSons.SFX.laser();
-    mRendu.addFx({kind:'laser',o:b,x:ET.G.px,y:ET.G.py,ox:Math.round(Math.cos(an)*r),oy:Math.round(Math.sin(an)*r),dur:rate?420:300});};
-  if(!o.sur&&!roll(ch)){geste(true);mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'0',col:'#8aa9a2',dur:750});
+    ACC.addFx({kind:'laser',o:b,x:ET.G.px,y:ET.G.py,ox:Math.round(Math.cos(an)*r),oy:Math.round(Math.sin(an)*r),dur:rate?420:300});};
+  if(!o.sur&&!roll(ch)){geste(true);ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'0',col:'#8aa9a2',dur:750});
     if(!o.laser)mSons.SFX.whoosh();mGeneration.sayMore(`${le}${nom} ${verbe} et rate (${ch} %).`);return;}
   geste();
   // surrégime : toujours critique ; module de puissance : +25 % par module
   // coup critique de l'ennemi : selon sa stat CRIT
   const cr=o.sur||b.bers>0||roll(sp.crit||0),dm=Math.round(mGeneration.dmgDe(sp)*(cr?mBase.CRIT_X:1)*mGeneration.powFact(b));
   // foreuse touchée : secousse adoucie le 28 novembre 2026 (avant 5 / 9 px, 220 / 320 ms)
-  mRendu.addFx({kind:'shake',amp:cr?5:3,dur:cr?220:150});ET.G.st.vie=Math.max(0,ET.G.st.vie-dm);
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm+(cr?'!':''),col:ET.PAL['4'],dur:cr?1000:750});if(!o.laser)mSons.SFX.bite();
+  ACC.addFx({kind:'shake',amp:cr?5:3,dur:cr?220:150});ET.G.st.vie=Math.max(0,ET.G.st.vie-dm);
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm+(cr?'!':''),col:ET.PAL['4'],dur:cr?1000:750});if(!o.laser)mSons.SFX.bite();
     mGeneration.sayMore(`${le}${nom} ${verbe}${o.sur?' par surprise':cr?' : coup critique':''} : −${dm} vie.`,'warn');
   mortForeuse();}
 // Une fois par battement : effets durables sur la foreuse
 function effTick(){const E=ET.G.eff;if(!E||ET.G.over)return;
   if(E.poison>0){E.poison--;const dm=Math.min(ET.G.st.vie,E.pdmg||2);ET.G.st.vie-=dm;
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm,col:ET.PAL['4'],dur:750});
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm,col:ET.PAL['4'],dur:750});
     if(ET.G.st.vie<=0&&mortForeuse()){mGeneration.sayMore('Le poison achève '+ET.NOM_FOREUSE+'.','warn');return;}
     if(!E.poison)mGeneration.sayMore('Le poison est éliminé.','good');}
   // réparation et recharge réparties sur plusieurs battements (28 novembre 2026) : une part égale du reste à chaque battement
@@ -762,9 +766,9 @@ const GLU_DUREE=6;
 function glue(b,sp){const ch=hitChance(sp.pre,robotDef());engage();if(ET.G.px!==b.x)b.dir=Math.sign(ET.G.px-b.x);mSons.SFX.drift();
   // une boule de glu, plus un trait de laser (22 novembre 2026)
   const rate=!roll(ch),an=Math.random()*Math.PI*2,r=rate?.8:0;
-    mRendu.addFx({kind:'boule',ax:b.x,ay:b.y,bx:ET.G.px+Math.cos(an)*r,by:ET.G.py+Math.sin(an)*r,dur:320});
+    ACC.addFx({kind:'boule',ax:b.x,ay:b.y,bx:ET.G.px+Math.cos(an)*r,by:ET.G.py+Math.sin(an)*r,dur:320});
   if(rate){mGeneration.sayMore(`${LeNom(sp)} crache sa glu et rate (${ch} %).`);return;}
-  ET.G.eff=ET.G.eff||{};ET.G.eff.glu=Math.max(ET.G.eff.glu||0,GLU_DUREE);mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'glu',col:ET.PAL['2'],dur:900});
+  ET.G.eff=ET.G.eff||{};ET.G.eff.glu=Math.max(ET.G.eff.glu||0,GLU_DUREE);ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'glu',col:ET.PAL['2'],dur:900});
     mGeneration.sayMore(`${LeNom(sp)} englue ${ET.NOM_FOREUSE} : il avance deux fois moins vite pendant ${GLU_DUREE} battements.`,'warn');}
 /* Zone d'une explosion (mine, charge sismique ; 22 novembre 2026) : le carré de 3 × 3 centré sur (x, y), plus 5 cases tirées
    au hasard parmi les 12 qui le bordent par un côté (les coins du 5 × 5, qui ne le touchent que par un angle, en sont exclus).
@@ -781,14 +785,14 @@ const dansZone=(z,x,y)=>z.some(c=>c[0]===x&&c[1]===y);
 function minePartie(c){if(ET.G&&!ET.G.over&&c&&mTuiles.BEASTS[c.sp]&&mTuiles.BEASTS[c.sp].mine)explose(c);}
 function explose(b){const sp=mTuiles.BEASTS[b.sp],k=ET.G.beasts.indexOf(b);if(k>=0)ET.G.beasts.splice(k,1);
   const zone=zoneBoom(b.x,b.y),dans=o=>dansZone(zone,o.x,o.y),vu=ET.vis[mBase.idx(b.x,b.y)];
-  mRendu.addFx({kind:'boom',x:b.x,y:b.y,cases:zone,dur:420});
-    if(vu||dans({x:ET.G.px,y:ET.G.py})||cheb(b,ET.G.px,ET.G.py)<=10){mRendu.addFx({kind:'shake',amp:9,dur:320});mSons.SFX.explode();}
+  ACC.addFx({kind:'boom',x:b.x,y:b.y,cases:zone,dur:420});
+    if(vu||dans({x:ET.G.px,y:ET.G.py})||cheb(b,ET.G.px,ET.G.py)<=10){ACC.addFx({kind:'shake',amp:9,dur:320});mSons.SFX.explode();}
   for(const [liste,fiches] of [[ET.G.beasts,mTuiles.BEASTS],[ET.G.animals||[],mTuiles.SPECIES]])for(const o of [...liste])if(dans(o)){const dm=Math.round(mGeneration.dmgDe(sp)*mGeneration.powFact(b));
     o.hp=(o.hp??mGeneration.pvDe(fiches[o.sp]))-dm;
-    mRendu.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:ET.PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);bleed(o.x,o.y);
+    ACC.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:ET.PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);bleed(o.x,o.y);
       if(liste===ET.G.beasts)mObjets.butinMort(o);else if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(o,0);}}
   if(dans({x:ET.G.px,y:ET.G.py})){const dm=Math.round(mGeneration.dmgDe(sp)*mGeneration.powFact(b));ET.G.st.vie=Math.max(0,ET.G.st.vie-dm);
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm,col:ET.PAL['4'],dur:1000});
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm,col:ET.PAL['4'],dur:1000});
     mGeneration.sayMore(`La mine explose : −${dm} vie.`,'warn');mortForeuse();}
   else if(vu)mGeneration.sayMore('La mine explose.','warn');
   else if(cheb(b,ET.G.px,ET.G.py)<=10)mGeneration.sayMore('Une explosion, tout près.','warn');
@@ -821,7 +825,7 @@ function beastsAct(){
   for(const b of ET.G.beasts){if(ET.G.over)break;const sp=mTuiles.BEASTS[b.sp];
     if(b.bers>0)b.bers--;if(b.camo>0)b.camo--;if(b.tient&&!nearRobot(b))b.tient=0;
     if(b.stun>0){b.stun--;continue;}                                                 // étourdi par une batterie : il ne fait rien
-    const sees=aOuvrage(b)?false:voitForeuse(b,b.hunt>0);   // à l'ouvrage, elle ne voit pas la foreuse (ouvrTick)
+    const sees=aOuvrage(b)?false:ACC.voitForeuse(b,b.hunt>0);   // à l'ouvrage, elle ne voit pas la foreuse (ouvrTick)
     if(sees){if(!b.hunt&&sp.alarm)alarms.push(b);if(!b.hunt&&beastVisible(b))charged=charged||sp;if(!b.hunt)alerte(b);b.hunt=1;spot(b);
       if(ET.G.px!==b.x)b.dir=Math.sign(ET.G.px-b.x);
       // seuls les relais partagent ce qu'un des leurs voit — pas les autres espèces de leur groupe (20 novembre 2026)
@@ -830,14 +834,14 @@ function beastsAct(){
     else if(b.hunt&&!b.mem)b.hunt=0;
     b.sees=sees;
     if(b.salle!=null&&b.hunt>0)b.libre=1;   // ennemi de module alerté : il peut désormais sortir de sa salle
-    if(alarms.length&&alarms[alarms.length-1]===b)raiseAlarm(b);
+    if(alarms.length&&alarms[alarms.length-1]===b)ACC.raiseAlarm(b);
     // mine armée : la mèche brûle en battements, comme avant (2 à 3)
     if(sp.mine&&b.fuse>0&&--b.fuse<=0)boom.push(b);
     // soudeur : répare l'allié le plus abîmé à portée
     if(sp.soin&&!b.stun){let c=null,m=0;for(const o of ET.G.beasts){if(o===b||cheb(o,b.x,b.y)>(sp.portee||3))continue;
       const q=mGeneration.pvMax(o,mTuiles.BEASTS[o.sp])-o.hp;if(q>m){m=q;c=o;}}
-      if(c){const h=Math.min(sp.soin,m);c.hp+=h;if(beastVisible(c)){mRendu.addFx({kind:'num',x:c.x,y:c.y,txt:'+'+h,col:ET.PAL['2'],dur:750});
-        mRendu.addFx({kind:'laser',o:b,x:c.x,y:c.y,ox:0,oy:0,dur:260});}}}
+      if(c){const h=Math.min(sp.soin,m);c.hp+=h;if(beastVisible(c)){ACC.addFx({kind:'num',x:c.x,y:c.y,txt:'+'+h,col:ET.PAL['2'],dur:750});
+        ACC.addFx({kind:'laser',o:b,x:c.x,y:c.y,ox:0,oy:0,dur:260});}}}
   }
   for(const b of boom)if(ET.G.beasts.includes(b)&&!ET.G.over)explose(b);
   if(charged){mGeneration.sayMore(`${LeNom(charged)} vous a repéré et charge !`,'warn');mSons.SFX.roar();}
@@ -854,17 +858,17 @@ function beastJoue(b){const sp=mTuiles.BEASTS[b.sp],fits=(x,y)=>beastFits(b,x,y)
     if(b.hunt>0&&cheb(b,ET.G.px,ET.G.py)<=1){b.fuse=mBase.rnd(2,3);
       if(beastVisible(b)){mGeneration.sayMore('La mine s’arme !','warn');mSons.SFX.spot();}return dcoupDe(b,sp);}}
   // il s'écarte ; acculé, il se bat
-  if(sp.recul&&b.hunt>0&&b.sees&&cheb(b,ET.G.px,ET.G.py)<=sp.recul){const x0=b.x,y0=b.y;stepAway(b,fits);
+  if(sp.recul&&b.hunt>0&&b.sees&&cheb(b,ET.G.px,ET.G.py)<=sp.recul){const x0=b.x,y0=b.y;ACC.stepAway(b,fits);
     if(b.x!==x0||b.y!==y0)return dpasDe(b,sp);}
   // entre deux jets, il tient sa distance
   if(sp.glu&&b.hunt>0&&b.sees&&cheb(b,ET.G.px,ET.G.py)<=sp.glu&&cheb(b,ET.G.px,ET.G.py)>1&&mVisionDeplacementForage.los(b.x,b.y,ET.G.px,ET.G.py)){
     glue(b,sp);return dcoupDe(b,sp)*(sp.cadence||3);}
   // sentinelle et artilleur : ils tirent dès qu'ils sont à portée, et le temps du tir tient lieu de cadence
   if(sp.laser&&b.hunt>0&&b.sees&&cheb(b,ET.G.px,ET.G.py)<=sp.laser&&mVisionDeplacementForage.los(b.x,b.y,ET.G.px,ET.G.py)){
-    hurtRobot(b,sp,{laser:1});return dcoupDe(b,sp);}
+    ACC.hurtRobot(b,sp,{laser:1});return dcoupDe(b,sp);}
   if(b.hunt>0&&nearRobot(b)){if(sp.bloque&&!b.tient){b.tient=1;
     if(beastVisible(b)){mGeneration.sayMore(`${LeNom(sp)} agrippe ${ET.NOM_FOREUSE} : il ne peut plus se déplacer tant que l’ennemi le tient.`,'warn');mSons.SFX.blocked();
-    }}hurtRobot(b);return dcoupDe(b,sp);}
+    }}ACC.hurtRobot(b);return dcoupDe(b,sp);}
   if(b.hunt>0&&b.sees)chaseStep(b,distCarte(mouille,sp.vol),fits);
   else if(b.hunt>0&&b.search>0)searchStep(b,fits,ET.DC,mouille);        // fouille autour du dernier point connu
   // vers la dernière position connue ; sans position connue il n'a plus rien à suivre (le battement lui ôtera la chasse)
@@ -898,7 +902,7 @@ function survieTick(wait){const st=ET.G.st;if(!st||ET.G.over)return;fuelInit(st)
   if(wait)ET.G.reposT=ET.G.turn;
   if(st.fuel<=0){st.vieT=0;st.secT=(st.secT||0)+1;
     if(st.secT>=mBase.REGLES.SEC_PERTE_BAT){st.secT=0;st.secN=(st.secN||0)+1;st.vie-=1;
-      if(typeof mRendu.addFx==='function')mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-1',col:ET.PAL['4'],dur:750});
+      if(typeof ACC.addFx==='function')ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-1',col:ET.PAL['4'],dur:750});
       if(st.vie<=0&&mortForeuse({fuel:1}))mGeneration.sayMore('FUEL : 0. COQUE : 0. UNITÉ PERDUE.','warn');}
     return;}
   st.secT=0;
@@ -910,7 +914,7 @@ function fuelDescente(){const st=ET.G.st;fuelInit(st);const g=fuelPose(st,st.fue
   if(g>0)mGeneration.sayMore(`FUEL : +${g} RÉCUPÉRÉ DANS LE PUITS. RÉSERVE : ${Math.floor(st.fuel)}/${st.fuelMax}.`,'good');}
 // Coup de foreuse : consomme de l'énergie ; refusé si la réserve est insuffisante
 function spend(){const c=coutE(ET.G.st.cout);if(ET.G.st.energie<c){mGeneration.say(`Énergie insuffisante pour frapper (${Math.floor(ET.G.st.energie)}/${c}). Attendez qu’elle se recharge.`,'warn');
-  mSons.SFX.blocked();mRendu.render();return false;}ET.G.st.energie-=c;return true;}
+  mSons.SFX.blocked();ACC.render();return false;}ET.G.st.energie-=c;return true;}
 const TRACK_LIFE=10;   // tours avant que la trace des chenilles ait disparu (5 jusqu'au 25 novembre 2026)
 // Bande : chaque cafar reste à PACK_R cases au plus du centre de son groupe, sinon il y revient.
 // Hors chasse, la bande voyage vers un point accessible tiré au hasard, s'y arrête PACK_PAUSE tours, puis repart.
@@ -962,8 +966,8 @@ function raiseAlarm(b){const sp=mTuiles.BEASTS[b.sp];let n=0;
   // le cri transmet la position de la foreuse
   for(const o of ET.G.beasts)if(o!==b&&Math.max(Math.abs(o.x-b.x),Math.abs(o.y-b.y))<=ALARM_R){if(!o.hunt){n++;alerte(o);}o.hunt=1;spot(o);}
   for(const a of (ET.G.animals||[]))if(Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))<=ALARM_R){if(!a.aware){n++;alerte(a);}a.aware=1;spot(a);}
-  if(beastVisible(b)||n){mRendu.addFx({kind:'num',x:b.x,y:b.y,txt:'!',col:ET.PAL['3'],dur:900});mSons.SFX.screech();
+  if(beastVisible(b)||n){ACC.addFx({kind:'num',x:b.x,y:b.y,txt:'!',col:ET.PAL['3'],dur:900});mSons.SFX.screech();
     mGeneration.sayMore(`Un cafar pousse un cri d’alerte${n?` : ${n} ennemi${n>1?'s':''} alerté${n>1?'s':''}`:''} !`,'warn');}}
 function bleed(x,y){mRendu.gore(x,y);}   // plus de tache de sang : étincelles et débris (10-rendu)
-return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,voitForeuse,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,stepAway,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,OUVR_ALERTE,OUVR_RECIDIVE,OUVR_PART,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrAlerte,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrProvoque,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,hurtRobot,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,ALARM_R,raiseAlarm,bleed};
+return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,OUVR_ALERTE,OUVR_RECIDIVE,OUVR_PART,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrAlerte,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,ALARM_R,bleed};
 });

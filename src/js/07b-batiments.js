@@ -1,5 +1,7 @@
 NP.module('batiments',function(NP,ET,ACC){
-Object.assign(NP.m.batiments,{batiTuile,formePiece,mdlPrepare,mdlTirage,accretion,distBati,boucles,amenager,entrees,cibles_cav,batiments,mdlMachines,mdlRemplit,boucher,siteAuFond,verrous,petites,secrets,chercheSecrets});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.batiments=batiments;
+Object.assign(NP.m.batiments,{batiTuile,formePiece,mdlPrepare,mdlTirage,accretion,distBati,boucles,amenager,entrees,cibles_cav,mdlMachines,mdlRemplit,boucher,siteAuFond,verrous,petites,secrets,chercheSecrets});
 const mBase=NP.m.base,mMachines=NP.m.machines,mVisionDeplacementForage=NP.m.visionDeplacementForage,mGeneration=NP.m.generation,mModules=NP.m.modules,mFaune=NP.m.faune,mReglages=NP.m.reglages,mTunnels=NP.m.tunnels,mCavernes=NP.m.cavernes,mArtefacts=NP.m.artefacts,mGroupes=NP.m.groupes,mTuiles=NP.m.tuiles,mObjets=NP.m.objets,mSons=NP.m.sons,mSouris=NP.m.souris,mRendu=NP.m.rendu;
 /* ---------- Bâtiments ----------
    18 novembre 2026 : les tuiles (mur, sol, porte, pilier). 19 novembre 2026 : le générateur, par accrétion (idée de Brogue,
@@ -326,9 +328,9 @@ function batiments(){ET.BATI_DER=null;
       for(const S of strs){S.entrees=entrees(B,S,t,atteint,enf?dE:null,cav);if(!S.entrees.length)ok=false;
         for(const e of S.entrees){t[e.c]=mBase.DOOR;if(mGeneration.blocks(t[e.o]))t[e.o]=mBase.GROUND;}}   // la porte, et l'amorce du couloir d'entrée
       // cavernes : un petit boyau de chaque porte à la caverne la plus proche
-      if(ok&&cav&&!mCavernes.reliePortes(t,B,strs)&&essai<nEssais-1)ok=false;
+      if(ok&&cav&&!ACC.reliePortes(t,B,strs)&&essai<nEssais-1)ok=false;
       // le réseau de tunnels d'abord ; s'il n'a pas trouvé de passage, on recommence (au dernier essai, connect perce tout droit)
-      else if(ok&&enf&&!cav&&!mTunnels.tunnels(t,B,strs,dE)&&essai<nEssais-1)ok=false;
+      else if(ok&&enf&&!cav&&!ACC.tunnels(t,B,strs,dE)&&essai<nEssais-1)ok=false;
       if(ok)mGeneration.connect(t);
       if(ok&&mGeneration.connectedAll(t)){
         ET.G.batis=strs.map(S=>({style:S.st.n,pieces:S.pieces.filter(p=>p.g!=='couloir').length,cases:S.emprise,entrees:S.entrees.map(e=>[e.x,e.y])}));
@@ -462,7 +464,7 @@ function secrets(B,strs){const n=ET.GEN.sSecrets||0,t=ET.G.t,out=[];ET.G.secrets
    pouvait longer une porte dérobée sans aucune chance de la voir. */
 const SECRET_P={bouge:.15,arret:.35};
 function chercheSecrets(arret){const r=ET.G.st.detec||3,p=arret?SECRET_P.arret:SECRET_P.bouge;let np=0,nq=0;
-  const marque=(x,y,i)=>{ET.G.seen[i]=1;mRendu.addFx({kind:'num',x,y,txt:'!',col:'#ffffff',dur:900});};
+  const marque=(x,y,i)=>{ET.G.seen[i]=1;ACC.addFx({kind:'num',x,y,txt:'!',col:'#ffffff',dur:900});};
   for(let y=Math.max(0,ET.G.py-r);y<=Math.min(ET.H-1,ET.G.py+r);y++)for(let x=Math.max(0,ET.G.px-r);x<=Math.min(ET.W-1,ET.G.px+r);x++){
     const i=mBase.idx(x,y);if(Math.hypot(x-ET.G.px,y-ET.G.py)>r)continue;
     // une porte dérobée
@@ -478,5 +480,5 @@ function chercheSecrets(arret){const r=ET.G.st.detec||3,p=arret?SECRET_P.arret:S
   const quoi=np?'une porte dérobée':'un piège';
   if(typeof mSouris.stopRest==='function'&&ET.REST)mSouris.stopRest('Repos interrompu : '+quoi+'.');
   if(typeof mSouris.stopTravel==='function'&&ET.TRAV)mSouris.stopTravel('Trajet interrompu : '+quoi+'.');}
-return {batiTuile,STYLES,D4,formePiece,MDL_SOL,mdlPrepare,mdlTirage,accretion,distBati,boucles,GOUFFRES_INT,amenager,entrees,cibles_cav,batiments,mdlMachines,mdlRemplit,boucher,siteAuFond,CLE_LOIN,CLE_MAX,verrous,petites,secrets,SECRET_P,chercheSecrets};
+return {batiTuile,STYLES,D4,formePiece,MDL_SOL,mdlPrepare,mdlTirage,accretion,distBati,boucles,GOUFFRES_INT,amenager,entrees,cibles_cav,mdlMachines,mdlRemplit,boucher,siteAuFond,CLE_LOIN,CLE_MAX,verrous,petites,secrets,SECRET_P,chercheSecrets};
 });

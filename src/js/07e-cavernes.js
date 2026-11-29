@@ -1,5 +1,7 @@
 NP.module('cavernes',function(NP,ET,ACC){
-Object.assign(NP.m.cavernes,{secteurs,caForme,cavernes,cvBilan,reliePortes});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.reliePortes=reliePortes;
+Object.assign(NP.m.cavernes,{secteurs,caForme,cavernes,cvBilan});
 const mGeneration=NP.m.generation,mBase=NP.m.base,mBatiments=NP.m.batiments,mReglages=NP.m.reglages,mFaune=NP.m.faune;
 /* ---------- Réseau de cavernes (21 novembre 2026, refait le même jour) ----------
    Recette « cavernes » : tout est sous roche. La carte est d'abord découpée en SECTEURS (cavernes, bâti, roche pleine) ; les
@@ -55,7 +57,7 @@ function caForme(a,f,nz){
     boite*=Math.max(.4,Math.min(2.5,a/Math.max(1,cells.length)));}
   return {w,h,cells:cells.map(c=>[c%w,(c/w)|0])};}
 function cavernes(t){
-  const N=ET.W*ET.H,z=new Uint8Array(N).fill(1);t.fill(mBase.MOUNT);
+  const N=ET.W*ET.H,z=new Uint8Array(N).fill(1);t.fill(mBase.MOUNT);ACC.etape("roche",t);
   const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),ech=Math.max(.3,Math.min(1,N/6144)),   // les tailles du menu sont en cases ; sur une carte plus petite que la taille 4 elles sont réduites en proportion
     part=borne(mReglages.autour('cvPart',.08)/100,.08,.62),cible=N*part,ec=borne(Math.round(ET.GEN.cvEcart||3),1,8),f=borne((ET.GEN.cvForme??50)/100,0,1),
     taille=Math.max(16,mReglages.autour('cvTaille',.15)*ech),nb=borne(Math.round(cible/taille),1,30),surf=borne(mReglages.autour('cvSurf',.1)/100,.03,.45);
@@ -80,7 +82,7 @@ function cavernes(t){
         for(let dy=-ec;dy<=ec;dy++)for(let dx=-ec;dx<=ec;dx++){const p=X+dx,q=Y+dy;if(p>=0&&q>=0&&p<ET.W&&q<ET.H)occ[mBase.idx(p,q)]=1;}}
       const mx=sx/cells.length,my=sy/cells.length;let c0=liste[0],cd=1e9;   // la case de la caverne la plus proche de son centre
       for(const i of liste){const d=Math.hypot(i%ET.W-mx,((i/ET.W)|0)-my);if(d<cd){cd=d;c0=i;}}
-      cen.push([c0%ET.W,(c0/ET.W)|0]);cav.push(liste);tot+=liste.length;}}
+      cen.push([c0%ET.W,(c0/ET.W)|0]);cav.push(liste);tot+=liste.length;ACC.etape("caverne",t,cen);}}
   if(!cen.length){const x=ET.W>>1,y=ET.H>>1;const liste=[];for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){ouvre(x+dx,y+dy);lab[mBase.idx(x+dx,y+dy)]=1;liste.push(mBase.idx(x+dx,y+dy));}cen.push([x,y]);cav.push(liste);tot=liste.length;}
   // complément : les cavernes grossissent par leurs bords, dans leurs secteurs et sans s'approcher d'une autre, jusqu'à la surface demandée
   {const loin=(x,y,id)=>{for(let dy=-ec;dy<=ec;dy++)for(let dx=-ec;dx<=ec;dx++){const p=x+dx,q=y+dy;if(p<0||q<0||p>=ET.W||q>=ET.H)continue;const l=lab[mBase.idx(p,q)];if(l&&l!==id)return false;}return true;};
@@ -91,7 +93,7 @@ function cavernes(t){
         if(n8>=(vide?1:f<.5?3:2)&&Math.random()<(vide?.5:.06+.8*Math.pow(ng(x,y),2))&&loin(x,y,id))plus.push([i,id]);}   // le bruit fait pousser des lobes plutôt qu'un bord régulier
       if(!plus.length){vide++;continue;}vide=0;plus.sort(()=>Math.random()-.5);
       for(const [i,id] of plus){if(tot>=cible)break;t[i]=mBase.GROUND;z[i]=0;lab[i]=id;cav[id-1].push(i);tot++;}}}
-  ET.CVT.nbPose=cen.length;
+  ET.CVT.nbPose=cen.length;ACC.etape("complément",t,cen);
   // boyau : chemin le moins cher dans un bruit, du bord de la caverne `ka` jusqu'à la première case qui vérifie `but` ; la
   // sinuosité règle le poids du bruit ; traverser un secteur bâti coûte cher (la place est pour les bâtiments)
   const sinu=borne((ET.GEN.cvSinu??50)/100,0,1),nz=mGeneration.noise(mBase.SZ(5,2)),bruit=new Float32Array(N);
@@ -108,17 +110,17 @@ function cavernes(t){
   const dans=[0],reste=cen.map((_,i)=>i).slice(1),arcs=[];
   while(reste.length){let bi=-1,bj=-1,bd=1e9;for(const i of dans)for(const j of reste){const d=Math.hypot(cen[i][0]-cen[j][0],cen[i][1]-cen[j][1]);if(d<bd){bd=d;bi=i;bj=j;}}
     arcs.push([bi,bj]);dans.push(bj);reste.splice(reste.indexOf(bj),1);}
-  for(const [i,j] of arcs){boyau(i,c=>lab[c]===j+1,largeur());}
+  ACC.etape("centres",t,cen);for(const [i,j] of arcs){boyau(i,c=>lab[c]===j+1,largeur());ACC.etape("boyau",t,cen);}
   const nbBoucles=Math.round(mReglages.autour('cvBoyaux',.2));
   for(let k=0;k<nbBoucles&&cen.length>2;k++){const i=mBase.rnd(0,cen.length-1);let bj=-1,bd=1e9;
     for(let j=0;j<cen.length;j++){if(j===i||arcs.some(a=>(a[0]===i&&a[1]===j)||(a[0]===j&&a[1]===i)))continue;const d=Math.hypot(cen[i][0]-cen[j][0],cen[i][1]-cen[j][1]);if(d<bd){bd=d;bj=j;}}
-    if(bj>=0){arcs.push([i,bj]);boyau(i,c=>lab[c]===bj+1,largeur());}}
+    if(bj>=0){arcs.push([i,bj]);boyau(i,c=>lab[c]===bj+1,largeur());ACC.etape("boucle",t,cen);}}
   // culs-de-sac : un boyau parti d'une caverne vers un point de roche pleine, à 8 à 18 cases
   for(let k=0,n=Math.round(mReglages.autour('cvCuls',.25));k<n;k++){const ka=mBase.rnd(0,cen.length-1);
     for(let e=0;e<25;e++){const c=cav[ka][mBase.rnd(0,cav[ka].length-1)],a=Math.random()*6.283,L=mBase.SZ(mBase.rnd(8,18),5),
         x=Math.round(c%ET.W+Math.cos(a)*L),y=Math.round(((c/ET.W)|0)+Math.sin(a)*L);
       if(x<3||y<3||x>=ET.W-3||y>=ET.H-3)continue;const b=mBase.idx(x,y);if(!z[b]||occ[b]||ET.SECT[b]===1)continue;
-      boyau(ka,c=>c===b,1);break;}}
+      boyau(ka,c=>c===b,1);ACC.etape("impasse",t,cen);break;}}
   ET.ZINFO={f:()=>0,cut:0,forme:'cavernes'};
   return z;}
 // Ce que la carte a donné, à comparer à ce qui était visé : part de cavernes, nombre de cavernes, bâtiments, surface bâtie.
@@ -143,5 +145,5 @@ function reliePortes(t,B,strs){
     for(let c=fin;c>=0&&c!==e.o;c=from[c]){if(t[c]===mBase.MOUNT){t[c]=mBase.GROUND;tun[c]=1;n++;}}
     if(mGeneration.blocks(t[e.o])||t[e.o]===mBase.MOUNT){t[e.o]=mBase.GROUND;tun[e.o]=1;n++;}}
   ET.G.tun=tun;ET.G.tunN=n;ET.G.tunS=0;return true;}
-return {CV_DISPO,secteurs,caForme,cavernes,cvBilan,reliePortes};
+return {CV_DISPO,secteurs,caForme,cavernes,cvBilan};
 });

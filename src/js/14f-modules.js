@@ -196,7 +196,7 @@ function mdlTaille(w,h){const o=mdlCourant();if(!o)return;w=Math.max(MDL_MIN,Mat
   o.w=w;o.h=h;o.t=t;o.m=m;mdlChange();}
 function openModules(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();if(ET.MDL_ED.i>=ET.MODULES.length)ET.MDL_ED.i=0;
   mBase.$('mdlMsg').textContent='';mdlTout();mBase.$('modules').hidden=false;mBase.$('modules').querySelector('.mcard').focus();}
-function closeModules(){mBase.$('modules').hidden=true;mBase.$('mdlBtn').focus();mRendu.render();}
+function closeModules(){mBase.$('modules').hidden=true;mBase.$('mdlBtn').focus();ACC.render();}
 if(typeof document!=='undefined'&&mBase.$('mdlBtn')){
   mBase.$('mdlBtn').onclick=openModules;mBase.$('mdlClose').onclick=closeModules;
   mBase.$('modules').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('modules'))closeModules();});

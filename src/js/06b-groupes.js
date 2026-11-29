@@ -197,7 +197,7 @@ mBase.$('life').addEventListener('click',e=>{const b=e.target.closest('button');
     mArtefacts.saveArtefacts();buildLife();}}});
 function openGroupes(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();buildGroupes();mBase.$('groupes').hidden=false;
   mBase.$('groupes').querySelector('.mcard').focus();}
-function closeGroupes(){mBase.$('groupes').hidden=true;mBase.$('grBtn').focus();mRendu.render();}
+function closeGroupes(){mBase.$('groupes').hidden=true;mBase.$('grBtn').focus();ACC.render();}
 mBase.$('grBtn').onclick=openGroupes;mBase.$('grClose').onclick=closeGroupes;
 mBase.$('groupes').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('groupes'))closeGroupes();});
 mBase.$('grEdit').addEventListener('change',e=>{const t=e.target,g=ET.GROUPES.liste[ET.GR_SEL],f=t.dataset.f,r=t.closest('.gm');if(!g||!f)return;

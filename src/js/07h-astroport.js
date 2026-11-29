@@ -22,8 +22,8 @@ const num4=n=>String(n).padStart(4,'0'),num2=n=>String(n).padStart(2,'0');
 // modèle d'une ancienne unité selon son numéro (accordé aux journaux de TEXTES_N1 : F.087 mkI, F.211 mkII, F.302 / F.376 / F.455 mkIII)
 const epvMk=n=>n<150?'mkI':n<300?'mkII':n<456?'mkIII':'mkIV';
 const epvHash=(x,y)=>{let h=(x*73856093)^(y*19349663);h=Math.imul(h^(h>>>13),1274126177);return (h^(h>>>16))>>>0;};
-// le niveau en cours de génération est-il l'Astroport ? (recette du niveau 1, avec le vaisseau)
-const astroRec=()=>ET.GEN.recette===mBase.RECETTE_NIV(1)&&!ET.SANS_VAISSEAU;
+// Les briques de l'Astroport ne se posent que sur une carte avec vaisseau (une carte d'essai sans vaisseau n'a pas de fosses).
+const avecVaisseau=()=>!ET.SANS_VAISSEAU;
 // cases d'une grille de modèle : [gx, gy, lettre]
 const epvCases=g=>{const l=[];g.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')l.push([x,y,c]);}));return l;};
 // brèches d'une épave éventrée (toujours les mêmes pour un modèle, pour que dessin et terrain concordent) : la trappe, plus une
@@ -159,6 +159,12 @@ function astroportFin(){if(!ET.G.epaves||!ET.G.epaves.length)return;const t=ET.G
     else if(e.etat==='s'){const d=c.find(([,ch])=>ch==='D');
       if(d&&(Math.random()<.5||(!boites&&e===scel[scel.length-1]))){t[d[0]]=mBase.TERMINAL;ET.G.art[d[0]]={boite:k};e.boite=d[0];boites++;}}});}
 
+/* Les briques de l'Astroport (refonte du 29 novembre 2026). La ligne du niveau 1 (NIVEAUX, 00-base) les cite dans l'ordre ; un autre
+   niveau peut les reprendre. Contrôle : la brique des fosses doit laisser la fosse du vaisseau et au moins une épave. */
+mBase.brique('fosses-epaves',{nom:'Fosses d’atterrissage et épaves',moment:'terrain',si:avecVaisseau,pose:()=>astroport(),
+  controle:()=>!!(ET.G.fosses&&ET.G.epaves)});
+mBase.brique('butin-epaves',{nom:'Butin des épaves, enregistreurs de bord',moment:'mobilier',si:avecVaisseau,pose:()=>astroportFin()});
+mBase.brique('fablab-garanti',{nom:'Un FABLAB au moins',moment:'machines',si:avecVaisseau,pose:()=>{}});   // lue par 07f (machines)
 /* ---------- Lecture ---------- */
 // notre vaisseau, pris pour une épave en fin de niveau (14l, n1Fin), n'est pas une épave pour la fiche ni pour le forage
 const epaveA=i=>{const e=ET.G&&ET.G.epI&&ET.G.epI[i]!=null?ET.G.epaves[ET.G.epI[i]]:null;return e&&!e.notre?e:null;};
@@ -178,5 +184,5 @@ function epaveFiche(i){const e=epaveA(i),F=e?ET.G.fosses[e.fosse]:fosseA(i);
 function epaveBoite(k){const e=ET.G.epaves[k];if(!e)return ['ENREGISTREUR','DONNÉES ILLISIBLES.'];const n=mBase.rnd(800,12000);
   return [epNom(e)+' — ENREGISTREUR',[`LARGAGE UNITÉ F.${num4(e.num)} ${epvMk(e.num)} : CONFORME.`,'ATTENTE RETOUR UNITÉ.','ATTENTE RETOUR UNITÉ.',
     `[${n.toLocaleString('fr-FR')} ENTRÉES IDENTIQUES]`,'DÉCOUPE DÉTECTÉE SUR COQUE. ATTENTE RETOUR UNITÉ.'].join('\n')];}
-return {EPV_ETATS,num4,num2,epvMk,epvHash,astroRec,epvCases,EPV_BRECHE,EPV_GARDE,epvBreche,epvGarde,epvOublie,epvImage,epmImage,epTuile,mdlExt,MDL_SOL_EXT,astroport,astroEpave,astroModule,astroportFin,epaveA,fosseA,epNom,epaveFiche,epaveBoite};
+return {EPV_ETATS,num4,num2,epvMk,epvHash,epvCases,EPV_BRECHE,EPV_GARDE,epvBreche,epvGarde,epvOublie,epvImage,epmImage,epTuile,mdlExt,MDL_SOL_EXT,astroport,astroEpave,astroModule,astroportFin,epaveA,fosseA,epNom,epaveFiche,epaveBoite};
 });

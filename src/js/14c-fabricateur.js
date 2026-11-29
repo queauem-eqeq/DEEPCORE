@@ -107,7 +107,7 @@ function fabSel(n){if(n===ET.FAB_SEL)return;ET.FAB_SEL=n;
 function fabOpen(i){if(ET.TRAV)mSouris.stopTravel();if(ET.EXPL)mSouris.stopExplore();ET.FAB_CASE=i;ET.FAB_SEL=0;
   mBase.$('fabMsg').textContent=fabListe(i).length?'Choisissez un objet : Entrée ou clic pour le fabriquer.':'Aucun plan connu : le FABLAB ne sait rien produire. Les plans s’obtiennent aux terminaux : ENCODAGE → BLUEPRINT.';
   fabBuild();mBase.$('fabric').hidden=false;mBase.$('fabric').querySelector('.mcard').focus();mSons.SFX.spot();}
-function fabClose(){mBase.$('fabric').hidden=true;ET.FAB_CASE=-1;mRendu.render();}
+function fabClose(){mBase.$('fabric').hidden=true;ET.FAB_CASE=-1;ACC.render();}
 function fabFais(n){const l=fabListe(ET.FAB_CASE),k=l[n];if(!k||ET.G.over)return;ET.FAB_SEL=n;const p=FAB_PRIX[k],m=ET.G.st.matiere||0;
   if(m<p){mBase.$('fabMsg').textContent=`Matière {µ} insuffisante : ${mInventaire.ITEMS[k].n} en demande ${p}, la réserve est de ${m}.`;
     mSons.SFX.blocked();fabBuild();return;}
@@ -120,8 +120,8 @@ function fabFais(n){const l=fabListe(ET.FAB_CASE),k=l[n];if(!k||ET.G.over)return
   else (ET.G.items[c]=ET.G.items[c]||[]).push(k);
   mInventaire.sacFix();ET.SAC_H='';ET.INV_H='';mVisionDeplacementForage.pass(FAB_DUREE);mVisionDeplacementForage.computeFOV();
   mBase.$('fabMsg').textContent=`${mInventaire.ITEMS[k].n} fabriqué${mInventaire.ITEMS[k].f?'e':''}${mInventaire.ITEMS[k].pl?'s':''}.`+(place?'':` Inventaire plein : l’objet est au sol${c===ici?', sous '+ET.NOM_FOREUSE+'':', à côté'}.`);
-  if(ET.G.over&&ET.G.over.dead){fabClose();mVisionDeplacementForage.dead();return;}
-  fabBuild();mRendu.render();}
+  if(ET.G.over&&ET.G.over.dead){fabClose();ACC.dead();return;}
+  fabBuild();ACC.render();}
 /* Clavier : flèches, Z/S, ou le pavé numérique (8 et 2 montent et descendent, 5 ou Entrée fabrique, 22 novembre 2026).
    Les chiffres du haut du clavier (1 à 9) choisissent directement l'objet de ce numéro. */
 function fabKey(ev){const l=fabListe(ET.FAB_CASE),c=ev.code||'',np=c.startsWith('Numpad');

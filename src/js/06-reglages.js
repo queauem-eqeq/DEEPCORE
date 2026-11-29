@@ -323,14 +323,14 @@ function mondeOpen(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest
 // Fenêtre Life : la faune, sortie du menu Monde le 18 novembre 2026
 function lifeOpen(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();ET.LIFE_NIV=mBase.nivBorne(ET.G&&ET.G.niv);mGroupes.buildLife();
   mBase.$('faune').hidden=false;mBase.$('faune').querySelector('.mcard').focus();}
-function lifeClose(){mBase.$('faune').hidden=true;mBase.$('lifeBtn').focus();mRendu.render();}
+function lifeClose(){mBase.$('faune').hidden=true;mBase.$('lifeBtn').focus();ACC.render();}
 mBase.$('lifeBtn').onclick=lifeOpen;mBase.$('lfClose').onclick=lifeClose;
 mBase.$('faune').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('faune'))lifeClose();});
-function mondeClose(){mBase.$('monde').hidden=true;mBase.$('mondeBtn').focus();mRendu.render();}
+function mondeClose(){mBase.$('monde').hidden=true;mBase.$('mondeBtn').focus();ACC.render();}
 mBase.$('mondeBtn').onclick=mondeOpen;mBase.$('mdClose').onclick=mondeClose;mBase.$('mdSave').onclick=mondeSave;mBase.$('mdDel').onclick=mondeDel;
 mBase.$('mdSel').addEventListener('change',e=>mondeCharge(e.target.value));
 // les réglages en cours, tels quels
-mBase.$('essaiBtn').onclick=()=>{mBase.$('monde').hidden=true;mSons.unlock();mSons.SFX.start();mGeneration.newGame();ET.started=true;mBase.$('overlay').hidden=true;mRendu.render();};
+mBase.$('essaiBtn').onclick=()=>{mBase.$('monde').hidden=true;mSons.unlock();mSons.SFX.start();mGeneration.newGame();ET.started=true;mBase.$('overlay').hidden=true;ACC.render();};
 mBase.$('mdNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mondeSave();}});
 mBase.$('monde').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('monde'))mondeClose();});
 return {rowsOf,curCanvas,phaseCurseur,buildCursor,GEN_LBL,GEN_SUM,METHODS,STYLES_LBL,R_STYLE,R_PIECES,R_OUVERT,R_VERROUS,R_SECRETS,R_AIDE,MONDE_KEYS,AMB_DEF,AMB_MONDE,AMBIANCES,ambNom,ambMNom,ambDouble,R_AMB,ambiance,ambMonde,obtenuTxt,RECETTES,ENFOUI,recLignes,recBon,recDef,recRange,recPrend,hasardReglages,autour,setv,setTaille,saveGen,SOUS_ROCHE,GEN_VIS,SOL_LBL,setGen,setCA,setRel,caState,setS,persoAmb,APPLYING_AMB,ligneNum,buildStruct,buildGen,saveMondes,mdEsc,mondeDeRec,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,lifeOpen,lifeClose,mondeClose};

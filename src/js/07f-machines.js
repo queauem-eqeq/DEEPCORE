@@ -56,13 +56,13 @@ function machTick(){if(!ET.G.las||!ET.G.las.length||ET.G.over)return;ET.G.mt=(ET
   for(const [liste,fiches] of [[ET.G.beasts||[],mTuiles.BEASTS],[ET.G.animals||[],mTuiles.SPECIES]])for(const o of [...liste]){
     if(!liste.includes(o))continue;   // emporté par l'explosion d'une mine abattue plus tôt
     const pieds=liste===ET.G.beasts&&typeof mFaune.FOOT!=='undefined'?mFaune.FOOT:[[0,0]];if(!pieds.some(([dx,dy])=>lit[mBase.idx(o.x+dx,o.y+dy)]))continue;
-    o.hp=(o.hp??mGeneration.pvDe(fiches[o.sp]))-MACH_DM;if(ET.vis[mBase.idx(o.x,o.y)])mRendu.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+MACH_DM,col:ET.PAL['3'],dur:750});
+    o.hp=(o.hp??mGeneration.pvDe(fiches[o.sp]))-MACH_DM;if(ET.vis[mBase.idx(o.x,o.y)])ACC.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+MACH_DM,col:ET.PAL['3'],dur:750});
     if(o.hp<=0){liste.splice(liste.indexOf(o),1);mFaune.bleed(o.x,o.y);if(liste===ET.G.beasts&&typeof mObjets.butinMort==='function')mObjets.butinMort(o);
       else if(liste!==ET.G.beasts&&typeof ACC.jnDetruit==='function')ACC.jnDetruit(o,0);
       if(ET.vis[mBase.idx(o.x,o.y)])mGeneration.sayMore(`${mFaune.LeNom(fiches[o.sp])} est détruit par un laser.`,'good');
       if(liste===ET.G.beasts&&typeof mFaune.minePartie==='function')mFaune.minePartie(o);}}
-  if(lit[mBase.idx(ET.G.px,ET.G.py)]){ET.G.st.vie=Math.max(0,ET.G.st.vie-MACH_DM);mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+MACH_DM,col:ET.PAL['4'],dur:900});
-    mRendu.addFx({kind:'shake',amp:5,dur:220});
+  if(lit[mBase.idx(ET.G.px,ET.G.py)]){ET.G.st.vie=Math.max(0,ET.G.st.vie-MACH_DM);ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+MACH_DM,col:ET.PAL['4'],dur:900});
+    ACC.addFx({kind:'shake',amp:5,dur:220});
     mGeneration.sayMore(`Laser : −${MACH_DM} vie.`,'warn');mFaune.mortForeuse();}}
 // rendu des rayons allumés : cases pleines, sans transparence (consigne « pixel perfect »)
 // tuiles du Tile editor, groupe FX (22 novembre 2026) : laserV (vertical ; l'horizontal en est la rotation) et laserX (croix)
@@ -105,33 +105,33 @@ function socMaj(){for(const k in ET.G.soc||{}){const c=ET.G.circ[ET.G.soc[k]];if
   if(on!==c.on){c.on=on;
   circApplique(c);mGeneration.sayMore((on?'Socle alimenté : ':'Socle hors tension : ')+circTxt(c)+'.',on?'good':'warn');if(on)mSons.SFX.spot();}}}
 // la foreuse avance sur une machine. Renvoie 'go' si le pas peut se faire (pile poussée), sinon le coup est déjà joué.
-function machBump(nx,ny,dx,dy){const i=mBase.idx(nx,ny),v=ET.G.t[i],fin=d=>{ET.G.turn++;ET.G.msg=null;mVisionDeplacementForage.pass(d||100);mVisionDeplacementForage.computeFOV();mRendu.render();
-  if(ET.G.over&&ET.G.over.dead)mVisionDeplacementForage.dead();return 'stop';};
+function machBump(nx,ny,dx,dy){const i=mBase.idx(nx,ny),v=ET.G.t[i],fin=d=>{ET.G.turn++;ET.G.msg=null;mVisionDeplacementForage.pass(d||100);mVisionDeplacementForage.computeFOV();ACC.render();
+  if(ET.G.over&&ET.G.over.dead)ACC.dead();return 'stop';};
   if(v===mBase.LEVIER){const c=(ET.G.circ||[]).find(c=>c.k==='levier'&&c.c===i);if(!c)return fin();
-    if(c.on&&c.perm){mGeneration.say('Levier déjà actionné.');mSons.SFX.blocked();mRendu.render();return 'stop';}
+    if(c.on&&c.perm){mGeneration.say('Levier déjà actionné.');mSons.SFX.blocked();ACC.render();return 'stop';}
     c.on=c.on?0:1;ET.G.art[i]=c.on;circApplique(c);mSons.SFX.serrure();mGeneration.say('Levier actionné : '+circTxt(c)+'.','good');return fin();}
-  if(v===mBase.PILE){if(dx&&dy){mGeneration.say('Pile énergétique : elle ne se pousse pas en diagonale.');mSons.SFX.blocked();mRendu.render();return 'stop';}
+  if(v===mBase.PILE){if(dx&&dy){mGeneration.say('Pile énergétique : elle ne se pousse pas en diagonale.');mSons.SFX.blocked();ACC.render();return 'stop';}
     const tx=nx+dx,ty=ny+dy,j=mBase.idx(tx,ty),w=ET.G.t[j];
-    if(!pileLibre(j)){mGeneration.say('Pile énergétique : quelque chose l’empêche d’avancer.');mSons.SFX.blocked();mRendu.render();return 'stop';}
+    if(!pileLibre(j)){mGeneration.say('Pile énergétique : quelque chose l’empêche d’avancer.');mSons.SFX.blocked();ACC.render();return 'stop';}
     const p=ET.G.piles[i];delete ET.G.piles[i];ET.G.t[i]=p.sous;p.sous=w;ET.G.piles[j]=p;ET.G.t[j]=mBase.PILE;mSons.SFX.thud();
     mGeneration.say(ET.G.soc&&ET.G.soc[j]!=null?'La pile s’enclenche sur le socle.':''+ET.NOM_FOREUSE+' pousse la pile énergétique.','info');socMaj();
       machZone();return 'go';}
   if(v===mBase.CHARGEUR){const e=Object.entries(ET.G.piles||{}).find(([,p])=>p.ch===i);if(!e){mGeneration.say('Distributeur de pile : vide.');mSons.SFX.blocked();
-    mRendu.render();return 'stop';}
-    const [k,p]=e,de=+k;if(de===p.home){mGeneration.say('Distributeur de pile : la pile est déjà à côté de lui.');mSons.SFX.blocked();mRendu.render();return 'stop';}
-    if(!pileLibre(p.home)){mGeneration.say('Distributeur de pile : la place de la pile est occupée.');mSons.SFX.blocked();mRendu.render();return 'stop';}
+    ACC.render();return 'stop';}
+    const [k,p]=e,de=+k;if(de===p.home){mGeneration.say('Distributeur de pile : la pile est déjà à côté de lui.');mSons.SFX.blocked();ACC.render();return 'stop';}
+    if(!pileLibre(p.home)){mGeneration.say('Distributeur de pile : la place de la pile est occupée.');mSons.SFX.blocked();ACC.render();return 'stop';}
     delete ET.G.piles[de];ET.G.t[de]=p.sous;p.sous=ET.G.t[p.home];ET.G.piles[p.home]=p;ET.G.t[p.home]=mBase.PILE;mSons.SFX.serrure();
       mGeneration.say('Le distributeur rappelle la pile à côté de lui.','info');socMaj();machZone();return fin();}
-  if(v===mBase.STATION){if(ET.G.art[i]){mGeneration.say('Station de réparation : vide.');mSons.SFX.blocked();mRendu.render();return 'stop';}
+  if(v===mBase.STATION){if(ET.G.art[i]){mGeneration.say('Station de réparation : vide.');mSons.SFX.blocked();ACC.render();return 'stop';}
     ET.G.art[i]=1;const dv=Math.round(ET.G.st.vieMax-ET.G.st.vie),de=Math.round(ET.G.st.energieMax-ET.G.st.energie);ET.G.st.vie=ET.G.st.vieMax;
       ET.G.st.energie=ET.G.st.energieMax;
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+dv,col:ET.PAL['2'],dur:900});mRendu.addFx({kind:'soin',x:ET.G.px,y:ET.G.py,dur:900,gr:mRendu.fxGrains(9)});mSons.SFX.analyse();
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+dv,col:ET.PAL['2'],dur:900});ACC.addFx({kind:'soin',x:ET.G.px,y:ET.G.py,dur:900,gr:mRendu.fxGrains(9)});mSons.SFX.analyse();
     let n=0;for(const b of ET.G.beasts||[])if(!b.hunt&&Math.hypot(b.x-ET.G.px,b.y-ET.G.py)<=12&&!mTuiles.BEASTS[b.sp].mine&&!mFaune.aOuvrage(b)){b.hunt=1;mFaune.spot(b);n++;}
     mGeneration.say(`Station de réparation : +${dv} vie, +${de} énergie. Le vacarme s’entend de loin${n?` : ${n} ennemi${n>1?'s':''} vien${n>1?'nent':'t'} voir`:''}.`,'good');return fin(200);}
-  if(v===mBase.FABRIC){if(typeof mFabricateur.fabOpen==='function')mFabricateur.fabOpen(i);else{mGeneration.say('FABLAB.');mRendu.render();}return 'stop';}
-  if(v===mBase.GRILLE){mGeneration.say('Grille d’énergie : fermée. Son socle, tout près, attend une pile.');mSons.SFX.blocked();mRendu.render();return 'stop';}
+  if(v===mBase.FABRIC){if(typeof mFabricateur.fabOpen==='function')mFabricateur.fabOpen(i);else{mGeneration.say('FABLAB.');ACC.render();}return 'stop';}
+  if(v===mBase.GRILLE){mGeneration.say('Grille d’énergie : fermée. Son socle, tout près, attend une pile.');mSons.SFX.blocked();ACC.render();return 'stop';}
   if(v===mBase.TURRET||v===mBase.PYLON){mGeneration.say((v===mBase.TURRET?'Tourelle laser':'Croix laser')+' : '+ET.NOM_FOREUSE+' ne l’entame pas. Une charge sismique la détruit.');
-    mSons.SFX.blocked();mRendu.render();return 'stop';}
+    mSons.SFX.blocked();ACC.render();return 'stop';}
   return 'stop';}
 // une pile peut-elle venir sur cette case ? sol bâti ou naturel, libre de toute créature, d'objet, de clé et de site
 function pileLibre(j){const x=j%ET.W,y=(j/ET.W)|0,v=ET.G.t[j];
@@ -392,7 +392,7 @@ function machines(){ET.G.las=[];ET.G.lz={};ET.G.circ=[];ET.G.soc={};ET.G.piles={
   // le fabricateur : dans une pièce sans laser ; à défaut (petit complexe du niveau 1), n'importe où dans un bâtiment
   // Astroport (28 novembre 2026) : le dépôt de tri a toujours son FABLAB, dès que l'artefact est actif (même si la fenêtre LIFE ne
   // le permet pas au niveau 1)
-  const nFab=mAstroport.astroRec()&&ET.ARTEFACTS.fabric&&ET.ARTEFACTS.fabric.on?Math.max(1,fq('fabric',1)||0):fq('fabric',1);
+  const nFab=mBase.briqueActive('fablab-garanti')&&ET.ARTEFACTS.fabric&&ET.ARTEFACTS.fabric.on?Math.max(1,fq('fabric',1)||0):fq('fabric',1);
   for(let k=nFab;k>0;k--){let fait=false;for(const p of mel(pieces)){if(p.mach==='lasers'||p.mach==='croix')continue;
     if(pose(p,mBase.FABRIC,0,true)>=0){fait=true;break;}}
     if(!fait)for(const S of mel(strs)){for(const p of mel(S.pieces)){if(p.c.length>=6&&pose(p,mBase.FABRIC,0,true)>=0){fait=true;
@@ -408,8 +408,8 @@ function machines(){ET.G.las=[];ET.G.lz={};ET.G.circ=[];ET.G.soc={};ET.G.piles={
 function piegeTest(c){const p=(ET.G.pieges||[]).find(p=>p.on&&p.c===c);if(!p)return;p.on=0;
   const s=mTuiles.BEASTS.findIndex(b=>b.key==='cafar');let n=0;const bande=9000+((Math.random()*900)|0);
   p.f.forEach((i,k)=>{const x=i%ET.W,y=(i/ET.W)|0;ET.G.niche[p.n[k]]=2;if(s<0||mGeneration.blocks(ET.G.t[i])||mFaune.beastAt(x,y)||mFaune.animalAt(x,y)||(ET.G.px===x&&ET.G.py===y))return;
-    const b=mFaune.newBeast(s,x,y,bande,-1);b.hunt=1;b.nd=1;mFaune.spot(b);ET.G.beasts.push(b);n++;mRendu.addFx({kind:'alerte',o:b,dur:900});});
-  if(!n)return;mRendu.addFx({kind:'shake',amp:7,dur:300});if(typeof mSons.SFX!=='undefined')mSons.SFX.explode();
+    const b=mFaune.newBeast(s,x,y,bande,-1);b.hunt=1;b.nd=1;mFaune.spot(b);ET.G.beasts.push(b);n++;ACC.addFx({kind:'alerte',o:b,dur:900});});
+  if(!n)return;ACC.addFx({kind:'shake',amp:7,dur:300});if(typeof mSons.SFX!=='undefined')mSons.SFX.explode();
   mGeneration.sayMore(`Piège ! ${n} relais surgissent des murs.`,'warn');}
 
 /* ----- Vitrines : un seul lot (22 novembre 2026). G.choix [{c:[cases], on}] ; G.vit {case:1} pour le dessin du socle. ----- */

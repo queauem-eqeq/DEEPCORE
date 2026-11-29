@@ -1,5 +1,9 @@
 NP.module('tir',function(NP,ET,ACC){
-Object.assign(NP.m.tir,{tirDegs,tirMult,tirLignes,tirTrajet,tirRefus,tirCibles,tirStart,tirVers,tirCycle,tirStop,tirOk,tirNum,tirBlesse,tirFeu,tirTick,tirChanceTxt,tirDessin,tirFx,tirSide});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.tirBlesse=tirBlesse;
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.tirFeu=tirFeu;
+Object.assign(NP.m.tir,{tirDegs,tirMult,tirLignes,tirTrajet,tirRefus,tirCibles,tirStart,tirVers,tirCycle,tirStop,tirOk,tirNum,tirTick,tirChanceTxt,tirDessin,tirFx,tirSide});
 const mBase=NP.m.base,mSons=NP.m.sons,mTuiles=NP.m.tuiles,mInventaire=NP.m.inventaire,mObjets=NP.m.objets,mFaune=NP.m.faune,mVisionDeplacementForage=NP.m.visionDeplacementForage,mHacks=NP.m.hacks,mGeneration=NP.m.generation,mSouris=NP.m.souris,mRendu=NP.m.rendu,mReglages=NP.m.reglages,mTuilesEditables=NP.m.tuilesEditables;
 /* ---------- Arme de tir (28 novembre 2026, chantier « Survie », bloc D) ----------
    Voir docs/arbitrage-survie.md (section 4) et docs/conception-joueur.md (« Arme de tir »).
@@ -33,7 +37,7 @@ function tirMult(k){const v=tirVal(k);let m=Math.max(1,mVisionDeplacementForage.
 
 /* ----- Fiche : chiffres lisibles, pas de formule (l'utilisateur trouve les calculs illisibles) ----- */
 function tirLignes(d){const k=Object.keys(mInventaire.ITEMS).find(c=>mInventaire.ITEMS[c]===d)||'canon',v=mObjets.ITEM_VAL[k]||{};if(!ET.G||!ET.G.st)return [];
-  const [a,b]=tirDegs(k),L=[`DÉGÂTS : ${a}–${b}`,`ÉNERGIE : ${tirEnergie(k)}`,`PORTÉE : ${v.tport>0?v.tport+' CASES':'VUE'}`];
+  const [a,b]=tirDegs(k),L=[`DÉGÂTS : ${a}–${b}`,`ÉNERGIE : ${tirEnergie(k)}`,`MATIÈRE : ${mBase.REGLES.TIR_MATIERE}`,`PORTÉE : ${v.tport>0?v.tport+' CASES':'VUE'}`];
   if(v.tpre)L.push(`PRÉCISION : −${v.tpre}`);
   if(k==='lanceflamme')L.push(`BRÛLURE : ${v.tbrule} PAR BATTEMENT PENDANT ${v.tbruleBat} BATTEMENTS`);
   if(k==='canonglu')L.push(`ENGLUÉ : ${v.tglu} BATTEMENTS, CADENCE ÷ ${mFaune.TIR_GLU_X}`);
@@ -61,7 +65,7 @@ function tirRefus(x,y,k){k=k||tirArme();if(!ET.G||ET.G.over)return 'Impossible d
   if(x<0||y<0||x>=ET.W||y>=ET.H)return 'Hors de la carte.';
   if(x===ET.G.px&&y===ET.G.py)return 'Cible : l’unité elle-même. Tir refusé.';
   if(!ET.vis[mBase.idx(x,y)])return 'Cible hors de vue : tir impossible.';
-  if(!tirDansPortee(x,y,k))return `Cible hors de portée (${k==='canon'||!(tirVal(k).tport>0)?'portée de vue':tirVal(k).tport+' cases'}).`;
+  if(!tirDansPortee(x,y,k))return `Cible hors de portée (${!(tirVal(k).tport>0)?'portée de vue':tirVal(k).tport+' cases'}).`;
   const T=tirTrajet(x,y,k);if(!T.cases.some(([a,b])=>a===x&&b===y))return 'Ligne de tir obstruée.';
   return null;}
 
@@ -73,21 +77,22 @@ function tirCibles(){const l=[];for(const b of ET.G.beasts||[])if(ET.vis[mBase.i
 function tirStart(){if(!ET.G||ET.G.over||ET.PHASE||ET.VISEE||ET.drilling||!mBase.$('overlay').hidden)return;
   const k=tirArme(),c=tirEnergie(k);
   if(ET.TRAV)mSouris.stopTravel('Trajet interrompu.');if(ET.REST)mSouris.stopRest('Repos interrompu.');if(ET.EXPL)mSouris.stopExplore('Exploration interrompue.');
-  if(ET.G.st.energie<c){mGeneration.say(`Énergie insuffisante pour tirer (${Math.floor(ET.G.st.energie)}/${c}).`,'warn');mSons.SFX.blocked();mRendu.render();return;}
+  if(ET.G.st.energie<c){mGeneration.say(`Énergie insuffisante pour tirer (${Math.floor(ET.G.st.energie)}/${c}).`,'warn');mSons.SFX.blocked();ACC.render();return;}
+  if((ET.G.st.matiere||0)<mBase.REGLES.TIR_MATIERE){mGeneration.say(`Matière insuffisante pour tirer (${ET.G.st.matiere||0}/${mBase.REGLES.TIR_MATIERE}).`,'warn');mSons.SFX.blocked();ACC.render();return;}
   const l=tirCibles(),[dx,dy]=mInventaire.DEVANT[ET.G.face||'u'],t=l[0]||{x:Math.max(1,Math.min(ET.W-2,ET.G.px+dx)),y:Math.max(1,Math.min(ET.H-2,ET.G.py+dy))};
-  ET.TIR={x:t.x,y:t.y};ET.HOV=null;mGeneration.say(`${mInventaire.ITEMS[k].n} : choisissez la cible.`,'warn');mRendu.render();}
-function tirVers(x,y){if(!ET.TIR)return;x=Math.max(0,Math.min(ET.W-1,x));y=Math.max(0,Math.min(ET.H-1,y));if(x!==ET.TIR.x||y!==ET.TIR.y){ET.TIR.x=x;ET.TIR.y=y;mRendu.render();}}
+  ET.TIR={x:t.x,y:t.y};ET.HOV=null;mGeneration.say(`${mInventaire.ITEMS[k].n} : choisissez la cible.`,'warn');ACC.render();}
+function tirVers(x,y){if(!ET.TIR)return;x=Math.max(0,Math.min(ET.W-1,x));y=Math.max(0,Math.min(ET.H-1,y));if(x!==ET.TIR.x||y!==ET.TIR.y){ET.TIR.x=x;ET.TIR.y=y;ACC.render();}}
 function tirCycle(d){if(!ET.TIR)return;const l=tirCibles();if(!l.length)return;let i=l.findIndex(c=>c.x===ET.TIR.x&&c.y===ET.TIR.y);
   i=i<0?(d>0?0:l.length-1):(i+d+l.length)%l.length;tirVers(l[i].x,l[i].y);}
-function tirStop(m){ET.TIR=null;if(m)mGeneration.say(m);mRendu.render();}
+function tirStop(m){ET.TIR=null;if(m)mGeneration.say(m);ACC.render();}
 // valider : refus de géométrie → la visée reste ouverte ; sinon le tir part (ou échoue faute d'énergie) et la visée se ferme
-function tirOk(){if(!ET.TIR)return;const {x,y}=ET.TIR,r=tirRefus(x,y);if(r){mGeneration.say(r,'warn');mSons.SFX.blocked();mRendu.render();return;}tirFeu(x,y);}
+function tirOk(){if(!ET.TIR)return;const {x,y}=ET.TIR,r=tirRefus(x,y);if(r){mGeneration.say(r,'warn');mSons.SFX.blocked();ACC.render();return;}ACC.tirFeu(x,y);}
 
 /* ----- Le tir ----- */
 const TIR_NOM={canon:'Canon',lanceflamme:'Lance-flammes',canonglu:'Canon à glu',shotgun:'Shotgun',laser:'Laser'};
 const TIR_SON={canon:'tirCanon',lanceflamme:'tirFlamme',canonglu:'tirGlu',shotgun:'tirShot',laser:'tirLaser'};
 // un chiffre de dégâts qui apparaît quand le projectile arrive (del ms plus tard)
-function tirNum(x,y,txt,col,del,dur){const f={kind:'num',x,y,txt,col,dur:dur||750};mRendu.addFx(f);f.t0+=del||0;}
+function tirNum(x,y,txt,col,del,dur){const f={kind:'num',x,y,txt,col,dur:dur||750};ACC.addFx(f);f.t0+=del||0;}
 // blesse une créature ; true si elle est détruite (butin, journal de bord, RECYCLAGE, mine qui explose)
 function tirBlesse(o,dm,cr,del){const isB=(ET.G.beasts||[]).includes(o),sp=isB?mTuiles.BEASTS[o.sp]:mTuiles.SPECIES[o.sp];
   o.hp=(o.hp??mGeneration.pvDe(sp))-dm;if(ET.vis[mBase.idx(o.x,o.y)])tirNum(o.x,o.y,'-'+dm+(cr?'!':''),cr?ET.PAL['1']:ET.PAL['3'],del,cr?1000:750);
@@ -97,10 +102,11 @@ function tirBlesse(o,dm,cr,del){const isB=(ET.G.beasts||[]).includes(o),sp=isB?m
   return true;}
 const tirAlerte=(o,isB)=>{if(isB){if(!o.hunt)mFaune.alerte(o);o.hunt=1;mFaune.spot(o);}else{if(!o.aware)mFaune.alerte(o);o.aware=1;o.enraged=true;mFaune.spot(o);}};
 function tirFeu(tx,ty){if(!ET.G||ET.G.over||ET.PHASE)return false;const k=tirArme(),V=tirVal(k),why=tirRefus(tx,ty,k);
-  if(why){ET.TIR=null;mGeneration.say(why,'warn');mSons.SFX.blocked();mRendu.render();return false;}
+  if(why){ET.TIR=null;mGeneration.say(why,'warn');mSons.SFX.blocked();ACC.render();return false;}
   const cout=tirEnergie(k);
-  if(ET.G.st.energie<cout){ET.TIR=null;mGeneration.say(`Énergie insuffisante pour tirer (${Math.floor(ET.G.st.energie)}/${cout}).`,'warn');mSons.SFX.blocked();mRendu.render();return false;}
-  ET.TIR=null;ET.HOV=null;ET.G.st.energie-=cout;ET.G.turn++;ET.G.msg=null;mFaune.engage();mObjets.camoCasse();ET.lastAct='tir';ET.lastRun=false;
+  if(ET.G.st.energie<cout){ET.TIR=null;mGeneration.say(`Énergie insuffisante pour tirer (${Math.floor(ET.G.st.energie)}/${cout}).`,'warn');mSons.SFX.blocked();ACC.render();return false;}
+  if((ET.G.st.matiere||0)<mBase.REGLES.TIR_MATIERE){ET.TIR=null;mGeneration.say(`Matière insuffisante pour tirer (${ET.G.st.matiere||0}/${mBase.REGLES.TIR_MATIERE}).`,'warn');mSons.SFX.blocked();ACC.render();return false;}
+  ET.TIR=null;ET.HOV=null;ET.G.st.energie-=cout;ET.G.st.matiere-=mBase.REGLES.TIR_MATIERE;ET.G.turn++;ET.G.msg=null;mFaune.engage();mObjets.camoCasse();ET.lastAct='tir';ET.lastRun=false;
   {const dx=tx-ET.G.px,dy=ty-ET.G.py;ET.G.face=Math.abs(dx)>=Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u');}
   const T=tirTrajet(tx,ty,k),C=T.cases,occ=(x,y)=>{const b=mFaune.beastAt(x,y);return (b&&!mFaune.beastCache(b)?b:null)||mFaune.animalAt(x,y)||mObjets.baliseAt(x,y)||null;};
   // qui est touché, et où s'arrête le projectile
@@ -120,24 +126,24 @@ function tirFeu(tx,ty){if(!ET.G||ET.G.over||ET.PHASE)return false;const k=tirArm
     const ch=mFaune.hitChance(tirPrecision(k),sp.def+mFaune.terrModDe(sp,o.x,o.y));
     if(!sur&&!mFaune.roll(ch)){tirAlerte(o,isB);if(ET.vis[mBase.idx(o.x,o.y)])tirNum(o.x,o.y,'0','#8aa9a2',del);msgs.push(`${mFaune.leNom(sp)} esquive (${ch} %)`);continue;}
     const cr=sur||mFaune.roll(tirCritCh()),dm=Math.max(1,Math.round(mFaune.robotDeg()*f))*(cr?mBase.CRIT_X:1),tag=sur?'par surprise ':cr?'critique ':'';
-    if(tirBlesse(o,dm,cr,del)){abat++;msgs.push(`${mFaune.leNom(sp)} abattu${sp.fem?'e':''} (${tag}−${dm})`);continue;}
+    if(ACC.tirBlesse(o,dm,cr,del)){abat++;msgs.push(`${mFaune.leNom(sp)} abattu${sp.fem?'e':''} (${tag}−${dm})`);continue;}
     tirAlerte(o,isB);
     if(k==='lanceflamme'&&V.tbruleBat>0){o.brule=Math.max(o.brule||0,V.tbruleBat);o.bruleDm=V.tbrule||3;}
     if(k==='canonglu'&&V.tglu>0)o.glu=Math.max(o.glu||0,V.tglu);
     msgs.push(`${mFaune.leNom(sp)} ${tag}−${dm} PV (${o.hp}/${mGeneration.pvMax(o,sp)})${k==='lanceflamme'?', en feu':k==='canonglu'?', englué'+(sp.fem?'e':''):''}`);}
-  if(vict.length)mRendu.addFx({kind:'shake',amp:3,dur:140});
-  mRendu.addFx({kind:'tir',arme:k,ax:ET.G.px,ay:ET.G.py,bx:fin[0],by:fin[1],mur:!!T.mur,cases:k==='laser'?C.slice():null,
+  if(vict.length)ACC.addFx({kind:'shake',amp:3,dur:140});
+  ACC.addFx({kind:'tir',arme:k,ax:ET.G.px,ay:ET.G.py,bx:fin[0],by:fin[1],mur:!!T.mur,cases:k==='laser'?C.slice():null,
     dur:k==='laser'?380:k==='lanceflamme'?480:vol+260,vol,g:Math.random()*1000});
   (mSons.SFX[TIR_SON[k]]||mSons.SFX.coup)();
   mGeneration.say(`${TIR_NOM[k]} : ${msgs.length?msgs.join(' ; '):T.mur&&!vict.length?'le tir s’écrase sur l’obstacle':'aucune cible touchée'}.`,abat?'good':msgs.length?'warn':'');
   if(window.TIR_STATS){window.TIR_STATS.tirs++;window.TIR_STATS.energie+=cout;}
-  mVisionDeplacementForage.pass(mVisionDeplacementForage.DUR.coup);mVisionDeplacementForage.computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)mVisionDeplacementForage.dead();return true;}
+  mVisionDeplacementForage.pass(mVisionDeplacementForage.DUR.coup);mVisionDeplacementForage.computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return true;}
 // à chaque battement : la brûlure ronge, la glu sèche (appelée par battement, 09)
 function tirTick(){if(!ET.G||ET.G.over)return;
   for(const l of [ET.G.beasts,ET.G.animals])for(const o of [...(l||[])]){if(o.glu>0)o.glu--;
     if(o.brule>0){o.brule--;const vu=ET.vis[mBase.idx(o.x,o.y)],sp=(ET.G.beasts||[]).includes(o)?mTuiles.BEASTS[o.sp]:mTuiles.SPECIES[o.sp];
-      if(vu)mRendu.addFx({kind:'braise',x:o.x,y:o.y,dur:600,g:Math.random()*100});
-      if(tirBlesse(o,o.bruleDm||3,false,0)&&vu)mGeneration.sayMore(`${mFaune.LeNom(sp)} se consume.`,'good');}}}
+      if(vu)ACC.addFx({kind:'braise',x:o.x,y:o.y,dur:600,g:Math.random()*100});
+      if(ACC.tirBlesse(o,o.bruleDm||3,false,0)&&vu)mGeneration.sayMore(`${mFaune.LeNom(sp)} se consume.`,'good');}}}
 // fiche de survol d'une créature : chance de toucher au tir et états (12-souris)
 function tirChanceTxt(o,sp,x,y){if(!ET.G||!ET.G.st)return '';const k=tirArme(),ch=mFaune.hitChance(tirPrecision(k),sp.def+mFaune.terrModDe(sp,x,y)),r=tirRefus(x,y,k);
   const et=[o.brule>0?`<span style="color:var(--life)">En feu ${o.brule}</span>`:'',o.glu>0?`<span style="color:var(--c2)">Englué ${o.glu}</span>`:''].filter(Boolean);
@@ -210,5 +216,5 @@ Object.assign(mTuiles.PAT,{
   o_siltir:["................","................","................","................","................","..00000000000...","..03333333330...","550322222223055.","..03333333330...","..00000000000...","...0.0.0.0.0....","................","................","................","................","................"]});
 {const g=mTuilesEditables.TILE_LIST.find(e=>e[0]==='Objets au sol');if(g)g[1].push(['o_canon','Canon'],['o_lanceflamme','Lance-flammes'],['o_canonglu','Canon à glu'],
   ['o_shotgun','Shotgun'],['o_laser','Laser'],['o_silforage','Forage silencieux'],['o_siltir','Tir silencieux']);}
-return {TIR_ARMES,tirArme,tirVal,tirPortee,tirEnergie,tirFact,tirDegs,tirPrecision,tirCritCh,tirMult,tirLignes,tirFicheTxt,tirFicheHTML,tirCheb,tirDansPortee,tirMur,tirTrajet,tirRefus,tirCibles,tirStart,tirVers,tirCycle,tirStop,tirOk,TIR_NOM,TIR_SON,tirNum,tirBlesse,tirAlerte,tirFeu,tirTick,tirChanceTxt,tirDessin,tirFx,tirSide};
+return {TIR_ARMES,tirArme,tirVal,tirPortee,tirEnergie,tirFact,tirDegs,tirPrecision,tirCritCh,tirMult,tirLignes,tirFicheTxt,tirFicheHTML,tirCheb,tirDansPortee,tirMur,tirTrajet,tirRefus,tirCibles,tirStart,tirVers,tirCycle,tirStop,tirOk,TIR_NOM,TIR_SON,tirNum,tirAlerte,tirTick,tirChanceTxt,tirDessin,tirFx,tirSide};
 });

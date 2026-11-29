@@ -193,7 +193,7 @@ function termAgit(m,n){const a=m.act[n];if(!a||a.fait||!termDispo(a))return fals
     mMachines.machZone();mSons.SFX.zap();}
   const quoi=TERM_ACT[a.t][1];
   mGeneration.sayMore(`CONNEXION : ${quoi}${cap?', '+cap:''}.`,'good');
-  if(ET.TERM&&j>=0)ET.TERM.apres.push(()=>mRendu.addFx({kind:'num',x:j%ET.W,y:(j/ET.W)|0,txt:'!',col:'#ffffff',dur:1400}));
+  if(ET.TERM&&j>=0)ET.TERM.apres.push(()=>ACC.addFx({kind:'num',x:j%ET.W,y:(j/ET.W)|0,txt:'!',col:'#ffffff',dur:1400}));
   if(ET.TERM)ET.TERM.cout=1;
   termSortie('CONNEXION',[quoi+'.',cap?'CIBLE : '+cap+'.':'']);mVisionDeplacementForage.computeFOV();return true;}
 // antenne : l'effet d'avant le 28 novembre 2026 (07c), passé sous CONNEXION
@@ -245,7 +245,7 @@ function termFait(id){if(!ET.TERM||ET.G.over)return;const m=ET.TERM.m;let ok=fal
   // la sélection reste sur la même ligne si elle existe encore, sinon sur la suivante
   const b=termBoutons(),k=avant?b.findIndex(x=>x.dataset.a===avant.dataset.a):-1;
   // TERM.vise : l'encodage demande que la sélection passe sur ses cartes (sélecteur CSS, 14g)
-  const v=ET.TERM.vise?b.findIndex(x=>x.matches(ET.TERM.vise)):-1;ET.TERM.vise=null;termSel(v>=0?v:k>=0?k:ET.TERM.sel);mRendu.render();return ok;}
+  const v=ET.TERM.vise?b.findIndex(x=>x.matches(ET.TERM.vise)):-1;ET.TERM.vise=null;termSel(v>=0?v:k>=0?k:ET.TERM.sel);ACC.render();return ok;}
 const TERM_TITRE={terminal:'TERMINAL',antenne:'ANTENNE'};
 function termOuvre(i){if(!ET.G||ET.G.over)return;const m=termEtat(i);if(!m)return;if(ET.TRAV)mSouris.stopTravel();if(ET.EXPL)mSouris.stopExplore();if(ET.REST)mSouris.stopRest();
   ET.TERM={m,sel:0,apres:[],cout:0};
@@ -259,7 +259,7 @@ function closeTerminal(){if(mBase.$('terminal').hidden)return;mBase.$('terminal'
   if(T&&ET.G&&!ET.G.over){for(const f of T.apres)f();
     // une action sur le réseau prend un battement, compté à la fermeture
     if(T.cout){ET.G.turn++;ET.G.msg=null;mVisionDeplacementForage.pass(mVisionDeplacementForage.DUR.attente||100);}mVisionDeplacementForage.computeFOV();}
-  mRendu.render();if(ET.G&&ET.G.over&&ET.G.over.dead)mVisionDeplacementForage.dead();}
+  ACC.render();if(ET.G&&ET.G.over&&ET.G.over.dead)ACC.dead();}
 /* Clavier : flèches, ZQSD, pavé numérique ; Entrée, espace ou 5 choisit ; Échap ferme. */
 function termKey(ev){const c=ev.code||'';
   if(ev.key==='Escape'){ev.preventDefault();closeTerminal();return;}

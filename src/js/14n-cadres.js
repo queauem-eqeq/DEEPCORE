@@ -81,7 +81,7 @@ function fenVersDb(){if(!ET.FEN_DB)return;
 (window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null)).then(d=>{ET.FEN_DB=d;fenVersDb();}).catch(()=>{});
 // Lab → Interface : une fenêtre de menu, comme Modules ou Groupes (SAVE HUD, LOAD HUD, ORIGIN HUD, PLEIN ÉCRAN)
 function uiOuvre(){mBase.$('dispMsg').textContent='';mBase.$('uiMenu').hidden=false;mBase.$('uiMenu').querySelector('.mcard').focus();}
-function uiFerme(){mBase.$('uiMenu').hidden=true;mBase.$('uiBtn').focus();if(typeof mRendu.render==='function'&&ET.G)mRendu.render();}
+function uiFerme(){mBase.$('uiMenu').hidden=true;mBase.$('uiBtn').focus();if(typeof ACC.render==='function'&&ET.G)ACC.render();}
 if(mBase.$('uiBtn'))mBase.$('uiBtn').addEventListener('click',uiOuvre);
 if(mBase.$('uiClose'))mBase.$('uiClose').addEventListener('click',uiFerme);
 {const msg=t=>{const m=mBase.$('dispMsg');if(m){m.textContent=t;clearTimeout(msg.tm);msg.tm=setTimeout(()=>{m.textContent='';},2500);}};

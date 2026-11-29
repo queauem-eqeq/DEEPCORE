@@ -40,12 +40,12 @@ function drawPath(){const p=ET.PHASE?mObjets.phaseLigne():ET.TRAV?ET.TRAV.path.s
   mRendu.ctx.globalAlpha=1;}
 function goTo(x,y){if(busy())return;const d=Math.max(Math.abs(x-ET.G.px),Math.abs(y-ET.G.py));
   if(d===0){if(mVisionDeplacementForage.siteAt(x,y))mVisionDeplacementForage.askDrill();return;}
-  if(d===1){mVisionDeplacementForage.tryMove(x-ET.G.px,y-ET.G.py);return;}
-  const p=findPath(x,y)||findPath(x,y,true);if(!p){mGeneration.say('Destination inaccessible.');mSons.SFX.blocked();mRendu.render();return;}
+  if(d===1){ACC.tryMove(x-ET.G.px,y-ET.G.py);return;}
+  const p=findPath(x,y)||findPath(x,y,true);if(!p){mGeneration.say('Destination inaccessible.');mSons.SFX.blocked();ACC.render();return;}
   const seen=new Set();for(const e of [...(ET.G.beasts||[]),...(ET.G.animals||[])])if(ET.vis[mBase.idx(e.x,e.y)])seen.add(e);
   ET.TRAV={path:p,i:0,tx:x,ty:y,explore:p.some(([a,b])=>ET.fog&&!ET.G.seen[mBase.idx(a,b)]),seen,vie:ET.G.st.vie,sec:ET.G.st.secN||0,sites:ET.G.sites.filter(s=>s.seen).length,
     tm:0};travelStep();}
-function stopTravel(m){if(!ET.TRAV)return;clearTimeout(ET.TRAV.tm);ET.TRAV=null;if(m)mGeneration.sayMore(m,'warn');mRendu.render();}
+function stopTravel(m){if(!ET.TRAV)return;clearTimeout(ET.TRAV.tm);ET.TRAV=null;if(m)mGeneration.sayMore(m,'warn');ACC.render();}
 /* La vie remonte seule depuis le 28 novembre 2026 : « attaquée » se juge par rapport à la vie du pas précédent (T.vie suit),
    et la perte d'un point à sec (G.st.secN, 08-faune) n'est pas une attaque. */
 function attaquee(T){const s=ET.G.st.secN||0,v=ET.G.st.vie,r=v<T.vie-(T.sec==null?0:s-T.sec);T.vie=v;T.sec=s;return r;}
@@ -68,7 +68,7 @@ function travelStep(){const T=ET.TRAV;if(!T)return;if(busy()){stopTravel();retur
   const [nx,ny]=T.path[T.i],dx=nx-ET.G.px,dy=ny-ET.G.py,last=T.i===T.path.length-1;
   if(Math.max(Math.abs(dx),Math.abs(dy))!==1){stopTravel('Trajet interrompu : '+ET.NOM_FOREUSE+' a dévié de sa route.');return;}
   if(!last&&occupant(nx,ny)){stopTravel('Trajet interrompu : passage bloqué.');return;}
-  const turn=ET.G.turn;mVisionDeplacementForage.tryMove(dx,dy);T.i++;
+  const turn=ET.G.turn;ACC.tryMove(dx,dy);T.i++;
   if(ET.TRAV!==T)return;
   if(ET.G.turn===turn){stopTravel();return;}
   const why=travelEvent(T);
@@ -116,12 +116,12 @@ function exploreEvent(E){
   if(ET.G.msg&&ET.G.msg.c==='warn')return 'alerte';
   return null;}
 function stopExplore(m,c){if(!ET.EXPL)return;clearTimeout(ET.EXPL.tm);ET.EXPL=null;mBase.$('explBtn').classList.remove('on');
-  if(m)mGeneration.sayMore(m,c||'warn');mRendu.render();}
+  if(m)mGeneration.sayMore(m,c||'warn');ACC.render();}
 function startExplore(){
   if(ET.EXPL){stopExplore('Exploration interrompue.');return;}
   if(busy()||ET.TRAV||ET.REST)return;
   if((ET.G.beasts||[]).some(b=>b.hunt>0&&ET.vis[mBase.idx(b.x,b.y)])){mGeneration.say('Un ennemi vous chasse : pas d’exploration automatique.','warn');
-    mSons.SFX.blocked();mRendu.render();return;}
+    mSons.SFX.blocked();ACC.render();return;}
   for(const e of [...(ET.G.beasts||[]),...(ET.G.animals||[])])if(ET.vis[mBase.idx(e.x,e.y)])EXPL_VUS.add(e);
   for(const g of ET.G.choix||[])if(g.c.some(i=>ET.vis[i]))EXPL_VIT.add(g);   // vitrines déjà en vue : elles n'arrêtent pas aussitôt
   ET.EXPL={vie:ET.G.st.vie,sec:ET.G.st.secN||0,sites:ET.G.sites.filter(s=>s.seen).length,vu:new Set(),n:0,tm:0};mBase.$('explBtn').classList.add('on');
@@ -134,7 +134,7 @@ function exploreStep(){const E=ET.EXPL;if(!E)return;if(busy()){stopExplore();ret
     else stopExplore(s?'Tout est exploré. [F] pour forer.':'Plus rien à explorer sans forer la roche.','info');
     return;}
   let c=r.c;const s0=mBase.idx(ET.G.px,ET.G.py);while(r.prev[c]!==s0)c=r.prev[c];
-  const turn=ET.G.turn;mVisionDeplacementForage.tryMove(c%ET.W-ET.G.px,((c/ET.W)|0)-ET.G.py);E.n++;
+  const turn=ET.G.turn;ACC.tryMove(c%ET.W-ET.G.px,((c/ET.W)|0)-ET.G.py);E.n++;
   if(ET.EXPL!==E)return;
   if(ET.G.turn===turn){stopExplore('Exploration interrompue : passage bloqué.');return;}
   if(busy()){stopExplore();return;}
@@ -162,12 +162,12 @@ function restEvent(T){
   return null;}
 function startRest(){
   if(busy()||ET.TRAV||ET.EXPL)return;
-  if(restPlein()){mGeneration.say('Vie et énergie déjà au maximum : repos inutile.');mSons.SFX.blocked();mRendu.render();return;}
+  if(restPlein()){mGeneration.say('Vie et énergie déjà au maximum : repos inutile.');mSons.SFX.blocked();ACC.render();return;}
   // déjà sous l'alerte : le repos est permis, il s'arrête à sec
   const T={seen:visibles(),vie:ET.G.st.vie,sec:ET.G.st.secN||0,n:0,tm:0,bas:mFaune.fuelAlerte(ET.G.st)},why=restEvent(T);
-  if(why){mGeneration.say(`Repos impossible : ${why}.`,'warn');mSons.SFX.blocked();mRendu.render();return;}
+  if(why){mGeneration.say(`Repos impossible : ${why}.`,'warn');mSons.SFX.blocked();ACC.render();return;}
   ET.REST=T;mGeneration.say(''+ET.NOM_FOREUSE+' se met au repos.');restStep();}
-function stopRest(m,c){if(!ET.REST)return;clearTimeout(ET.REST.tm);ET.REST=null;if(m)mGeneration.sayMore(m,c||'warn');mRendu.render();}
+function stopRest(m,c){if(!ET.REST)return;clearTimeout(ET.REST.tm);ET.REST=null;if(m)mGeneration.sayMore(m,c||'warn');ACC.render();}
 function restStep(){const T=ET.REST;if(!T)return;if(busy()){stopRest();return;}
   const turn=ET.G.turn;mVisionDeplacementForage.waitTurn();
   if(ET.REST!==T)return;
@@ -180,9 +180,9 @@ function restStep(){const T=ET.REST;if(!T)return;if(busy()){stopRest();return;}
   T.tm=setTimeout(restStep,mBase.reduced?0:45);}
 
 // Mode inspection au clavier (touche X)
-function setInspect(on){ET.INSPECT=on;mBase.$('inspTag').hidden=!on;if(on){if(ET.freeCam)mInterface.setFreeCam(false);ET.HOV={x:ET.G.px,y:ET.G.py};}else ET.HOV=null;mRendu.render();}
+function setInspect(on){ET.INSPECT=on;mBase.$('inspTag').hidden=!on;if(on){if(ET.freeCam)mInterface.setFreeCam(false);ET.HOV={x:ET.G.px,y:ET.G.py};}else ET.HOV=null;ACC.render();}
 function moveInspect(dx,dy){const vc=Math.floor(ET.vw/mBase.S),vr=Math.floor(ET.vh/mBase.S);
-  ET.HOV={x:Math.max(ET.camX,Math.min(Math.min(ET.W,ET.camX+vc)-1,ET.HOV.x+dx)),y:Math.max(ET.camY,Math.min(Math.min(ET.H,ET.camY+vr)-1,ET.HOV.y+dy))};mRendu.render();}
+  ET.HOV={x:Math.max(ET.camX,Math.min(Math.min(ET.W,ET.camX+vc)-1,ET.HOV.x+dx)),y:Math.max(ET.camY,Math.min(Math.min(ET.H,ET.camY+vr)-1,ET.HOV.y+dy))};ACC.render();}
 const cellAt=ev=>{const r=mRendu.cv.getBoundingClientRect();
   return {x:Math.floor((ev.clientX-r.left)/(mBase.S*ET.VZ))+ET.camX,y:Math.floor((ev.clientY-r.top)/(mBase.S*ET.VZ))+ET.camY};};   // VZ : zoom de la vue sur tablette
 mRendu.cv.addEventListener('pointerdown',ev=>{ET.lastPT=ev.pointerType||'mouse';});
@@ -191,23 +191,23 @@ mRendu.cv.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch'||!ET.G
   if(ET.VISEE){mInventaire.viseeVers(c.x,c.y);return;}
   if(ET.TIR){mTir.tirVers(c.x,c.y);return;}
   selSouris(ev);
-  if(!ET.HOV||ET.HOV.x!==c.x||ET.HOV.y!==c.y){ET.HOV=c;mRendu.render();}});
+  if(!ET.HOV||ET.HOV.x!==c.x||ET.HOV.y!==c.y){ET.HOV=c;ACC.render();}});
 /* Sélecteur habituel (28 novembre 2026) : comme le viseur du phaseur, la vue défile d'une case vers le bord quand le pointeur
    reste à PHASE_BORD cases du cadre ; elle revient sur la foreuse dès que le pointeur sort, qu'on clique ou qu'on appuie sur une touche. */
 ET.selPtr=null,ET.selTimer=0;
-function selStop(){ET.selPtr=null;if(ET.selTimer){clearInterval(ET.selTimer);ET.selTimer=0;}if(ET.SELCAM){ET.SELCAM=null;if(ET.G)mRendu.render();}}
+function selStop(){ET.selPtr=null;if(ET.selTimer){clearInterval(ET.selTimer);ET.selTimer=0;}if(ET.SELCAM){ET.SELCAM=null;if(ET.G)ACC.render();}}
 function selTick(){if(!ET.G||!ET.selPtr||ET.PHASE||ET.VISEE||ET.freeCam||ET.INSPECT||busy()){return;}
   const vc=Math.floor(ET.vw/mBase.S),vr=Math.floor(ET.vh/mBase.S),c=cellAt(ET.selPtr);
   const sens=(v,cam,n,max)=>{if(v<cam+mObjets.PHASE_BORD&&cam>0)return -1;if(v>cam+n-1-mObjets.PHASE_BORD&&cam<max-n)return 1;return 0;};
   const dx=sens(c.x,ET.camX,vc,ET.W),dy=sens(c.y,ET.camY,vr,ET.H);if(!dx&&!dy)return;
   if(!ET.SELCAM)ET.SELCAM={cx:ET.camX+Math.floor(vc/2),cy:ET.camY+Math.floor(vr/2)};
   ET.SELCAM.cx+=dx;ET.SELCAM.cy+=dy;ET.camX+=dx;ET.camY+=dy;
-  const n=cellAt(ET.selPtr);if(n.x>=0&&n.y>=0&&n.x<ET.W&&n.y<ET.H)ET.HOV=n;mRendu.render();}
+  const n=cellAt(ET.selPtr);if(n.x>=0&&n.y>=0&&n.x<ET.W&&n.y<ET.H)ET.HOV=n;ACC.render();}
 // Arrêté le 29 novembre 2026 à la demande du joueur : le sélecteur habituel ne fait plus défiler la vue (SEL_DEFILE) ;
 // le viseur du phaseur garde son défilement.
 const SEL_DEFILE=false;
 function selSouris(ev){if(!SEL_DEFILE||ET.PHASE||ET.freeCam||ET.INSPECT||ET.lastPT==='touch')return;ET.selPtr=ev;if(!ET.selTimer)ET.selTimer=setInterval(selTick,mObjets.PHASE_PAS);}
-mRendu.cv.addEventListener('pointerleave',()=>{selStop();ET.phasePtr=null;if(ET.INSPECT||ET.lastPT==='touch')return;if(ET.HOV){ET.HOV=null;mRendu.render();}});
+mRendu.cv.addEventListener('pointerleave',()=>{selStop();ET.phasePtr=null;if(ET.INSPECT||ET.lastPT==='touch')return;if(ET.HOV){ET.HOV=null;ACC.render();}});
 mRendu.cv.addEventListener('click',ev=>{if(ET.PHASE){const c=cellAt(ev);mObjets.phaseVers(c.x,c.y);mObjets.phaseOk();return;}
   if(ET.VISEE){const c=cellAt(ev);mInventaire.viseeVers(c.x,c.y);mInventaire.viseeOk();return;}
   // tir : un clic vise et tire ; au doigt, un premier appui vise, un second sur la même case tire
@@ -217,7 +217,7 @@ mRendu.cv.addEventListener('click',ev=>{if(ET.PHASE){const c=cellAt(ev);mObjets.
   const c=cellAt(ev);if(c.x<0||c.y<0||c.x>=ET.W||c.y>=ET.H)return;
   selStop();
   // écran tactile : un premier appui inspecte et montre le trajet, un second sur la même case lance le déplacement
-  if(ET.lastPT==='touch'&&(!ET.HOV||ET.HOV.x!==c.x||ET.HOV.y!==c.y)){ET.HOV=c;mRendu.render();return;}
+  if(ET.lastPT==='touch'&&(!ET.HOV||ET.HOV.x!==c.x||ET.HOV.y!==c.y)){ET.HOV=c;ACC.render();return;}
   if(ET.INSPECT){ET.INSPECT=false;mBase.$('inspTag').hidden=true;}if(ET.freeCam)mInterface.setFreeCam(false);
   ET.HOV=c;goTo(c.x,c.y);});
 // Fiche complète de la case visée : en tête du panneau « En vue » au survol, dans la colonne en mode viseur.

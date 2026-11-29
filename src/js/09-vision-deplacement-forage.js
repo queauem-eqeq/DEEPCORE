@@ -1,5 +1,11 @@
 NP.module('visionDeplacementForage',function(NP,ET,ACC){
-Object.assign(NP.m.visionDeplacementForage,{line,los,peekBehind,computeFOV,setStealthBase,stealthCalc,stealthRange,turnStealth,stepDur,portesPrises,portesBruit,pass,battement,toggleSprint,drift,tryMove,waitTurn,askDrill,drill,dead,quitGame,end});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.tryMove=tryMove;
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.battement=battement;
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.dead=dead;
+Object.assign(NP.m.visionDeplacementForage,{line,los,peekBehind,computeFOV,setStealthBase,stealthCalc,stealthRange,turnStealth,stepDur,portesPrises,portesBruit,pass,toggleSprint,drift,waitTurn,askDrill,drill,quitGame,end});
 const mBase=NP.m.base,mFaune=NP.m.faune,mArtefacts=NP.m.artefacts,mJournal=NP.m.journal,mHistoire=NP.m.histoire,mTuiles=NP.m.tuiles,mGeneration=NP.m.generation,mSons=NP.m.sons,mTir=NP.m.tir,mHacks=NP.m.hacks,mMachines=NP.m.machines,mBatiments=NP.m.batiments,mRendu=NP.m.rendu,mObjets=NP.m.objets,mInventaire=NP.m.inventaire,mAstroport=NP.m.astroport,mSouris=NP.m.souris,mForage=NP.m.forage;
 /* ---------- Vision ---------- */
 // la fumée d'un fumigène cache la vue, des deux côtés (16 novembre 2026)
@@ -113,16 +119,16 @@ function pass(d,wait){const fin=(ET.G.time||0)+d;
       creOk=tc<fin-1e-6;                                // mais la foreuse joue avant une créature prête au même instant
     if(!batOk&&!creOk)break;
     if(creOk&&(!batOk||tc<ET.G.bat)){ET.G.time=tc;mFaune.creatureJoue(c);}   // une créature agit sur son horloge
-    else{ET.G.time=ET.G.bat;ET.G.bat+=TICK;battement(wait);}}    // le battement du monde (égalité : il passe d'abord)
+    else{ET.G.time=ET.G.bat;ET.G.bat+=TICK;ACC.battement(wait);}}    // le battement du monde (égalité : il passe d'abord)
   ET.G.time=fin;
   if(!ET.G.over)turnStealth();}                            // une action rapide peut ne faire battre personne : la portée affichée reste juste
 function battement(wait){if(wait)drift(true);const av=portesPrises();mFaune.animalsAct();mFaune.beastsAct();if(typeof mTir.tirTick==='function')mTir.tirTick();mMachines.machTick();
   portesBruit(av);mFaune.effTick();mFaune.regen(wait);mBatiments.chercheSecrets(wait);}   // la foreuse cherche les portes dérobées à chaque battement (07b)
 function toggleSprint(){if(!ET.G||ET.G.over)return;
   if(!ET.G.sprint&&ET.G.st.energie<mFaune.coutE(SPRINT_COST)){mGeneration.say(`Énergie insuffisante pour courir (${Math.floor(ET.G.st.energie)}/${SPRINT_COST}).`,'warn');
-    mSons.SFX.blocked();mRendu.render();return;}
+    mSons.SFX.blocked();ACC.render();return;}
   ET.G.sprint=!ET.G.sprint;ET.G.sprint?mSons.SFX.motorOn():mSons.SFX.motorOff();
-    mGeneration.say(ET.G.sprint?`Course : deux fois plus vite, ${SPRINT_COST} d’énergie par pas, et ${SPRINT_NOISE} cases de discrétion en plus.`:''+ET.NOM_FOREUSE+' reprend la marche.','info');mRendu.render();}
+    mGeneration.say(ET.G.sprint?`Course : deux fois plus vite, ${SPRINT_COST} d’énergie par pas, et ${SPRINT_NOISE} cases de discrétion en plus.`:''+ET.NOM_FOREUSE+' reprend la marche.','info');ACC.render();}
 
 /* ---------- Déplacement ---------- */
 const siteAt=(x,y)=>ET.G.sites.find(s=>s.x===x&&s.y===y);
@@ -140,72 +146,72 @@ function tryMove(dx,dy){if(ET.PHASE)return;   // foreuse démontée : elle ne ma
   if(ET.G.over||ET.drilling)return;ET.lastAct='move';ET.lastRun=false;let nx=ET.G.px+dx,ny=ET.G.py+dy;if(nx<0||ny<0||nx>=ET.W||ny>=ET.H)return;
   let v=ET.G.t[mBase.idx(nx,ny)];
   ET.G.face=dx>0?'r':dx<0?'l':dy>0?'d':'u';
-  if(!mGeneration.diagOk(ET.G.px,ET.G.py,dx,dy)){mGeneration.say('Coin de paroi : pas de passage en diagonale.');mSons.SFX.blocked();mRendu.render();return;}
-  if(ET.G.balises&&mObjets.baliseAt(nx,ny)){mGeneration.say('Une balise posée barre le passage.');mSons.SFX.blocked();mRendu.render();return;}   // 23 novembre 2026
+  if(!mGeneration.diagOk(ET.G.px,ET.G.py,dx,dy)){mGeneration.say('Coin de paroi : pas de passage en diagonale.');mSons.SFX.blocked();ACC.render();return;}
+  if(ET.G.balises&&mObjets.baliseAt(nx,ny)){mGeneration.say('Une balise posée barre le passage.');mSons.SFX.blocked();ACC.render();return;}   // 23 novembre 2026
   const bz=mFaune.beastAt(nx,ny);
   // surprise : ne vous a pas repéré
   if(bz){const sp=mTuiles.BEASTS[bz.sp];ET.G.turn++;ET.G.msg=null;mFaune.engage();mObjets.camoCasse();bz.leurre=0;
     /* frappé, il oublie la balise */const sur=!(bz.hunt>0)&&!mFaune.ouvrAlerte(bz),cr=sur||mFaune.roll((ET.G.st.crit??5)+mObjets.critBonus());
     mFaune.ouvrAttaque(bz);   // une ferrailleuse frappée : tout son groupe quitte l'ouvrage (coup par surprise si elle travaillait)
     {const ch=mFaune.hitChance(mFaune.robotPre(),sp.def+mFaune.terrModDe(sp,nx,ny));if(!sur&&!mFaune.roll(ch)){if(!bz.hunt)mFaune.alerte(bz);bz.hunt=1;mFaune.spot(bz);
-      mRendu.addFx({kind:'lunge',robot:true,dx,dy,dur:180});mRendu.addFx({kind:'num',x:nx,y:ny,txt:'0',col:'#8aa9a2',dur:750});
-      mGeneration.say(`${ET.NOM_FOREUSE} rate ${mFaune.leNom(sp)} (${ch} %).`);mSons.SFX.whoosh();pass(coupDur());computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();return;}}
+      ACC.addFx({kind:'lunge',robot:true,dx,dy,dur:180});ACC.addFx({kind:'num',x:nx,y:ny,txt:'0',col:'#8aa9a2',dur:750});
+      mGeneration.say(`${ET.NOM_FOREUSE} rate ${mFaune.leNom(sp)} (${ch} %).`);mSons.SFX.whoosh();pass(coupDur());computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return;}}
     const dm=mFaune.robotDeg()*(cr?mBase.CRIT_X:1);bz.hp-=dm;if(!bz.hunt&&bz.hp>0)mFaune.alerte(bz);bz.hunt=1;mFaune.spot(bz);
-      mRendu.addFx({kind:'num',x:nx,y:ny,txt:'-'+dm+(cr?'!':''),col:cr?ET.PAL['1']:ET.PAL['3'],dur:cr?1000:750});
-      if(cr){mRendu.addFx({kind:'shake',amp:6,dur:220});mSons.SFX.crit();}
-    mRendu.addFx({kind:'lunge',robot:true,dx,dy,dur:180});mRendu.addFx({kind:'flash',beast:bz,dur:180});if(bz.hp<=0)mRendu.addFx({kind:'shake',amp:4,dur:200});
+      ACC.addFx({kind:'num',x:nx,y:ny,txt:'-'+dm+(cr?'!':''),col:cr?ET.PAL['1']:ET.PAL['3'],dur:cr?1000:750});
+      if(cr){ACC.addFx({kind:'shake',amp:6,dur:220});mSons.SFX.crit();}
+    ACC.addFx({kind:'lunge',robot:true,dx,dy,dur:180});ACC.addFx({kind:'flash',beast:bz,dur:180});if(bz.hp<=0)ACC.addFx({kind:'shake',amp:4,dur:200});
     const tag=sur?'Coup par surprise ! ':cr?'Coup critique ! ':'';
     if(bz.hp<=0){ET.G.beasts.splice(ET.G.beasts.indexOf(bz),1);mFaune.bleed(bz.x,bz.y);mObjets.butinMort(bz);
       mGeneration.say(`${tag}${ET.NOM_FOREUSE} abat ${mFaune.leNom(sp)}.`,'good');mSons.SFX.break();}
     else{mGeneration.say(`${tag}${ET.NOM_FOREUSE} percute ${mFaune.leNom(sp)} : −${dm} PV (${bz.hp}/${mGeneration.pvMax(bz,sp)}).`,'warn');mSons.SFX.coup();}
-    pass(coupDur());computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();return;}
+    pass(coupDur());computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return;}
   const an=mFaune.animalAt(nx,ny);
   if(an){const sp=mTuiles.SPECIES[an.sp];ET.G.turn++;ET.G.msg=null;mFaune.engage();mObjets.camoCasse();const sur=!an.aware,cr=sur||mFaune.roll((ET.G.st.crit??5)+mObjets.critBonus());mFaune.ouvrAttaque(an);
     {const ch=mFaune.hitChance(mFaune.robotPre(),sp.def+mFaune.terrModDe(sp,nx,ny));if(!sur&&!mFaune.roll(ch)){an.aware=1;an.enraged=true;mFaune.spot(an);
-      mRendu.addFx({kind:'lunge',robot:true,dx,dy,dur:180});mRendu.addFx({kind:'num',x:nx,y:ny,txt:'0',col:'#8aa9a2',dur:750});
-      mGeneration.say(`${ET.NOM_FOREUSE} rate ${mFaune.leNom(sp)} (${ch} %).`);mSons.SFX.whoosh();pass(coupDur());computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();return;}}
+      ACC.addFx({kind:'lunge',robot:true,dx,dy,dur:180});ACC.addFx({kind:'num',x:nx,y:ny,txt:'0',col:'#8aa9a2',dur:750});
+      mGeneration.say(`${ET.NOM_FOREUSE} rate ${mFaune.leNom(sp)} (${ch} %).`);mSons.SFX.whoosh();pass(coupDur());computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return;}}
     const dm=mFaune.robotDeg()*(cr?mBase.CRIT_X:1),tag=sur?'Coup par surprise ! ':cr?'Coup critique ! ':'';an.hp=(an.hp??mGeneration.pvDe(sp))-dm;
-      mRendu.addFx({kind:'num',x:nx,y:ny,txt:'-'+dm+(cr?'!':''),col:cr?ET.PAL['1']:ET.PAL['3'],dur:cr?1000:750});
-      if(cr){mRendu.addFx({kind:'shake',amp:6,dur:220});mSons.SFX.crit();}mRendu.addFx({kind:'lunge',robot:true,dx,dy,dur:180});
+      ACC.addFx({kind:'num',x:nx,y:ny,txt:'-'+dm+(cr?'!':''),col:cr?ET.PAL['1']:ET.PAL['3'],dur:cr?1000:750});
+      if(cr){ACC.addFx({kind:'shake',amp:6,dur:220});mSons.SFX.crit();}ACC.addFx({kind:'lunge',robot:true,dx,dy,dur:180});
     if(an.hp<=0){ET.G.animals.splice(ET.G.animals.indexOf(an),1);mFaune.bleed(an.x,an.y);if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(an,0);mGeneration.say(`${tag}${ET.NOM_FOREUSE} écrase ${mFaune.leNom(sp)}.`,'warn');mSons.SFX.squish();}
     else{if(!an.aware)mFaune.alerte(an);an.aware=1;an.enraged=true;mFaune.spot(an);mGeneration.say(`${tag}${ET.NOM_FOREUSE} heurte ${mFaune.leNom(sp)}.`);mSons.SFX.coup();}
-   pass(coupDur());computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();return;}
+   pass(coupDur());computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return;}
   // Bloqueur (22 novembre 2026)
   {const bl=mObjets.tenuPar();
     if(bl){mGeneration.say(`${mFaune.LeNom(mTuiles.BEASTS[bl.sp])} tient ${ET.NOM_FOREUSE} : impossible de bouger tant qu’il n’est pas détruit ou étourdi.`,'warn');
-    mSons.SFX.blocked();mRendu.render();return;}}
-  if(v===mBase.CHASM){mGeneration.say('Gouffre : passage impossible.');mSons.SFX.blocked();mRendu.render();return;}
-  if(v===mBase.SHIP){mGeneration.say(mAstroport.epaveA(mBase.idx(nx,ny))?'COQUE D’ÉPAVE. ALLIAGE NON FORABLE.':'Coque du vaisseau : indestructible.');mSons.SFX.blocked();mRendu.render();return;}
-  if(v===mBase.HARD){mGeneration.say('Roche dure : '+ET.NOM_FOREUSE+' ne l’entame pas. Seule une charge sismique en vient à bout.');mSons.SFX.blocked();mRendu.render();return;}
+    mSons.SFX.blocked();ACC.render();return;}}
+  if(v===mBase.CHASM){mGeneration.say('Gouffre : passage impossible.');mSons.SFX.blocked();ACC.render();return;}
+  if(v===mBase.SHIP){mGeneration.say(mAstroport.epaveA(mBase.idx(nx,ny))?'COQUE D’ÉPAVE. ALLIAGE NON FORABLE.':'Coque du vaisseau : indestructible.');mSons.SFX.blocked();ACC.render();return;}
+  if(v===mBase.HARD){mGeneration.say('Roche dure : '+ET.NOM_FOREUSE+' ne l’entame pas. Seule une charge sismique en vient à bout.');mSons.SFX.blocked();ACC.render();return;}
   if(v===mBase.LOCK){const i=mBase.idx(nx,ny);
-    if(!mInventaire.nbCles()){mGeneration.say('Porte verrouillée : il faut une clé.');mSons.SFX.blocked();mRendu.render();return;}
+    if(!mInventaire.nbCles()){mGeneration.say('Porte verrouillée : il faut une clé.');mSons.SFX.blocked();ACC.render();return;}
     mInventaire.invTake(ET.G.inv.findIndex(o=>o.k==='cle'));mInventaire.sacFix();ET.SAC_H='';ET.G.t[i]=mBase.DOOR;ET.G.turn++;ET.G.msg=null;mSons.SFX.serrure();
-      mGeneration.say('La clé tourne dans la serrure : la porte est ouverte.','good');pass(DUR.wait||100);computeFOV();mRendu.render();return;}
+      mGeneration.say('La clé tourne dans la serrure : la porte est ouverte.','good');pass(DUR.wait||100);computeFOV();ACC.render();return;}
   if(mMachines.machTuile(v)){if(mMachines.machBump(nx,ny,dx,dy)!=='go')return;v=ET.G.t[mBase.idx(nx,ny)];}
   if(v===mBase.ANTENNA){mArtefacts.antenneUse(mBase.idx(nx,ny));return;}
   if(v===mBase.TERMINAL){mArtefacts.terminalUse(mBase.idx(nx,ny));return;}
-  if(v===mBase.MACHINE){mGeneration.say('Machine hors d’usage : elle barre le passage. Une charge sismique la réduirait en gravats.');mSons.SFX.blocked();mRendu.render();return;}
+  if(v===mBase.MACHINE){mGeneration.say('Machine hors d’usage : elle barre le passage. Une charge sismique la réduirait en gravats.');mSons.SFX.blocked();ACC.render();return;}
   if(mBase.bati(v)||v===mBase.VITRE){mGeneration.say((v===mBase.PILLAR?'Pilier':v===mBase.VITRE?'Mur vitré':'Mur bâti')+' : '+ET.NOM_FOREUSE+' ne l’entame pas. Seule une charge sismique l’ouvre.');
-    mSons.SFX.blocked();mRendu.render();return;}
+    mSons.SFX.blocked();ACC.render();return;}
   if(v===mBase.ROCK||v===mBase.MOUNT){
-    if(nx===0||ny===0||nx===ET.W-1||ny===ET.H-1){mGeneration.say('Bord de la carte : roche impossible à briser.');mSons.SFX.blocked();mRendu.render();return;}
+    if(nx===0||ny===0||nx===ET.W-1||ny===ET.H-1){mGeneration.say('Bord de la carte : roche impossible à briser.');mSons.SFX.blocked();ACC.render();return;}
     if(!mFaune.spend())return;
     ET.lastAct='dig';mObjets.camoCasse();                       // briser une paroi fait du bruit : portée de discrétion ×1,5
     const i=mBase.idx(nx,ny),hp=2;ET.G.dmg=ET.G.dmg||{};const hits=(ET.G.dmg[i]||0)+1;ET.G.turn++;ET.G.msg=null;
-    {const brk=hits>=hp;mRendu.addFx({kind:'lunge',robot:true,dx,dy,dur:180});}
+    {const brk=hits>=hp;ACC.addFx({kind:'lunge',robot:true,dx,dy,dur:180});}
     if(hits>=hp){delete ET.G.dmg[i];ET.G.t[i]=mBase.RUBBLE;mSons.SFX.break();
       mGeneration.say(v===mBase.ROCK?'Rocher brisé : il ne reste que des gravats.':'La paroi cède : passage ouvert.','good');
       if(ET.G.ore&&ET.G.ore[i]&&!mGeneration.oreSol(ET.G.ore[i])){const l=mGeneration.oreLv(ET.G.ore[i]),mt=mGeneration.oreMat(ET.G.ore[i]);ET.G.ore[i]=(mt?'m':'')+'sol'+l;mGeneration.sayMore(mt?['','Un peu de Matière {µ} tombe au sol.','De la Matière {µ} tombe au sol.','Un gros bloc de Matière {µ} tombe au sol.'][l]:['','De petits éclats de métal tombent au sol.','Des éclats de métal tombent au sol.','De gros éclats de métal tombent au sol.'][l],'info');}}
     else{ET.G.dmg[i]=hits;mSons.SFX.crack();
       mGeneration.say(v===mBase.ROCK?''+ET.NOM_FOREUSE+' frappe le rocher : il se fissure.':`${ET.NOM_FOREUSE} attaque la montagne : fissure ${hits}/${hp-1}.`,'warn');}
-    pass(DUR.forage);computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();return;}
+    pass(DUR.forage);computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();return;}
   // eau profonde : une fois sur deux, le courant emporte le pas dans une autre direction au hasard
   if(ET.G.t[mBase.idx(ET.G.px,ET.G.py)]===mBase.DEEP&&Math.random()<DEEP_MISS){const o=mBase.DIRS.map((d,k)=>k).filter(k=>mBase.DIRS[k][0]!==dx||mBase.DIRS[k][1]!==dy),
     k=o[mBase.rnd(0,o.length-1)],[ex,ey]=mBase.DIRS[k],ax=ET.G.px+ex,ay=ET.G.py+ey,av=ET.G.t[mBase.idx(ax,ay)];
     const dirs=['l’est','l’ouest','le sud','le nord','le sud-est','le nord-est','le sud-ouest','le nord-ouest'];
     if(ax<1||ay<1||ax>=ET.W-1||ay>=ET.H-1||mGeneration.blocks(av)||!mGeneration.diagOk(ET.G.px,ET.G.py,ex,ey)||mFaune.beastAt(ax,ay)||mFaune.animalAt(ax,ay)){ET.G.turn++;ET.G.msg=null;mSons.SFX.thud();
-      mGeneration.say(`Eau profonde : le courant plaque ${ET.NOM_FOREUSE} contre un obstacle (${dirs[k]}).`,'warn');pass(DUR.pas);computeFOV();mRendu.render();
-        if(ET.G.over&&ET.G.over.dead)dead();return;}
+      mGeneration.say(`Eau profonde : le courant plaque ${ET.NOM_FOREUSE} contre un obstacle (${dirs[k]}).`,'warn');pass(DUR.pas);computeFOV();ACC.render();
+        if(ET.G.over&&ET.G.over.dead)ACC.dead();return;}
     dx=ex;dy=ey;nx=ax;ny=ay;v=av;ET.G.face=dx>0?'r':dx<0?'l':dy>0?'d':'u';mSons.SFX.drift();
       ET.G.devMsg=`Eau profonde : le courant dévie ${ET.NOM_FOREUSE} vers ${dirs[k]}.`;}
   {const oi=mBase.idx(ET.G.px,ET.G.py),ov=ET.G.t[oi],dk=mBase.DIRS.findIndex(d=>d[0]===dx&&d[1]===dy);
@@ -223,20 +229,20 @@ function tryMove(dx,dy){if(ET.PHASE)return;   // foreuse démontée : elle ne ma
   pass(stepDur(v,run));
   if(ET.G.t[mBase.idx(ET.G.px,ET.G.py)]===mBase.DOOR)mSons.SFX.porte();   // la foreuse pousse une porte
   {const ci=mBase.idx(ET.G.px,ET.G.py);if(ET.G.cles&&ET.G.cles[ci]){delete ET.G.cles[ci];ET.G.items=ET.G.items||{};(ET.G.items[ci]=ET.G.items[ci]||[]).push('cle');
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'clé',col:ET.PAL['1'],dur:900});
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'clé',col:ET.PAL['1'],dur:900});
     /* la clé est un objet : elle est ramassée avec les autres, juste après (invPickup) */}}
   {const oi=mBase.idx(ET.G.px,ET.G.py);if(ET.G.ore&&ET.G.ore[oi]&&mGeneration.oreSol(ET.G.ore[oi])){const l=mGeneration.oreLv(ET.G.ore[oi]),mt=mGeneration.oreMat(ET.G.ore[oi]);delete ET.G.ore[oi];
-    if(mt){ET.G.st.matiere=(ET.G.st.matiere||0)+mGeneration.ORE_PV[l];mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+mGeneration.ORE_PV[l],col:ET.PAL['1'],dur:750});
+    if(mt){mBase.matierePlus(mGeneration.ORE_PV[l]);ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+mGeneration.ORE_PV[l],col:ET.PAL['1'],dur:750});
       mGeneration.sayMore(`Matière {µ} récupérée : +${mGeneration.ORE_PV[l]} (réserve : ${ET.G.st.matiere}).`,'good');mSons.SFX.spot();}
     else{   // les éclats de métal donnent du fuel (28 novembre 2026 ; du 16 au 28 novembre : vie et énergie)
     const st=ET.G.st;mFaune.fuelInit(st);const g=mFaune.fuelPose(st,st.fuel+mBase.REGLES.FUEL_ECLATS[l]);
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+g,col:ET.PAL['3'],dur:750});   // couleur du fuel, comme sa jauge
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+g,col:ET.PAL['3'],dur:750});   // couleur du fuel, comme sa jauge
     if(!st.fuelVu){st.fuelVu=1;mGeneration.sayMore('MÉTAL ASSIMILÉ : CONVERTI EN FUEL. SOURCE CONFIRMÉE.','good');}
     mGeneration.sayMore(`ÉCLATS DE MÉTAL : FUEL +${g}. RÉSERVE : ${Math.floor(st.fuel)}/${st.fuelMax}.`,'good');mSons.SFX.spot();}}}
   mInventaire.invPickup(true);
   const s=siteAt(ET.G.px,ET.G.py);
   if(s){if(!s.known)mSons.SFX.analyse();s.known=true;mGeneration.say('Site de forage détecté. [F] pour forer.','good');}
-  computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();
+  computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();
 }
 
 /* ---------- Forage ---------- */
@@ -244,7 +250,7 @@ function waitTurn(){if(ET.PHASE)return;
   if(ET.G.over||ET.drilling||!mBase.$('overlay').hidden)return;ET.lastAct='wait';ET.lastRun=false;ET.G.turn++;ET.G.msg=null;
     if(!ET.REST)mGeneration.say(`Le robot attend : recharge ${WAIT_REGEN} fois plus vite (${+(ET.G.st.power/mFaune.POW_BASE*WAIT_REGEN).toFixed(1)}/t)`+
       (ET.G.st.fuel>0&&ET.G.st.vie<ET.G.st.vieMax?`, réparation +1 vie tous les ${mBase.REGLES.VIE_REPOS_BAT} battements.`:'.'));
-  pass(DUR.attente,true);computeFOV();mRendu.render();if(ET.G.over&&ET.G.over.dead)dead();
+  pass(DUR.attente,true);computeFOV();ACC.render();if(ET.G.over&&ET.G.over.dead)ACC.dead();
 }
 function askDrill(){
   if(ET.G.over||ET.drilling||!mBase.$('overlay').hidden)return;const s=siteAt(ET.G.px,ET.G.py);if(!s)return;
@@ -259,7 +265,7 @@ function drill(s){ET.drilling=true;let k=0;const n=12;
 // Mort : la foreuse explose (voir explode, rendu), puis « Déployer une nouvelle foreuse » : retour au niveau 1, intro comprise
 // « FOREUSE DÉTRUITE » toujours en rouge, quelle que soit la palette (23 novembre 2026). Détruite pendant une descente (G.over.forage),
 // l'explosion s'est jouée dans le puits : pas d'explosion sur la carte, et un fond noir plein cache le niveau.
-function dead(){if(ET.G.over.boom)return;ET.G.over.boom=true;if(typeof mHacks.heritageMort==='function')mHacks.heritageMort();   // hack HÉRITAGE (14g)
+function dead(){if(ET.SANS_FIN){if(ET.G.over)ET.G.over.boom=true;return;}if(ET.G.over.boom)return;ET.G.over.boom=true;if(typeof mHacks.heritageMort==='function')mHacks.heritageMort();   // hack HÉRITAGE (14g)
   if(typeof mHistoire.uniteMort==='function')mHistoire.uniteMort();   // l'unité suivante portera le numéro suivant (14l)
  if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();
   // à la mort, toutes les capsules se dévoilent dans l'inventaire (23 novembre 2026)
@@ -268,9 +274,9 @@ function dead(){if(ET.G.over.boom)return;ET.G.over.boom=true;if(typeof mHacks.he
   const carte=()=>{mBase.$('card').innerHTML=`<h2 class="huge mort">FOREUSE<br>DÉTRUITE</h2>
     <div class="upg one"><button id="again"><span>Déployer une nouvelle foreuse</span><b>▶</b></button><button id="quit"><span>Quitter</span><b>■</b></button></div>`;
     mBase.$('overlay').classList.toggle('noir',!!ET.G.over.forage);mBase.$('overlay').hidden=false;mBase.$('again').onclick=()=>{mSons.unlock();mSons.SFX.start();
-      mBase.$('overlay').classList.remove('noir');mGeneration.deployerForeuse();};mBase.$('quit').onclick=()=>{mBase.$('overlay').classList.remove('noir');quitGame();};
+      mBase.$('overlay').classList.remove('noir');ACC.deployer();};mBase.$('quit').onclick=()=>{mBase.$('overlay').classList.remove('noir');quitGame();};
       mBase.$('again').focus();};
-  if(ET.G.over.forage)carte();else mRendu.explode(carte);
+  if(ET.G.over.forage)carte();else ACC.explode(carte);
 }
 // Quitter : une page ne peut pas fermer son onglet ; tout s'éteint (écran noir, son coupé), un bouton discret rallume le jeu
 function quitGame(){mBase.$('overlay').hidden=true;mBase.$('off').hidden=false;try{if(ET.AC)ET.AC.suspend();}catch(e){}mBase.$('offOn').focus();}
@@ -285,5 +291,5 @@ function end(s){
   mBase.$('card').innerHTML=`<div class="tag">Site ${s.id} foré</div><h2>NOYAU<br>ATTEINT</h2>${bilan}<p>${ET.NOM_FOREUSE} a percé jusqu’au noyau de la planète.</p><button class="go" id="again">Nouvelle exploration</button>`;
   mBase.$('overlay').hidden=false;mBase.$('again').onclick=()=>{mGeneration.nouvellePartie();};mBase.$('again').focus();
 }
-return {opaque,porteOuverte,line,los,peekBehind,computeFOV,NOTICE,HUNT_MULT,STEALTH_MIN,DIG_MULT,LOSE_TRACK,SPRINT_NOISE,setStealthBase,WALL_MAX,stealthCalc,stealthRange,turnStealth,TICK,DUR,PALIERS,SLOW,SPRINT_COST,SPRINT_MULT,WAIT_REGEN,slowOf,coupDur,robotPas,stepDur,portesPrises,portesBruit,pass,battement,toggleSprint,siteAt,drift,DEEP_MISS,tryMove,waitTurn,askDrill,drill,dead,quitGame,end};
+return {opaque,porteOuverte,line,los,peekBehind,computeFOV,NOTICE,HUNT_MULT,STEALTH_MIN,DIG_MULT,LOSE_TRACK,SPRINT_NOISE,setStealthBase,WALL_MAX,stealthCalc,stealthRange,turnStealth,TICK,DUR,PALIERS,SLOW,SPRINT_COST,SPRINT_MULT,WAIT_REGEN,slowOf,coupDur,robotPas,stepDur,portesPrises,portesBruit,pass,toggleSprint,siteAt,drift,DEEP_MISS,waitTurn,askDrill,drill,quitGame,end};
 });

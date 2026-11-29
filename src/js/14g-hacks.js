@@ -105,14 +105,14 @@ const digMult=()=>Math.max(1,mVisionDeplacementForage.DIG_MULT*(1+((ET.G&&ET.G.s
 // RECYCLAGE : un ennemi détruit, par n'importe quel moyen, rend de l'énergie (une fois par ennemi)
 function hackDetruit(b){if(!b||b.recy||!ET.G||!ET.G.st||!(ET.G.st.recyc>0))return;b.recy=1;const a=ET.G.st.energie;
   ET.G.st.energie=Math.min(ET.G.st.energieMax,ET.G.st.energie+ET.G.st.recyc);const g=Math.round(ET.G.st.energie-a);
-  if(g>0&&typeof mRendu.addFx==='function')mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py-1,txt:'+'+g,col:ET.PAL['1'],dur:700});}
+  if(g>0&&typeof ACC.addFx==='function')ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py-1,txt:'+'+g,col:ET.PAL['1'],dur:700});}
 // TRAQUE : un ennemi en chasse, assez près, se montre par un point (même rendu que l'antenne)
 const traqueVoit=b=>!!(ET.G.st&&ET.G.st.traque>0&&b.hunt>0&&Math.max(Math.abs(b.x-ET.G.px),Math.abs(b.y-ET.G.py))<=ET.G.st.traque);
 // SURSIS : appelé là où la mort est décidée (mortForeuse, 08-faune ; la descente, 14b). true : la foreuse est sauvée.
 function sursisSauve(){if(!ET.G||!ET.G.inv||!ET.G.st||ET.G.st.vie>0)return false;const o=ET.G.inv.find(o=>o.eq&&estHack(o.k)&&mInventaire.ITEMS[o.k].mod.sursis);if(!o)return false;
   mInventaire.invApply(o,-1);ET.G.inv.splice(ET.G.inv.indexOf(o),1);ET.G.st.vie=1;
   mGeneration.sayMore('SURSIS : INTÉGRITÉ 0 %. COPIE DE SECOURS CHARGÉE. VIE : 1. HACK SURSIS EFFACÉ.','good');
-  if(typeof mRendu.addFx==='function'){mRendu.addFx({kind:'onde',x:ET.G.px,y:ET.G.py,r:3.5,dur:700});mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'SURSIS',col:ET.PAL['1'],dur:1200});}
+  if(typeof ACC.addFx==='function'){ACC.addFx({kind:'onde',x:ET.G.px,y:ET.G.py,r:3.5,dur:700});ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'SURSIS',col:ET.PAL['1'],dur:1200});}
   if(typeof mSons.SFX!=='undefined'&&mSons.SFX.liaison)mSons.SFX.liaison();ET.INV_H=null;return true;}
 // HÉRITAGE : à la destruction, ce hack et le meilleur autre hack équipé sont gardés pour l'unité suivante (clé np-heritage)
 function heritageMort(){try{const P=hacksPortes();if(!P.some(o=>mInventaire.ITEMS[o.k].mod.herit))return;

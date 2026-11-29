@@ -163,7 +163,7 @@ function invFix(){const l=invEquipables();if(!l.length){ET.INV_SEL=-1;return;}if
 
 ET.INV_SEL=0,ET.INV_H=null,ET.INV_MSG=null;   // INV_MSG : dernier message, répété dans la fenêtre (le journal est caché derrière)
 function invSay(m,c){mGeneration.say(m,c);ET.INV_MSG={m,c:c||''};}
-function invChanged(){robotTiles();mVisionDeplacementForage.computeFOV();mVisionDeplacementForage.turnStealth();mRendu.render();}
+function invChanged(){robotTiles();mVisionDeplacementForage.computeFOV();mVisionDeplacementForage.turnStealth();ACC.render();}
 const ARME_FIXE='Il faut toujours une arme en main : équipez-en une autre pour la remplacer.';
 const CANON_FIXE='Le canon est l’arme de tir de base : il reste en place tant qu’aucune autre arme de tir ne le remplace.';
 // consommables offensifs : ennemis à r cases ou moins, et onde de choc
@@ -176,7 +176,7 @@ const invCibles=r=>[...(ET.G.beasts||[]),...(ET.G.animals||[])].filter(o=>Math.m
    La charge sismique explose comme une mine (zoneBoom, 08-faune.js) : 3 × 3 et 5 cases autour, la foreuse comprise. */
 // Tout consommable prend un battement : les ennemis jouent, les effets durables se décomptent, l'énergie remonte (16 novembre 2026)
 // act : 'use' ne fait ni bruit ni discrétion ; la charge sismique passe 'dig', aussi bruyant qu'un coup de foreuse sur la roche
-function consoTemps(act){ET.G.turn++;ET.lastAct=act||'use';ET.lastRun=false;mVisionDeplacementForage.pass(mVisionDeplacementForage.DUR.attente);mVisionDeplacementForage.computeFOV();if(ET.G.over&&ET.G.over.dead){mRendu.render();mVisionDeplacementForage.dead();
+function consoTemps(act){ET.G.turn++;ET.lastAct=act||'use';ET.lastRun=false;mVisionDeplacementForage.pass(mVisionDeplacementForage.DUR.attente);mVisionDeplacementForage.computeFOV();if(ET.G.over&&ET.G.over.dead){ACC.render();ACC.dead();
   return true;}return false;}
 const VISEE_R=4,VISEE_DM=30;
 const DEVANT={u:[0,-1],r:[1,0],d:[0,1],l:[-1,0]};
@@ -184,15 +184,15 @@ const DEVANT={u:[0,-1],r:[1,0],d:[0,1],l:[-1,0]};
 function viseeStart(i){const o=ET.G.inv[i],c=mObjets.CONSO[o.k]||{},soi=c.soi||!mObjets.identifie(o.k),[dx,dy]=soi?[0,0]:DEVANT[ET.G.face||'u'];
   ET.VISEE={i,x:Math.max(1,Math.min(ET.W-2,ET.G.px+dx)),y:Math.max(1,Math.min(ET.H-2,ET.G.py+dy))};
   invOpen(false);ET.SAC_NAV=false;ET.SAC_H='';
-  mGeneration.say(`${ITEMS[o.k].n} : choisissez la cible.`,'warn');mRendu.render();}
+  mGeneration.say(`${ITEMS[o.k].n} : choisissez la cible.`,'warn');ACC.render();}
 /* Portée de visée (28 novembre 2026) : la portée de vue de la foreuse (capteur), pour toutes les capsules, dans le même disque que la vue. */
 const viseePortee=()=>Math.max(1,ET.G.st.capteur||VISEE_R);
 function viseeVers(x,y){if(!ET.VISEE)return;const r=viseePortee();
   let dx=Math.max(1,Math.min(ET.W-2,x))-ET.G.px,dy=Math.max(1,Math.min(ET.H-2,y))-ET.G.py;
   const d2=dx*dx+dy*dy,max=r*r+r;if(d2>max){const f=Math.sqrt(max/d2);dx=Math.trunc(dx*f);dy=Math.trunc(dy*f);}
   const cx=Math.max(1,Math.min(ET.W-2,ET.G.px+dx)),cy=Math.max(1,Math.min(ET.H-2,ET.G.py+dy));
-  if(cx!==ET.VISEE.x||cy!==ET.VISEE.y){ET.VISEE.x=cx;ET.VISEE.y=cy;mRendu.render();}}
-const viseeStop=m=>{ET.VISEE=null;if(m)mGeneration.say(m);mRendu.render();};
+  if(cx!==ET.VISEE.x||cy!==ET.VISEE.y){ET.VISEE.x=cx;ET.VISEE.y=cy;ACC.render();}}
+const viseeStop=m=>{ET.VISEE=null;if(m)mGeneration.say(m);ACC.render();};
 function viseeOk(){if(!ET.VISEE||ET.G.over)return;const {i,x,y}=ET.VISEE,o=ET.G.inv[i];
   if(!o||!ITEMS[o.k]||!ITEMS[o.k].vise){viseeStop();return;}
   if(o.k!=='charge'){mObjets.consoCible(i,x,y);return;}
@@ -202,7 +202,7 @@ function viseeOk(){if(!ET.VISEE||ET.G.over)return;const {i,x,y}=ET.VISEE,o=ET.G.
   for(const c of [...(ET.G.beasts||[]),...(ET.G.animals||[])]){if(!mFaune.dansZone(zone,c.x,c.y))continue;
     if(!(ET.G.beasts||[]).includes(c)&&!(ET.G.animals||[]).includes(c))continue;   // déjà emportée par l'explosion d'une mine voisine
     const isB=(ET.G.beasts||[]).includes(c),sp=isB?mTuiles.BEASTS[c.sp]:mTuiles.SPECIES[c.sp];n++;mFaune.ouvrAttaque(c);
-    c.hp=(c.hp??mGeneration.pvDe(sp))-VISEE_DM;mRendu.addFx({kind:'num',x:c.x,y:c.y,txt:'-'+VISEE_DM,col:ET.PAL['3'],dur:900});
+    c.hp=(c.hp??mGeneration.pvDe(sp))-VISEE_DM;ACC.addFx({kind:'num',x:c.x,y:c.y,txt:'-'+VISEE_DM,col:ET.PAL['3'],dur:900});
     if(c.hp<=0){k++;(isB?ET.G.beasts:ET.G.animals).splice((isB?ET.G.beasts:ET.G.animals).indexOf(c),1);mFaune.bleed(c.x,c.y);if(isB){mObjets.butinMort(c);mFaune.minePartie(c);}else if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(c,0);}
     else if(isB){c.hunt=1;mFaune.spot(c);}else{c.aware=1;c.enraged=true;mFaune.spot(c);}}
   // l'onde brise aussi la roche, la montagne et la roche dure (16 novembre 2026) : c'est le seul moyen d'entamer la roche dure
@@ -217,12 +217,12 @@ function viseeOk(){if(!ET.VISEE||ET.G.over)return;const {i,x,y}=ET.VISEE,o=ET.G.
   for(const q of [...(ET.G.balises||[])])if(mFaune.dansZone(zone,q.x,q.y))mObjets.baliseCoup(q,VISEE_DM);   // une balise posée dans la zone encaisse aussi
   // comme la mine, la charge blesse la foreuse si elle est dans la zone (22 novembre 2026)
   if(mFaune.dansZone(zone,ET.G.px,ET.G.py)){moi=VISEE_DM;ET.G.st.vie=Math.max(0,ET.G.st.vie-moi);
-    mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+moi,col:ET.PAL['4'],dur:1000});mFaune.mortForeuse();}
+    ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+moi,col:ET.PAL['4'],dur:1000});mFaune.mortForeuse();}
   mFaune.engage();invTake(i);sacFix();ET.SAC_H='';
-  mRendu.addFx({kind:'boom',x,y,cases:zone,dur:420});mRendu.addFx({kind:'shake',amp:moi?10:8,dur:300});mSons.SFX.explode();
+  ACC.addFx({kind:'boom',x,y,cases:zone,dur:420});ACC.addFx({kind:'shake',amp:moi?10:8,dur:300});mSons.SFX.explode();
   mGeneration.say(`${neufCh?`Capsule ${mObjets.savoir().codes.charge} : c’était une charge sismique. `:''}${moi?`${ET.NOM_FOREUSE} est prise dans l’explosion : −${moi} vie. `:''}Charge sismique : ${n?`${n} ennemi${n>1?'s':''} touché${n>1?'s':''}${k?`, ${k} abattu${k>1?'s':''}`:''}`:'personne dans la zone'}${roches?`, ${roches} case${roches>1?'s':''} de roche pulvérisée${roches>1?'s':''}`:''}.`,moi||!(n||roches)?'warn':'good');
   if(consoTemps('dig'))return;
-  mRendu.render();}
+  ACC.render();}
 /* Visuel de la foreuse selon l'équipement : l'arme dessine la moitié avant (lignes 0 à 7, pointe en haut), l'armure la moitié arrière
    (lignes 8 à 15). Sans arme spéciale (la foreuse) ni armure, c'est la tuile « Foreuse » du Tile editor, retouches comprises. */
 function robotTiles(){if(!ET.TL.robot_u||!ET.G||!ET.G.inv)return;const porte=s=>{const o=ET.G.inv.find(o=>o.eq&&ITEMS[o.k].slot===s);
@@ -237,24 +237,24 @@ function invTake(i){const o=ET.G.inv[i];if((o.n||1)>1)o.n--;else{ET.G.inv.splice
 function invEquip(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=ITEMS[o.k],e=accord(d);
   if(d.vise){viseeStart(i);return;}   // objet qui se vise : on ouvre la visée au lieu de l'utiliser tout de suite
   if(d.conso){
-    if(d.plein(ET.G.st)){invSay(d.non,'warn');mSons.SFX.blocked();mRendu.render();return;}
+    if(d.plein(ET.G.st)){invSay(d.non,'warn');mSons.SFX.blocked();ACC.render();return;}
     // un objet peut avoir son propre bruit et son propre effet
     const r=d.use(ET.G.st);invTake(i);invSay(`${d.n} utilisé${e} : ${r}.`,'good');(d.son&&mSons.SFX[d.son]?mSons.SFX[d.son]:mSons.SFX.spot)();
-    if(d.fx)mRendu.addFx({kind:d.fx,x:ET.G.px,y:ET.G.py,dur:1000,gr:mRendu.fxGrains(12)});
+    if(d.fx)ACC.addFx({kind:d.fx,x:ET.G.px,y:ET.G.py,dur:1000,gr:mRendu.fxGrains(12)});
     consoTemps();invChanged();return;}   // un consommable coûte un battement (16 novembre 2026)
-  if(d.hack&&!o.eq){const r=mHacks.hackRefus(o);if(r){invSay(r,'warn');mSons.SFX.blocked();mRendu.render();return;}}   // emplacements de hack, un seul Noyau (14g)
-  if(o.eq){if(d.slot==='arme'){invSay(ARME_FIXE,'warn');mSons.SFX.blocked();mRendu.render();return;}
-    if(d.fixe){invSay(CANON_FIXE,'warn');mSons.SFX.blocked();mRendu.render();return;}
+  if(d.hack&&!o.eq){const r=mHacks.hackRefus(o);if(r){invSay(r,'warn');mSons.SFX.blocked();ACC.render();return;}}   // emplacements de hack, un seul Noyau (14g)
+  if(o.eq){if(d.slot==='arme'){invSay(ARME_FIXE,'warn');mSons.SFX.blocked();ACC.render();return;}
+    if(d.fixe){invSay(CANON_FIXE,'warn');mSons.SFX.blocked();ACC.render();return;}
     // retiré, l'objet est transporté : il prend une place (26 novembre 2026)
     if(sacPlaces()>=SAC_MAX){invSay(`Inventaire plein (${SAC_MAX}/${SAC_MAX}) : ${d.n} retiré${e} n’aurait plus sa place. Jetez quelque chose d’abord.`,'warn');
-      mSons.SFX.blocked();mRendu.render();return;}
+      mSons.SFX.blocked();ACC.render();return;}
     invApply(o,-1);o.eq=0;
     // une arme de tir retirée : le canon de base reprend sa place (28 novembre 2026)
     if(d.slot==='tir'){const c=ET.G.inv.find(p=>ITEMS[p.k].fixe&&ITEMS[p.k].slot==='tir');if(c){c.eq=1;invSay(`${d.n} retiré${e} : le canon reprend sa place.`);mSons.SFX.door();invChanged();return;}}
     invSay(`${d.n} retiré${e}.`);mSons.SFX.door();invChanged();return;}
   const sl=SLOTS[d.slot];let rem='';
   if(invCount(d.slot)>=sl.n){
-    if(sl.n>1){invSay(`Les ${sl.n} emplacements d’accessoire sont pris : retirez-en un d’abord.`,'warn');mSons.SFX.blocked();mRendu.render();return;}
+    if(sl.n>1){invSay(`Les ${sl.n} emplacements d’accessoire sont pris : retirez-en un d’abord.`,'warn');mSons.SFX.blocked();ACC.render();return;}
     const old=ET.G.inv.find(p=>p.eq&&ITEMS[p.k].slot===d.slot);invApply(old,-1);old.eq=0;rem=` à la place de : ${ITEMS[old.k].n}`;}
   o.eq=1;invApply(o,1);invSay(`${d.n} équipé${e}${rem} (${modTxt(d)}).`,'good');mSons.SFX.done();invChanged();}
 /* Où tombe un objet jeté (21 novembre 2026) : jamais sous la foreuse, mais sur la première case libre la plus proche — d'abord les huit
@@ -277,8 +277,8 @@ function caseSol(x0,y0,soi){const sansObjet=i=>!(ET.G.items&&ET.G.items[i]&&ET.G
 // objet jeté par la foreuse : jamais sous elle
 const caseJet=()=>caseSol(ET.G.px,ET.G.py,false);
 function invDrop(i){const o=ET.G.inv[i];if(!o||ET.G.over)return;const d=ITEMS[o.k];
-  if(o.eq&&d.slot==='arme'){invSay(ARME_FIXE,'warn');mSons.SFX.blocked();mRendu.render();return;}
-  if(d.fixe){invSay('Le canon fait partie de l’unité : il ne se jette pas.','warn');mSons.SFX.blocked();mRendu.render();return;}
+  if(o.eq&&d.slot==='arme'){invSay(ARME_FIXE,'warn');mSons.SFX.blocked();ACC.render();return;}
+  if(d.fixe){invSay('Le canon fait partie de l’unité : il ne se jette pas.','warn');mSons.SFX.blocked();ACC.render();return;}
   if(o.eq){invApply(o,-1);o.eq=0;
     if(d.slot==='tir'){const c=ET.G.inv.find(p=>ITEMS[p.k].fixe&&ITEMS[p.k].slot==='tir');if(c)c.eq=1;}}
   invTake(i);
@@ -449,30 +449,30 @@ function sacJeter(i){const o=ET.G.inv[i];if(!o||ET.G.over||!ITEMS[o.k].conso)ret
    **I referme le sous-menu** ; **Échap** sort de la navigation en le laissant ouvert. */
 function sacFix(){const l=invConsos();if(!l.length){ET.SAC_SEL=-1;ET.SAC_NAV=false;return;}if(!l.includes(ET.SAC_SEL))ET.SAC_SEL=l[0];}
 function sacNav(on){const f=mBase.$('fd-sac'),l=invConsos();
-  if(on){if(!l.length){mGeneration.say('Aucun consommable dans l’inventaire.');mRendu.render();return;}
+  if(on){if(!l.length){mGeneration.say('Aucun consommable dans l’inventaire.');ACC.render();return;}
     if(!f.open)f.open=true;ET.SAC_NAV=true;ET.SAC_SEL=l[0];}                                     // I : le premier de la liste
   else ET.SAC_NAV=false;
-  ET.SAC_H='';sacDraw();mRendu.render();}
+  ET.SAC_H='';sacDraw();ACC.render();}
 // I une seconde fois : on sort de la navigation et on replie le sous-menu
-function sacFerme(){ET.SAC_NAV=false;mBase.$('fd-sac').open=false;ET.SAC_H='';sacDraw();mRendu.render();}
+function sacFerme(){ET.SAC_NAV=false;mBase.$('fd-sac').open=false;ET.SAC_H='';sacDraw();ACC.render();}
 function sacKey(ev){const k=ev.key.toLowerCase(),l=invConsos(),d=mInterface.KEYS[k];
   if(!l.length){ET.SAC_NAV=false;return false;}
   if(k==='i'){ev.preventDefault();sacFerme();return true;}
   if(k==='escape'){ev.preventDefault();sacNav(false);return true;}
   if(d&&d[0]===0){ev.preventDefault();const p=l.indexOf(ET.SAC_SEL);ET.SAC_SEL=l[((p<0?0:p)+d[1]+l.length)%l.length];ET.SAC_H='';
     sacDraw();return true;}
-  if(k==='enter'||k===' '){ev.preventDefault();invEquip(ET.SAC_SEL);sacFix();ET.SAC_H='';mRendu.render();return true;}
+  if(k==='enter'||k===' '){ev.preventDefault();invEquip(ET.SAC_SEL);sacFix();ET.SAC_H='';ACC.render();return true;}
   if(k==='x'||k==='j'||k==='delete'||k==='backspace'){ev.preventDefault();sacJeter(ET.SAC_SEL);return true;}
   if(['shift','control','alt','meta'].includes(k))return false;
   ET.SAC_NAV=false;ET.SAC_H='';sacDraw();return false;}   // toute autre touche sort de la navigation et repart au jeu
-mBase.$('fd-sac').addEventListener('toggle',()=>{if(!mBase.$('fd-sac').open&&ET.SAC_NAV){ET.SAC_NAV=false;ET.SAC_H='';sacDraw();mRendu.render();}});
+mBase.$('fd-sac').addEventListener('toggle',()=>{if(!mBase.$('fd-sac').open&&ET.SAC_NAV){ET.SAC_NAV=false;ET.SAC_H='';sacDraw();ACC.render();}});
 mBase.$('sac').addEventListener('click',ev=>{
   const x=ev.target.closest('[data-x]');if(x){x.blur();sacJeter(+x.dataset.x);return;}
-  const b=ev.target.closest('[data-u]');if(!b||ET.G.over)return;b.blur();ET.SAC_SEL=+b.dataset.u;invEquip(ET.SAC_SEL);sacFix();ET.SAC_H='';mRendu.render();});
+  const b=ev.target.closest('[data-u]');if(!b||ET.G.over)return;b.blur();ET.SAC_SEL=+b.dataset.u;invEquip(ET.SAC_SEL);sacFix();ET.SAC_H='';ACC.render();});
 function invOpen(on){const m=mBase.$('inventaire');
   if(on){if(ET.TRAV||ET.REST){mSouris.stopTravel('Trajet interrompu.');mSouris.stopRest('Repos interrompu.');}
     ET.INV_MSG=null;invDraw();m.hidden=false;m.querySelector('.mcard').focus();}
-  else{m.hidden=true;mRendu.render();}}
+  else{m.hidden=true;ACC.render();}}
 const invToggle=()=>invOpen(mBase.$('inventaire').hidden);
 // touches de la fenêtre : appelée par le gestionnaire de clavier (11-interface) tant qu'elle est ouverte
 function invKey(ev){if(ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key.toLowerCase(),l=invEquipables(),d=mInterface.KEYS[k];
@@ -482,13 +482,13 @@ function invKey(ev){if(ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key.t
   if((k==='enter'||k===' ')&&ev.target.tagName==='BUTTON')return;        // un bouton a le focus : le laisser faire son clic
   if(k==='enter'||k===' '){ev.preventDefault();invEquip(ET.INV_SEL);}
   else if(k==='j'||k==='delete'||k==='backspace'){ev.preventDefault();invDrop(ET.INV_SEL);}
-  else if(k==='g'){ev.preventDefault();if(invPickup())mRendu.render();}}
+  else if(k==='g'){ev.preventDefault();if(invPickup())ACC.render();}}
 mBase.$('invBtn').onclick=()=>{mBase.$('invBtn').blur();invOpen(true);};
 mBase.$('invClose').onclick=()=>invOpen(false);
 mBase.$('inventaire').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('inventaire'))invOpen(false);});   // clic hors de la fenêtre
 mBase.$('inv').addEventListener('click',ev=>{
   const a=ev.target.closest('[data-a]');
-  if(a){if(a.dataset.a==='eq')invEquip(ET.INV_SEL);else if(a.dataset.a==='drop')invDrop(ET.INV_SEL);else if(invPickup())mRendu.render();return;}
+  if(a){if(a.dataset.a==='eq')invEquip(ET.INV_SEL);else if(a.dataset.a==='drop')invDrop(ET.INV_SEL);else if(invPickup())ACC.render();return;}
   const r=ev.target.closest('[data-i]');if(r){ET.INV_SEL=+r.dataset.i;ET.INV_MSG=null;invDraw();}});
 mBase.$('inv').addEventListener('dblclick',ev=>{const r=ev.target.closest('[data-i]');if(r){ET.INV_SEL=+r.dataset.i;invEquip(ET.INV_SEL);}});
 return {SLOTS,MODS,ITEMS,INV_TEST,invTest,nbCles,itemTile,invMigre,ACOL,escH,artHTML,signe,modLib,modHTML,modTxt,typeNom,accord,invApply,invCount,SAC_MAX,sacPlaces,INV_ORD,invRang,invEquipables,invConsos,invFix,invSay,invChanged,ARME_FIXE,CANON_FIXE,invCibles,consoTemps,VISEE_R,VISEE_DM,DEVANT,viseeStart,viseePortee,viseeVers,viseeStop,viseeOk,robotTiles,invTake,invEquip,caseSol,caseJet,invDrop,invPickup,INV_STATS,invDelta,deHTML,fois,reqHTML,invHyp,statVal,ST_BASE,ST_DEF,statInfo,stipHTML,stipMaj,statsHTML,invHTML,invDraw,esc,sacHTML,sacDraw,sacJeter,sacFix,sacNav,sacFerme,sacKey,invOpen,invToggle,invKey};

@@ -1,5 +1,7 @@
 NP.module('generation',function(NP,ET,ACC){
-Object.assign(NP.m.generation,{noise,fbm,logPush,say,sayMore,rankFill,caBlob,connectedAll,placeBlobs,nearChasm,placeLakes,separateWater,heap,connect,tidyChasms,placeShip,roughBorder,roughBorderOnce,massif,enJeu,genPlanet,niveau,newGame,nouvellePartie,deployerForeuse,eboulis,genRemet,niveauSuivant,saveBest,buildBest,bestToggle,buildDisc,openDisc,closeDisc,openBest,bestHaut,closeBest,durcir,coutForage,fuelGaranti,hideOre});
+// points d'accroche de ce module (remplaçables par les outils d'essai) :
+ACC.roughBorder=roughBorder;ACC.massif=massif;ACC.rankFill=rankFill;ACC.placeBlobs=placeBlobs;ACC.placeLakes=placeLakes;ACC.separateWater=separateWater;ACC.placeShip=placeShip;
+Object.assign(NP.m.generation,{noise,fbm,logPush,say,sayMore,caBlob,connectedAll,nearChasm,heap,connect,tidyChasms,roughBorderOnce,enJeu,genPlanet,niveau,newGame,nouvellePartie,deployerForeuse,eboulis,genRemet,niveauSuivant,saveBest,buildBest,bestToggle,buildDisc,openDisc,closeDisc,openBest,bestHaut,closeBest,durcir,coutForage,fuelGaranti,hideOre});
 const mBase=NP.m.base,mFaune=NP.m.faune,mVaisseau=NP.m.vaisseau,mReglages=NP.m.reglages,mCavernes=NP.m.cavernes,mAstroport=NP.m.astroport,mInventaire=NP.m.inventaire,mMachines=NP.m.machines,mObjets=NP.m.objets,mBatiments=NP.m.batiments,mPalette=NP.m.palette,mTuilesEditables=NP.m.tuilesEditables,mVisionDeplacementForage=NP.m.visionDeplacementForage,mHistoire=NP.m.histoire,mHacks=NP.m.hacks,mRendu=NP.m.rendu,mIntro=NP.m.intro,mTuiles=NP.m.tuiles,mGroupes=NP.m.groupes;
 /* ---------- Génération ---------- */
 function noise(scale){const gw=Math.ceil(ET.W/scale)+2,g=Array.from({length:gw*(Math.ceil(ET.H/scale)+2)},Math.random);
@@ -14,8 +16,8 @@ function logPush(m,c){ET.G.log=ET.G.log||[];const last=ET.G.log[ET.G.log.length-
   if(last&&last.m===m&&last.t===ET.G.turn)return;
   if(last&&last.m===m){last.n=(last.n||1)+1;last.t=ET.G.turn;}else ET.G.log.push({m,c:c||'',t:ET.G.turn});
   if(ET.G.log.length>200)ET.G.log.shift();}   // le journal du bas défile : on garde les 200 derniers messages
-function say(m,c){ET.G.msg={m,c:c||''};logPush(m,c);}
-function sayMore(m,c){ET.G.msg=ET.G.msg?{m:ET.G.msg.m+' '+m,c:c||ET.G.msg.c}:{m,c:c||''};logPush(m,c);}
+function say(m,c){ET.G.msg={m,c:c||''};if(ET.MUET)return;logPush(m,c);}
+function sayMore(m,c){if(ET.MUET)return say(m,c);ET.G.msg=ET.G.msg?{m:ET.G.msg.m+' '+m,c:c||ET.G.msg.c}:{m,c:c||''};logPush(m,c);}
 // machines, antennes et terminaux barrent le pas (mais pas la vue)
 const blocks=v=>v===mBase.ROCK||v===mBase.MOUNT||v===mBase.HARD||v===mBase.CHASM||v===mBase.SHIP||v===mBase.WALL||v===mBase.PILLAR||v===mBase.LOCK||v===mBase.SECRET||v>=mBase.MACHINE;
 // Diagonales comme dans Brogue : un pas (ou un coup) en diagonale est impossible si l'une des deux cases voisines
@@ -221,10 +223,10 @@ function genPlanet(){
   for(let attempt=0;attempt<30;attempt++){
     const relax=attempt>=15,last=attempt===29;
     const t=new Array(N).fill(mBase.GROUND);
-    roughBorder(t);   // bord de carte irrégulier, en roche
+    ACC.roughBorder(t);   // bord de carte irrégulier, en roche
     // curseur « Part d'extérieur » : le centre, ± 10 points ; le massif s'épaissit si le complexe n'a pas tenu (ZESSAI)Nt=N;
     {const c=ET.GEN.zExt/100-Math.max(0,ET.ZESSAI-2)*.06;
-      ET.ZONE=rec.cavernes?mCavernes.cavernes(t):rec.zones?massif(t,[Math.max(.25,c-.1),Math.min(.9,c+.1)],ET.GEN.zForme):null;}
+      ET.ZONE=rec.cavernes?mCavernes.cavernes(t):rec.zones?ACC.massif(t,[Math.max(.25,c-.1),Math.min(.9,c+.1)],ET.GEN.zForme):null;}
     if(ET.ZONE){Nt=0;for(let i=0;i<N;i++)if(t[i]===mBase.GROUND)Nt++;}   // les pourcentages du relief valent pour la zone extérieure
     // cavernes : le sol a son propre relief, plus doux (curseurs de la recette)
     const mode=ET.GEN.methode,mt=rec.cavernes?Math.round(Nt*(ET.GEN.cvMont??4)/100):P('montagne'),
@@ -238,16 +240,16 @@ function genPlanet(){
     const mSize=p=>[bx(mBase.rnd(mBase.SZ(14,4),mBase.SZ(30,6))-Math.round(p*8*ET.F)),by(mBase.rnd(mBase.SZ(9,3),mBase.SZ(18,5))-Math.round(p*4*ET.F))],
       cSize=()=>[bx(mBase.rnd(mBase.SZ(8,3),mBase.SZ(18,5))),by(mBase.rnd(mBase.SZ(5,3),mBase.SZ(10,4)))];
     const cz=noise(mBase.SZ(11,4)),cm=fbm(),crev=sc((x,y)=>-Math.abs(cz(x,y)-.5)-(cm(x,y)<.45?1:0));
-    if(mode==='bruit'){rankFill(t,sc(fbm(gs)),mt,mBase.MOUNT);rankFill(t,crev,ct,mBase.CHASM);}
-    else if(mode==='automate'){const a=placeBlobs(t,mt,mBase.MOUNT,mSize,fill,it,true,aM,KR);if(a<mt)rankFill(t,sc(fbm(gs)),mt-a,mBase.MOUNT);
-      const b=placeBlobs(t,ct,mBase.CHASM,cSize,fill,it,false,aC,KR);if(b<ct)rankFill(t,crev,ct-b,mBase.CHASM);}
-    else{const n=rankFill(t,sc(fbm()),Math.round(mt/2),mBase.MOUNT),a=placeBlobs(t,mt-n,mBase.MOUNT,mSize,fill,it,true,aM,KR);
-      if(n+a<mt)rankFill(t,sc(fbm()),mt-n-a,mBase.MOUNT);
-      const c=rankFill(t,crev,Math.round(ct/2),mBase.CHASM),b=placeBlobs(t,ct-c,mBase.CHASM,cSize,fill,it,false,aC,KR);
-        if(c+b<ct)rankFill(t,crev,ct-c-b,mBase.CHASM);}
-    placeLakes(t,P('eau'),gs,aE,KR);
-    const gC=placeBlobs(t,P('herbe'),mBase.GRASS,()=>[bx(mBase.rnd(mBase.SZ(10,4),mBase.SZ(22,6))),by(mBase.rnd(mBase.SZ(6,3),mBase.SZ(13,4)))],.5,4,false,aH,KR);
-      if(gC<P('herbe'))rankFill(t,sc(fbm()),P('herbe')-gC,mBase.GRASS);
+    if(mode==='bruit'){ACC.rankFill(t,sc(fbm(gs)),mt,mBase.MOUNT);ACC.rankFill(t,crev,ct,mBase.CHASM);}
+    else if(mode==='automate'){const a=ACC.placeBlobs(t,mt,mBase.MOUNT,mSize,fill,it,true,aM,KR);if(a<mt)ACC.rankFill(t,sc(fbm(gs)),mt-a,mBase.MOUNT);
+      const b=ACC.placeBlobs(t,ct,mBase.CHASM,cSize,fill,it,false,aC,KR);if(b<ct)ACC.rankFill(t,crev,ct-b,mBase.CHASM);}
+    else{const n=ACC.rankFill(t,sc(fbm()),Math.round(mt/2),mBase.MOUNT),a=ACC.placeBlobs(t,mt-n,mBase.MOUNT,mSize,fill,it,true,aM,KR);
+      if(n+a<mt)ACC.rankFill(t,sc(fbm()),mt-n-a,mBase.MOUNT);
+      const c=ACC.rankFill(t,crev,Math.round(ct/2),mBase.CHASM),b=ACC.placeBlobs(t,ct-c,mBase.CHASM,cSize,fill,it,false,aC,KR);
+        if(c+b<ct)ACC.rankFill(t,crev,ct-c-b,mBase.CHASM);}
+    ACC.placeLakes(t,P('eau'),gs,aE,KR);
+    const gC=ACC.placeBlobs(t,P('herbe'),mBase.GRASS,()=>[bx(mBase.rnd(mBase.SZ(10,4),mBase.SZ(22,6))),by(mBase.rnd(mBase.SZ(6,3),mBase.SZ(13,4)))],.5,4,false,aH,KR);
+      if(gC<P('herbe'))ACC.rankFill(t,sc(fbm()),P('herbe')-gC,mBase.GRASS);
     // Herbes hautes / basses (15 novembre 2026) : plus de coupure nette moitié-moitié. Trois couches s'additionnent : de grandes zones
     // (qui donnent parfois une forte majorité de hautes ou de basses), des bosquets et des touffes de 2 à 6 cases, et un grain case par case.
     // Les grandes zones sont écrasées vers le milieu (mises au carré) : le plus souvent c'est le mélange qui l'emporte.
@@ -258,10 +260,10 @@ function genPlanet(){
         gn[i]=Math.sign(g)*g*g*1.5+(moyen(x,y)*2-1)*.45+(touffe(x,y)*2-1)*.6+(Math.random()*2-1)*.35;}
       gc.sort((a,b)=>gn[a]-gn[b]);for(const i of gc.slice(0,Math.round(gc.length*(.35+Math.random()*.3))))t[i]=mBase.FLAT;}
     for(let i=0;i<N;i++)if(t[i]===mBase.GROUND&&Math.random()<(rec.cavernes?(ET.GEN.cvRoc??2)/100:.035))t[i]=mBase.ROCK;
-    tidyChasms(t);connect(t);tidyChasms(t);separateWater(t);
+    tidyChasms(t);connect(t);tidyChasms(t);ACC.separateWater(t);
     // on atterrit loin du massif
     let sx,sy;
-    const ship=(ET.SANS_VAISSEAU||rec.sansVaisseau)?null:placeShip(t,ET.ZONE&&((x,y)=>ET.ZINFO.f(x,y)>ET.ZINFO.cut+(1-ET.ZINFO.cut)*.4));
+    const ship=(ET.SANS_VAISSEAU||rec.sansVaisseau)?null:ACC.placeShip(t,ET.ZONE&&((x,y)=>ET.ZINFO.f(x,y)>ET.ZINFO.cut+(1-ET.ZINFO.cut)*.4));
     if(ship){sx=ship.x+2;sy=ship.y+2;}
     else{let ok=false;                                             // niveaux suivants : arrivée par le puits, sur un carré de sol dégagé
       // le puits débouche toujours au sec
@@ -308,16 +310,19 @@ const POW_ENNEMI=.25,powFact=o=>1+POW_ENNEMI*(o&&o.pow||0),pvMax=(o,sp)=>Math.ro
 const GISEMENTS={metal:3,mat:1};
 ET.SANS_VAISSEAU=false;
 // Génère la carte à partir des réglages en cours du menu Monde (relief, taille, faune), avec le vaisseau.
+// la carte telle qu'elle est, pour qu'une brique ratée reparte d'avant elle (briquesJoue, 00-base)
+const carteePhoto=()=>{try{return structuredClone(ET.G);}catch(e){return null;}},carteRemet=p=>{if(p)ET.G=structuredClone(p);};
 function niveau(refait){ET.drilling=false;
   // structures bâties (07b), avant la roche dure et les métaux. Recette à complexe enfoui : si le complexe n'a pas tenu dans le
   // massif, on retire une carte entière (dix fois au plus) plutôt que de le poser en terrain ouvert.
   const cv=!!(mReglages.RECETTES[ET.GEN.recette]||{}).cavernes;let mieux=null;
-  for(let k=0;k<10;k++){ET.ZESSAI=k;genPlanet();ET.G.w=ET.W;ET.G.h=ET.H;mBatiments.batiments();
+  for(let k=0;k<10;k++){ET.ZESSAI=k;genPlanet();ET.G.w=ET.W;ET.G.h=ET.H;ACC.batiments();
     // cavernes : la carte est mesurée ; trop loin de ce qui est demandé, elle est refaite (six au plus) et la meilleure est gardée
     if(cv){const e=mCavernes.cvBilan();if(!mieux||e<mieux.e)mieux={e,G:ET.G,ZONE:ET.ZONE,ZINFO:ET.ZINFO,SECT:ET.SECT,CVT:ET.CVT,BD:ET.BATI_DER};if(e<=1.6||k>=5)break;continue;}
     if(ET.G.batis.length||!ET.ZONE||!(mReglages.ENFOUI()||ET.GEN.structure>0))break;}
   if(mieux&&mieux.G!==ET.G){ET.G=mieux.G;ET.ZONE=mieux.ZONE;ET.ZINFO=mieux.ZINFO;ET.SECT=mieux.SECT;ET.CVT=mieux.CVT;ET.BATI_DER=mieux.BD;}
-  if(mAstroport.astroRec())mAstroport.astroport();   // Astroport (niveau 1) : fosses d'atterrissage et épaves (07h)
+  // surcouche du niveau, premier temps : ses briques de terrain (au niveau 1 : fosses d'atterrissage et épaves, 07h)
+  ET.G.briques=mBase.briquesJoue(ET.NIV_GEN,'terrain',carteePhoto,carteRemet);
   {const o=cv&&typeof document!=='undefined'&&document.getElementById('genObt');if(o)o.textContent=mReglages.obtenuTxt();}
   // les deux archétypes, un par un, pour la Carte de la colonne
   // « monde · bâti », les deux archétypes, affiché dans le Statut et à l'arrivée
@@ -325,14 +330,15 @@ function niveau(refait){ET.drilling=false;
   durcir();   // la roche dure avant les métaux : ils n'y apparaissent jamais
   {const a=ET.W*ET.H/(48*32);ET.G.eff={};ET.G.fum={};hideOre(mBase.REGLES.FUEL_GISEMENTS,Math.max(1,Math.round(GISEMENTS.mat*a)));}   // métal : 4 par carte (fuel, 28 novembre 2026)
   ET.G.sonar=1;   // sonar à émettre (voir sonarStart, 10-rendu) : il part 10 à 30 tours après l’arrivée (22 novembre 2026 ; avant 10 à 20)
-  ET.G.items={};ET.G.tracks={};ET.G.lastDir=null;ET.G.beasts=[];ET.G.blood={};ET.G.fv=2;
+  ET.G.items={};ET.G.tracks={};ET.G.lastDir=null;ET.G.beasts=[];ET.G.blood={};ET.G.fv=2;ET.G.ver=mBase.SAUVE_VERSION;
   ET.G.inv=mInventaire.invTest();ET.G.log=[];
   ET.G.st.matiere=ET.G.st.matiere||0;ET.G.sonarAt=(ET.G.turn||0)+10+Math.floor(Math.random()*21);
   if(typeof mBase.baseFinir==='function'&&(mReglages.RECETTES[ET.GEN.recette]||{}).base)mBase.baseFinir();
   const PLANS_POSES_M=ET.PLANS_POSES={};
   mMachines.machines();
   ET.PLANS_POSES=PLANS_POSES_M;mObjets.butinExplo();   // butin des pièces secrètes, des culs-de-sac et des coins reculés (22 novembre 2026)
-  if(mAstroport.astroRec())mAstroport.astroportFin();   // butin des épaves, enregistreurs des épaves scellées
+  // surcouche du niveau, second temps : ses briques de mobilier (au niveau 1 : butin des épaves, enregistreurs des épaves scellées)
+  ET.G.briques.push(...mBase.briquesJoue(ET.NIV_GEN,'mobilier',carteePhoto,carteRemet));
   ACC.terminauxFin();   // deux terminaux au moins, leurs actions locales, le réduit à cloison au besoin (07i)
   fuelGaranti();   // carte sans assez de roche pour les gisements : le fuel manquant est posé en cellules (29 novembre 2026)
   // garde-fou : un site inatteignable, la carte est refaite (trois fois au plus)
@@ -344,20 +350,23 @@ function niveau(refait){ET.drilling=false;
    artefacts de ce niveau. La descente reprend de là. */
 function newGame(){if(typeof mHistoire.uniteApplique==='function')mHistoire.uniteApplique();   // numéro d'unité en service (14l : +1 après une destruction)
   mPalette.palNiveauRaz();ET.SANS_VAISSEAU=false;ET.NIV_GEN=mBase.NIV_RECETTE(ET.GEN.recette);niveau();ET.G.niv=ET.NIV_GEN;   // G n'existe qu'une fois la carte générée
+  ET.G.st.matiere=mBase.REGLES.MATIERE_DEPART;   // de quoi tirer dix fois (un tir brûle 1 Matière)
   // niveau 1 de l'Astroport : atterrissage en jargon machine, partie notée au registre du port (14l)
-  if(ET.G.ship&&ET.G.niv===1&&ET.G.fosses&&typeof mHistoire.n1Debut==='function')mHistoire.n1Debut();
+  if(ET.G.ship&&mBase.mecaActive('recit-astroport'))mHistoire.n1Debut();
   else if(ET.G.ship)say('Atterrissage confirmé. Un site de forage signalé par l’orbiteur. '+ET.NOM_FOREUSE+' est dans la soute ; la porte est à l’arrière.','info');
   else if(ET.G.arrivee==='base')say(`Niveau ${ET.G.niv} : ${ET.NOM_FOREUSE} a traversé le plafond d’une salle, dans une base enfouie. Un site de forage est signalé plus loin.`,'info');
   // arrivée par un puits
   else say(`Niveau ${ET.G.niv} : ${ET.NOM_FOREUSE} a débouché dans un réseau de cavernes. Un site de forage plus bas est signalé.`,'info');
   ET.G.st.nivMax=ET.G.niv;if(typeof mHacks.heritageRecoit==='function')mHacks.heritageRecoit();}   // hacks hérités de l'unité précédente (14g)
 // Nouvelle partie lancée par le joueur : la cinématique d'arrivée se rejoue (21 novembre 2026)
-function nouvellePartie(){enJeu(newGame);ET.started=true;mBase.$('overlay').hidden=true;mRendu.render();mIntro.playIntro();}
+function nouvellePartie(){enJeu(newGame);ET.started=true;mBase.$('overlay').hidden=true;ACC.render();mIntro.playIntro();}
 /* Foreuse détruite → « Déployer une nouvelle foreuse » (22 novembre 2026) : on repart toujours du niveau 1 (recette
    « atterrissage », avec le vaisseau), quelle que soit la recette affichée dans le menu Monde, et la cinématique d'arrivée
    se rejoue. La foreuse est neuve : rien n'est gardé de la précédente. Le menu Monde du joueur est remis en place après. */
+// point d'accroche : le banc de combat y met sa propre relance (ACC.deployer)
+ACC.deployer=()=>deployerForeuse();
 function deployerForeuse(){const sauve=JSON.parse(JSON.stringify(ET.GEN));mReglages.recRange();mReglages.recPrend(mBase.RECETTE_NIV(1));
-  ET.GEN.recette='atterrissage';enJeu(newGame,1);genRemet(sauve);ET.started=true;mBase.$('overlay').hidden=true;mRendu.render();mIntro.playIntro();}
+  ET.GEN.recette='atterrissage';enJeu(newGame,1);genRemet(sauve);ET.started=true;mBase.$('overlay').hidden=true;ACC.render();mIntro.playIntro();}
 /* Niveau suivant (21 novembre 2026) : pas de vaisseau, on arrive par le puits. Le niveau 2 (et les suivants, tant qu'ils n'ont
    pas leur recette) est généré avec la recette « cavernes » et les réglages que le joueur lui a donnés dans le menu Monde,
    quelle que soit la recette affichée ; la case « Réglages au hasard » les tire d'abord, comme pour REGEN. Le menu Monde du
@@ -469,10 +478,10 @@ function buildDisc(){
       <div><span>Ordre</span><b>base, briser, attendre, herbes, parois, course</b></div></div></div>`;
 }
 function openDisc(){buildDisc();mBase.$('discretion').hidden=false;mBase.$('discClose').focus();}
-function closeDisc(){mBase.$('discretion').hidden=true;mBase.$('discBtn').focus();mRendu.render();}
+function closeDisc(){mBase.$('discretion').hidden=true;mBase.$('discBtn').focus();ACC.render();}
 function openBest(){buildBest();mBase.$('bestiary').hidden=false;bestHaut();mBase.$('bestClose').focus();}
 function bestHaut(){}
-function closeBest(){mBase.$('bestiary').hidden=true;mBase.$('bestBtn').focus();mRendu.render();}
+function closeBest(){mBase.$('bestiary').hidden=true;mBase.$('bestBtn').focus();ACC.render();}
 
 // Éclats de métal : ORE_PCT % des cases de montagne (hors rangée extérieure indestructible) en contiennent ; brisée, la roche les laisse
 // tomber au sol ; la foreuse qui passe dessus les ramasse et regagne des points de vie selon la densité.
@@ -548,5 +557,5 @@ function hideOre(nMetal=3,nMat=1){ET.G.ore={};const lib=[];
   if(lib.length<nMetal+nMat)lib.splice(0,lib.length,...tous);   // carte sans roche tendre assez dégagée : on reprend tout, faute de mieux
   for(let i=lib.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[lib[i],lib[j]]=[lib[j],lib[i]];}
   lib.slice(0,nMetal+nMat).forEach((i,k)=>{const r=Math.random();ET.G.ore[i]=(k<nMetal?'':'m')+'roche'+(r<ORE_MIX[1]?1:r<ORE_MIX[1]+ORE_MIX[2]?2:3);});}
-return {noise,fbm,logPush,say,sayMore,blocks,wallish,diagOk,sc,rankFill,caBlob,connectedAll,meilleurePlace,placeBlobs,GAP,nearChasm,placeLakes,separateWater,heap,connect,CHASM_MIN,tidyChasms,SHIP_OVALE,placeShip,roughBorder,roughBorderOnce,FORMES,massif,tailleNiv,enJeu,genPlanet,pvDe,dmgDe,dmgTxt,POW_ENNEMI,powFact,pvMax,GISEMENTS,niveau,newGame,nouvellePartie,deployerForeuse,eboulis,genRemet,niveauSuivant,B_PORTE,BFIELDS,BEST_LIST,BEST_DEF,COUP_MIN,coupBorne,BEST_CODE_LE,saveBest,buildBest,bestToggle,buildDisc,openDisc,closeDisc,openBest,bestHaut,closeBest,ORE_PCT,ORE_PV,ORE_MIX,ORE_NOM,oreLv,oreSol,oreMat,oreTile,DURCIR,durcir,coutForage,fuelGaranti,ORE_DIGS,hideOre};
+return {noise,fbm,logPush,say,sayMore,blocks,wallish,diagOk,sc,caBlob,connectedAll,meilleurePlace,GAP,nearChasm,heap,connect,CHASM_MIN,tidyChasms,SHIP_OVALE,roughBorderOnce,FORMES,tailleNiv,enJeu,genPlanet,pvDe,dmgDe,dmgTxt,POW_ENNEMI,powFact,pvMax,GISEMENTS,niveau,newGame,nouvellePartie,deployerForeuse,eboulis,genRemet,niveauSuivant,B_PORTE,BFIELDS,BEST_LIST,BEST_DEF,COUP_MIN,coupBorne,BEST_CODE_LE,saveBest,buildBest,bestToggle,buildDisc,openDisc,closeDisc,openBest,bestHaut,closeBest,ORE_PCT,ORE_PV,ORE_MIX,ORE_NOM,oreLv,oreSol,oreMat,oreTile,DURCIR,durcir,coutForage,fuelGaranti,ORE_DIGS,hideOre};
 });

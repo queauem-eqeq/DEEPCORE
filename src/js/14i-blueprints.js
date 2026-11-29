@@ -25,7 +25,7 @@ function bpCarteHTML(k){const v=bpVrai(k),F=BP_FAM[mFabricateur.fabFam(k)],eff=m
     `<b>${mTerminaux.termEsc(v.n.toUpperCase())}</b><i>${bpType(k)} · ${mFabricateur.FAB_PRIX[k]} MATIÈRE</i><span>${mTerminaux.termEsc(eff||'')}</span><small>${mTerminaux.termEsc(v.d||'')}</small></button>`;}
 function encodageBlueprint(m,el){if(!ET.G)return false;const niv=mObjets.nivCarte();
   if(!m.bpChoix||!m.bpChoix.every(k=>mInventaire.ITEMS[k]&&mFabricateur.FAB_PRIX[k]!=null&&!mObjets.savoir().plans[k]))m.bpChoix=bpTirage(niv,3);
-  if(!m.bpChoix.length){ET.G.st.matiere=(ET.G.st.matiere||0)+BP_MATIERE;mSons.SFX.spot();
+  if(!m.bpChoix.length){mBase.matierePlus(BP_MATIERE);mSons.SFX.spot();
     mGeneration.say(`BLUEPRINT : AUCUN PLAN NOUVEAU. MATIÈRE {µ} +${BP_MATIERE}.`,'info');
     const L=['BANQUE DE PLANS ...... LUE','PLANS INCONNUS ....... AUCUN',`MATIÈRE {µ} VERSÉE ... +${BP_MATIERE} (RÉSERVE ${ET.G.st.matiere})`];
     if(m.lab){m.bp=1;mTerminaux.termSortie(mTerminaux.TERM_UI.encodage[0]+' — '+mTerminaux.TERM_UI.bp,L);}else mTerminaux.termEncodeFait(m,'bp',L);
@@ -54,8 +54,8 @@ function bpLab(){if(!ET.G||ET.G.over)return;if(ET.TRAV)mSouris.stopTravel();if(E
   const menu=()=>{mBase.$('termMenu').innerHTML=`<section class="tsec"><h3>LAB</h3><small>TIRAGE D’ESSAI AU RANG ${mObjets.nivCarte()} · PLANS CONNUS ${conn()}/${bpTout().length}</small>`+
     `<button class="tl bpn">NOUVEAU TIRAGE</button><button class="tl bpm">MATIÈRE {µ} +100</button></section>`;
     mBase.$('termMenu').querySelector('.bpn').onclick=()=>{m.bp=0;m.bpChoix=null;encodageBlueprint(m,mBase.$('termOut'));menu();bpVise();};
-    mBase.$('termMenu').querySelector('.bpm').onclick=()=>{ET.G.st.matiere=(ET.G.st.matiere||0)+100;mSons.SFX.spot();
-      mGeneration.say(`LAB : MATIÈRE {µ} +100 (RÉSERVE ${ET.G.st.matiere}).`,'info');mRendu.render();};};
+    mBase.$('termMenu').querySelector('.bpm').onclick=()=>{mBase.matierePlus(100);mSons.SFX.spot();
+      mGeneration.say(`LAB : MATIÈRE {µ} +100 (RÉSERVE ${ET.G.st.matiere}).`,'info');ACC.render();};};
   menu();encodageBlueprint(m,mBase.$('termOut'));mBase.$('terminal').hidden=false;mBase.$('terminal').querySelector('.mcard').focus();bpVise();}
 function bpVise(){if(!ET.TERM)return;ET.TERM.vise=null;const n=mTerminaux.termBoutons().findIndex(x=>x.classList.contains('bpc'));mTerminaux.termSel(Math.max(0,n));}
 if(typeof document!=='undefined'&&mBase.$('bpBtn'))mBase.$('bpBtn').onclick=()=>{mBase.$('bpBtn').blur();bpLab();};

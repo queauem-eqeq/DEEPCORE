@@ -18,7 +18,7 @@ const ITEM_VAL_DEF={repar:{soin:50},batterie:{energie:50,choc:12,etourdi:10},cha
   /* Armes de tir (28 novembre 2026, bloc D ; 14m-tir.js). tdeg : dégâts en % du coup de forage ; tpre : précision retirée ; tcout : énergie
      par tir ; tport : portée en cases (0 : la vue) ; tbrule / tbruleBat : brûlure (dégâts par battement, battements) ; tglu : battements
      englué (pas et coups deux fois plus longs) ; tloin : dégâts en % à 3 cases (shotgun) ; tbruit : bruit en % de celui du forage. */
-  canon:{tdeg:70,tpre:10,tcout:20,tport:0,tbruit:100},
+  canon:{tdeg:70,tpre:10,tcout:20,tport:8,tbruit:100},   // portée 8 depuis la refonte du 29 novembre 2026 (la vue avant)
   lanceflamme:{tdeg:50,tpre:10,tcout:25,tport:5,tbruit:100,tbrule:3,tbruleBat:4},
   canonglu:{tdeg:50,tpre:10,tcout:25,tport:0,tbruit:100,tglu:4},
   shotgun:{tdeg:100,tpre:0,tcout:30,tport:3,tbruit:150,tloin:60},
@@ -155,8 +155,8 @@ const tenuPar=()=>(ET.G.beasts||[]).find(b=>b.tient&&!(b.stun>0)&&Math.max(Math.
 const PHASE_DUR=420;
 // tuile d'une créature, pour l'animation (la même que celle du rendu)
 const creatureTuile=c=>{const b=(ET.G.beasts||[]).includes(c);return ET.TL[(b?'bz':'an')+c.sp+(c.dir<0?'l':'r')];};
-const phaseFx=(x,y,tl,out)=>{if(tl)mRendu.addFx({kind:'phase',x,y,tl,out,dur:PHASE_DUR});
-  mRendu.addFx({kind:'onde',x,y,r:4.5,dur:PHASE_DUR});};
+const phaseFx=(x,y,tl,out)=>{if(tl)ACC.addFx({kind:'phase',x,y,tl,out,dur:PHASE_DUR});
+  ACC.addFx({kind:'onde',x,y,r:4.5,dur:PHASE_DUR});};
 // la foreuse tient-elle sur cette case ? (destination du phaseur)
 function phaseTient(x,y){if(x<1||y<1||x>=ET.W-1||y>=ET.H-1)return false;const i=mBase.idx(x,y);
   return !mGeneration.blocks(ET.G.t[i])&&!mFaune.beastAt(x,y)&&!mFaune.animalAt(x,y)&&!baliseAt(x,y);}
@@ -173,12 +173,12 @@ function phaseCase(c,loin){const b=(ET.G.beasts||[]).includes(c);
 // la foreuse se démonte : le viseur s'ouvre
 function phaseOuvre(neuf){const nom=mInventaire.ITEMS.phaseur.vrai.n;
   ET.PHASE={x:ET.G.px,y:ET.G.py,x0:ET.G.px,y0:ET.G.py,cx:ET.G.px,cy:ET.G.py,rate:0};
-  phaseFx(ET.G.px,ET.G.py,null,1);mRendu.addFx({kind:'phase',x:ET.G.px,y:ET.G.py,robot:1,out:1,dur:PHASE_DUR});
+  phaseFx(ET.G.px,ET.G.py,null,1);ACC.addFx({kind:'phase',x:ET.G.px,y:ET.G.py,robot:1,out:1,dur:PHASE_DUR});
   mSons.SFX.phase();camoCasse();
   mGeneration.say(`${neuf?`Capsule ${savoir().codes.phaseur} : c’était un ${nom}. `:''}${nom} : ${ET.NOM_FOREUSE} entre en phase. Choisir la destination.`,'warn');
-  mRendu.render();}
+  ACC.render();}
 function phaseVers(x,y){if(!ET.PHASE)return;const cx=Math.max(1,Math.min(ET.W-2,x)),cy=Math.max(1,Math.min(ET.H-2,y));
-  if(cx!==ET.PHASE.x||cy!==ET.PHASE.y){ET.PHASE.x=cx;ET.PHASE.y=cy;mRendu.render();}}
+  if(cx!==ET.PHASE.x||cy!==ET.PHASE.y){ET.PHASE.x=cx;ET.PHASE.y=cy;ACC.render();}}
 /* Défilement de la vue pendant le phasage (28 novembre 2026) : la vue reste centrée sur la foreuse ; quand le viseur s'approche
    du bord du cadre (PHASE_BORD cases), elle défile d'une case vers lui, au rythme de PHASE_PAS. Un viseur posé hors de la vue
    par la mini-carte ne la déplace pas : on le suit sur la mini-carte. `loin` : on ramène la vue d'un coup (touches). */
@@ -192,7 +192,7 @@ function phaseDefile(loin){if(!ET.PHASE)return false;const vc=Math.floor(ET.vw/m
   const sens=(v,cam,n,max)=>{if(v<cam+PHASE_BORD&&cam>0)return -1;if(v>cam+n-1-PHASE_BORD&&cam<max-n)return 1;return 0;};
   for(let k=0;k<(loin?60:1);k++){const dx=sens(ET.PHASE.x,ET.camX,vc,ET.W),dy=sens(ET.PHASE.y,ET.camY,vr,ET.H);if(!dx&&!dy)break;
     ET.PHASE.cx+=dx;ET.PHASE.cy+=dy;ET.camX+=dx;ET.camY+=dy;bouge=true;}
-  if(bouge)mRendu.render();return bouge;}
+  if(bouge)ACC.render();return bouge;}
 // souris : tant qu'elle reste près du bord, la vue continue de défiler (le viseur suit la case sous le pointeur)
 function phaseSouris(ev){if(!ET.PHASE)return;ET.phasePtr=ev;
   if(!ET.phaseTimer)ET.phaseTimer=setInterval(()=>{if(!ET.PHASE){clearInterval(ET.phaseTimer);ET.phaseTimer=0;return;}
@@ -201,17 +201,17 @@ function phaseSouris(ev){if(!ET.PHASE)return;ET.phasePtr=ev;
 function phaseOk(){if(!ET.PHASE||ET.G.over)return;const {x,y}=ET.PHASE;
   if(!phaseConnu(x,y)||!phaseTient(x,y)){ET.PHASE.rate++;mSons.SFX.blocked();
     mGeneration.say(phaseConnu(x,y)?'Le champ de phase refuse cette case : '+ET.NOM_FOREUSE+' n’y tiendrait pas.':'Terrain jamais découvert : le champ de phase n’a pas de point d’ancrage.','warn');
-    if(ET.PHASE.rate>=3)phaseRetour('Trop d’essais : '+ET.NOM_FOREUSE+' sort de phase sur place.');else mRendu.render();return;}
+    if(ET.PHASE.rate>=3)phaseRetour('Trop d’essais : '+ET.NOM_FOREUSE+' sort de phase sur place.');else ACC.render();return;}
   const loin=Math.round(Math.hypot(x-ET.PHASE.x0,y-ET.PHASE.y0));ET.PHASE=null;ET.phasePtr=null;
   ET.G.px=x;ET.G.py=y;ET.G.tracks=null;   // la trace s'arrête net : rien ne relie les deux points
   phaseArrive(`${ET.NOM_FOREUSE} sort de phase ${loin} case${loin>1?'s':''} plus loin.`);}
 // Échap, ou trois refus : retour sur place
 function phaseRetour(m){if(!ET.PHASE)return;ET.G.px=ET.PHASE.x0;ET.G.py=ET.PHASE.y0;ET.PHASE=null;ET.phasePtr=null;phaseArrive(m||'Le champ de phase se referme : '+ET.NOM_FOREUSE+' sort de phase sur place.');}
-function phaseArrive(m){mRendu.addFx({kind:'phase',x:ET.G.px,y:ET.G.py,robot:1,dur:PHASE_DUR});
-  mRendu.addFx({kind:'onde',x:ET.G.px,y:ET.G.py,r:4.5,dur:PHASE_DUR});mSons.SFX.phase();
+function phaseArrive(m){ACC.addFx({kind:'phase',x:ET.G.px,y:ET.G.py,robot:1,dur:PHASE_DUR});
+  ACC.addFx({kind:'onde',x:ET.G.px,y:ET.G.py,r:4.5,dur:PHASE_DUR});mSons.SFX.phase();
   mGeneration.say(m,'good');mVisionDeplacementForage.computeFOV();mInventaire.invChanged();
   if(mInventaire.consoTemps())return;
-  mRendu.render();}
+  ACC.render();}
 
 /* ----- Butin ----- */
 // objets simples d'abord, les meilleurs plus bas
@@ -324,11 +324,11 @@ function butinExplo(){const N=ET.W*ET.H,t=ET.G.t,dep=mBase.idx(ET.G.px,ET.G.py),
 function butinPrend(c,more){const l=ET.G.items&&ET.G.items[c];if(!l)return;const dire=more?mGeneration.sayMore:mInventaire.invSay,reste=[];
   for(const k of l){const d=mInventaire.ITEMS[k];
     // la clé ne se fabrique plus (25 novembre 2026) : un plan de clé resté au sol d'une ancienne partie se recycle en Matière
-    if(k==='plan_cle'){ET.G.st.matiere=(ET.G.st.matiere||0)+PLAN_DOUBLON;dire(`Plan périmé, recyclé en Matière {µ} (+${PLAN_DOUBLON}).`,'info');continue;}
-    if(d&&d.mat){const m=ITEM_VAL.matiere.mat;ET.G.st.matiere=(ET.G.st.matiere||0)+m;
-      mRendu.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+m,col:ET.PAL['1'],dur:750});
+    if(k==='plan_cle'){mBase.matierePlus(PLAN_DOUBLON);dire(`Plan périmé, recyclé en Matière {µ} (+${PLAN_DOUBLON}).`,'info');continue;}
+    if(d&&d.mat){const m=ITEM_VAL.matiere.mat;mBase.matierePlus(m);
+      ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'+'+m,col:ET.PAL['1'],dur:750});
       dire(`Matière {µ} ramassée : +${m} (réserve ${ET.G.st.matiere}).`,'good');mSons.SFX.spot();}
-    else if(d&&d.plan){const s=savoir();if(s.plans[d.plan]){ET.G.st.matiere=(ET.G.st.matiere||0)+PLAN_DOUBLON;
+    else if(d&&d.plan){const s=savoir();if(s.plans[d.plan]){mBase.matierePlus(PLAN_DOUBLON);
       dire(`${d.n} : déjà connu, recyclé en Matière {µ} (+${PLAN_DOUBLON}).`,'info');}
       else{s.plans[d.plan]=1;ACC.identifier(d.plan);dire(`${d.n} appris : le FABLAB sait maintenant le produire.`,'good');}mSons.SFX.analyse();}
     else reste.push(k);}
@@ -344,57 +344,57 @@ function consoCible(i,x,y){const o=ET.G.inv[i];if(!o)return;const k=o.k,d=mInven
   // objet connu, inutile sur la foreuse : refusé, rien n'est dépensé
   if(connu&&moi&&((k==='repar'&&st.vie>=st.vieMax)||(k==='batterie'&&st.energie>=st.energieMax)||(k==='fuel'&&st.fuel>=st.fuelMax))){
     mGeneration.say(k==='repar'?'Vie déjà au maximum : réparobots inutiles.':k==='fuel'?'Fuel déjà au maximum : cellule inutile.':'Énergie déjà au maximum : batterie inutile.','warn');
-    mSons.SFX.blocked();mRendu.render();return;}
+    mSons.SFX.blocked();ACC.render();return;}
   ET.VISEE=null;
   // Phaseur sur la foreuse : la capsule part tout de suite, la foreuse se démonte, et le grand viseur s'ouvre pour choisir
   // où elle se reforme. Le battement ne passe qu'à l'arrivée (phaseArrive), pas ici.
   if(k==='phaseur'&&moi){const neuf=ACC.identifier(k);mInventaire.invTake(i);mInventaire.sacFix();ET.SAC_H='';phaseOuvre(neuf);return;}
-  let txt='',ton='good',son=d.son;const num=(t,col)=>mRendu.addFx({kind:'num',x,y,txt:t,col,dur:900});
+  let txt='',ton='good',son=d.son;const num=(t,col)=>ACC.addFx({kind:'num',x,y,txt:t,col,dur:900});
   if(k==='repar'){if(moi){const E=ET.G.eff=ET.G.eff||{};E.repar={t:RECUP_TOURS,v:(E.repar?E.repar.v:0)+V.soin};txt=`réparation en cours : +${V.soin} PV sur ${RECUP_TOURS} battements`;
-    mRendu.addFx({kind:'soin',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
+    ACC.addFx({kind:'soin',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
     else if(c){const m=mGeneration.pvMax(c,sp),a=c.hp??m;c.hp=Math.min(m,a+V.soin);txt=`${mFaune.leNom(sp)} est réparé (+${c.hp-a} PV)`;ton='warn';
-      num('+'+(c.hp-a),ET.PAL['2']);mRendu.addFx({kind:'soin',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
+      num('+'+(c.hp-a),ET.PAL['2']);ACC.addFx({kind:'soin',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
     else{txt='les réparobots se dispersent sans rien trouver à réparer';ton='warn';}}
   // l'énergie regagnée, en blanc comme sa barre (22 novembre 2026)
   else if(k==='batterie'){if(moi){const E=ET.G.eff=ET.G.eff||{};E.recharge={t:RECUP_TOURS,v:(E.recharge?E.recharge.v:0)+V.energie};
     txt=`recharge en cours : +${V.energie} énergie sur ${RECUP_TOURS} battements`;
-mRendu.addFx({kind:'ener',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
-    else if(c){mFaune.ouvrAttaque(c);c.hp=(c.hp??mGeneration.pvDe(sp))-V.choc;num('-'+V.choc,ET.PAL['3']);son='laser';mRendu.addFx({kind:'flash',beast:c,dur:220});
+ACC.addFx({kind:'ener',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
+    else if(c){mFaune.ouvrAttaque(c);c.hp=(c.hp??mGeneration.pvDe(sp))-V.choc;num('-'+V.choc,ET.PAL['3']);son='laser';ACC.addFx({kind:'flash',beast:c,dur:220});
       if(c.hp<=0){retire(c);txt=`la décharge détruit ${mFaune.leNom(sp)}`;}
       else{c.stun=V.etourdi;mFaune.ouvrAttaque(c);if(b){b.hunt=1;mFaune.spot(b);}else{an.aware=1;mFaune.spot(an);
         }txt=`${mFaune.leNom(sp)} est électrisé : −${V.choc} PV, étourdi ${V.etourdi} battements`;}mFaune.engage();}
     else{txt='la décharge se perd dans le sol';ton='warn';}}
   else if(k==='fuel'){if(moi){mFaune.fuelInit(st);const g=mFaune.fuelPose(st,st.fuel+V.fuel);txt=`FUEL +${g}. RÉSERVE : ${Math.floor(st.fuel)}/${st.fuelMax}`;
-    num('+'+g,ET.PAL['3']);mRendu.addFx({kind:'fuel',x,y,dur:1000,gr:mRendu.fxGrains(10)});}
+    num('+'+g,ET.PAL['3']);ACC.addFx({kind:'fuel',x,y,dur:1000,gr:mRendu.fxGrains(10)});}
     else{txt='la cellule se vide sur le sol, sans effet';ton='warn';}}
   else if(k==='fumigene'){mFaune.fumPose(x,y);txt=fumDedans()?'le nuage se répand, les ennemis perdent votre trace':'le nuage se répand là-bas';}
   else if(k==='puissance'){if(moi){st.power=(st.power||0)+V.pow;
     // +10 de vie maximale par module (28 novembre 2026), et la vie courante monte d'autant
     st.vieMax+=mBase.REGLES.MODULE_VIE_MAX;st.vie+=mBase.REGLES.MODULE_VIE_MAX;txt=`POW +${V.pow} (POW ${st.power}), vie max +${mBase.REGLES.MODULE_VIE_MAX}`;
-    mRendu.addFx({kind:'boost',x,y,dur:900,gr:mRendu.fxGrains(14)});}
+    ACC.addFx({kind:'boost',x,y,dur:900,gr:mRendu.fxGrains(14)});}
     /* sur un ennemi (29 novembre 2026) : +25 % de vie maximale (la vie courante monte d'autant) et +25 % de dégâts, par module */
     else if(b){const m0=mGeneration.pvMax(b,sp),a=b.hp??m0;b.pow=(b.pow||0)+1;const m1=mGeneration.pvMax(b,sp);b.hp=a+(m1-m0);
       txt=`${mFaune.leNom(sp).toUpperCase()} ALIMENTÉ${sp.fem?'E':''}, MODULE ×${b.pow} : VIE MAX ${m1} (+${m1-m0}), DÉGÂTS +${Math.round(mGeneration.POW_ENNEMI*100*b.pow)} %`;
       ton='warn';num('+'+(m1-m0),ET.PAL['3']);
-      mRendu.addFx({kind:'boost',x,y,dur:900,gr:mRendu.fxGrains(14)});}
+      ACC.addFx({kind:'boost',x,y,dur:900,gr:mRendu.fxGrains(14)});}
     else{txt='le module grille sans rien alimenter';ton='warn';}}
   else if(k==='berserk'){if(moi){ET.G.eff.berserk=V.duree;txt=`surrégime : CRIT +${V.crit} pendant ${V.duree} battements`;
-    mRendu.addFx({kind:'fury',x,y,dur:800});}
+    ACC.addFx({kind:'fury',x,y,dur:800});}
     else if(b){b.bers=V.duree;mFaune.ouvrAttaque(b);b.hunt=1;mFaune.spot(b);
       txt=`${mFaune.leNom(sp)} passe en surrégime : ses coups sont critiques pendant ${V.duree} battements`;ton='warn';num('!!',ET.PAL['3']);
-      mRendu.addFx({kind:'fury',x,y,dur:800});}
+      ACC.addFx({kind:'fury',x,y,dur:800});}
     else{txt='la dose se perd';ton='warn';}}
   else if(k==='camo'){if(moi){ET.G.eff.camo=V.duree;
     for(const e of ET.G.beasts||[])if(e.hunt&&Math.max(Math.abs(e.x-ET.G.px),Math.abs(e.y-ET.G.py))>1){e.hunt=0;mFaune.forget(e);
-    }txt=`${ET.NOM_FOREUSE} disparaît pendant ${V.duree} battements`;mRendu.addFx({kind:'veil',x,y,dur:750});}
+    }txt=`${ET.NOM_FOREUSE} disparaît pendant ${V.duree} battements`;ACC.addFx({kind:'veil',x,y,dur:750});}
     else if(b){b.camo=V.duree;txt=`${mFaune.leNom(sp)} disparaît pendant ${V.duree} battements`;ton='warn';
-      mRendu.addFx({kind:'veil',x,y,dur:750});}
+      ACC.addFx({kind:'veil',x,y,dur:750});}
     else{txt='le voile se dissipe sans rien couvrir';ton='warn';}}
   else if(k==='balise'){
     if(moi){const camo=ET.G.eff&&ET.G.eff.camo>0;if(camo)ET.G.eff.camo=0;let n=0;
       /* sur la foreuse : tous savent où il est, et le camouflage se rompt */
       for(const e of ET.G.beasts||[])if(Math.max(Math.abs(e.x-x),Math.abs(e.y-y))<=V.rayon&&!(e.stun>0)&&!mFaune.aOuvrage(e)){e.hunt=1;e.leurre=0;mFaune.spot(e);n++;}
-      mRendu.addFx({kind:'shake',amp:4,dur:250});txt=`la balise hurle sur ${ET.NOM_FOREUSE} : ${n} ennemi${n>1?'s':''} alentour ${n>1?'savent':'sait'} où il est`+(camo?' ; le camouflage optique se rompt':'');ton='warn';}
+      ACC.addFx({kind:'shake',amp:4,dur:250});txt=`la balise hurle sur ${ET.NOM_FOREUSE} : ${n} ennemi${n>1?'s':''} alentour ${n>1?'savent':'sait'} où il est`+(camo?' ; le camouflage optique se rompt':'');ton='warn';}
     else{const q=balisePose(x,y);
       txt=`la balise tombe au sol et hurle : ${q} ennemi${q>1?'s':''} l’${q>1?'oublient':'oublie'} pour elle, pendant ${V.duree} battements`;}}
   // Phaseur sur une créature : elle se disperse et reparaît au hasard, à `loin` cases au moins, et perd la trace de la foreuse
@@ -406,10 +406,10 @@ mRendu.addFx({kind:'ener',x,y,dur:1000,gr:mRendu.fxGrains(12)});}
       mFaune.forget(c);phaseFx(c.x,c.y,null,0);
       txt=`${mFaune.leNom(sp)} passe en phase, ailleurs sur le niveau`;}}
     else{txt='le champ de phase se referme sur le vide';ton='warn';}}
-  else if(k==='court'){if(moi){st.energie=0;txt='surtension : l’énergie tombe à zéro';ton='warn';mRendu.addFx({kind:'shake',amp:5,dur:250});
-    mRendu.addFx({kind:'zap',ax:x-.5,ay:y-.5,bx:x+.5,by:y+.5,dur:320});mRendu.addFx({kind:'zap',ax:x+.5,ay:y-.5,bx:x-.5,by:y+.5,dur:320});}
+  else if(k==='court'){if(moi){st.energie=0;txt='surtension : l’énergie tombe à zéro';ton='warn';ACC.addFx({kind:'shake',amp:5,dur:250});
+    ACC.addFx({kind:'zap',ax:x-.5,ay:y-.5,bx:x+.5,by:y+.5,dur:320});ACC.addFx({kind:'zap',ax:x+.5,ay:y-.5,bx:x-.5,by:y+.5,dur:320});}
     else if(b){b.stun=V.etourdi;b.tient=0;mFaune.ouvrAttaque(b);txt=`${mFaune.leNom(sp)} est hors service pendant ${V.etourdi} battements`;num('HS',ET.PAL['3']);
-      mRendu.addFx({kind:'zap',ax:ET.G.px,ay:ET.G.py,bx:x,by:y,dur:320});mRendu.addFx({kind:'flash',beast:b,dur:220});}
+      ACC.addFx({kind:'zap',ax:ET.G.px,ay:ET.G.py,bx:x,by:y,dur:320});ACC.addFx({kind:'flash',beast:b,dur:220});}
     else{txt='la surtension se perd dans le sol';ton='warn';}}
   const neuf=ACC.identifier(k);mInventaire.invTake(i);mInventaire.sacFix();ET.SAC_H='';
   mGeneration.say(`${neuf?`Capsule ${savoir().codes[k]} : c’était ${nom}. `:''}${nom} : ${txt}.`,ton);(son&&mSons.SFX[son]?mSons.SFX[son]:mSons.SFX.spot)();
@@ -426,7 +426,7 @@ const baliseAt=(x,y)=>(ET.G.balises||[]).find(q=>q.x===x&&q.y===y);
 function balisePose(x,y){const V=ITEM_VAL.balise;ET.G.balises=ET.G.balises||[];
   let c=mBase.idx(x,y);if(mGeneration.blocks(ET.G.t[c])||ET.G.t[c]===mBase.DEEP||mFaune.beastAt(x,y)||mFaune.animalAt(x,y)||baliseAt(x,y)||(x===ET.G.px&&y===ET.G.py))c=mInventaire.caseSol(x,y,false);
   const q={id:(ET.G.baliseN=(ET.G.baliseN||0)+1),x:c%ET.W,y:(c/ET.W)|0,hp:V.pv,t:V.duree};ET.G.balises.push(q);
-  mRendu.addFx({kind:'jet',ax:ET.G.px,ay:ET.G.py,bx:q.x,by:q.y,q:q.id,dur:280});mRendu.addFx({kind:'shake',amp:4,dur:250});
+  ACC.addFx({kind:'jet',ax:ET.G.px,ay:ET.G.py,bx:q.x,by:q.y,q:q.id,dur:280});ACC.addFx({kind:'shake',amp:4,dur:250});
   return baliseAppel(q);}
 // les ennemis à portée, ou en chasse, passent sur la balise : ils oublient la foreuse
 function baliseAppel(q){const V=ITEM_VAL.balise;let n=0;
@@ -448,17 +448,17 @@ function baliseFin(q,boum){const k=ET.G.balises.indexOf(q);if(k<0)return;ET.G.ba
   const vu=ET.vis[mBase.idx(q.x,q.y)];
   if(boum)baliseBoom(q,vu);else if(vu)mGeneration.sayMore('La balise se tait.','info');}
 // un coup sur la balise (ennemi au contact ou tireur, explosion)
-function baliseCoup(q,dm,o){q.hp-=dm;if(ET.vis[mBase.idx(q.x,q.y)])mRendu.addFx({kind:'num',x:q.x,y:q.y,txt:'-'+dm,col:ET.PAL['3'],dur:700});
+function baliseCoup(q,dm,o){q.hp-=dm;if(ET.vis[mBase.idx(q.x,q.y)])ACC.addFx({kind:'num',x:q.x,y:q.y,txt:'-'+dm,col:ET.PAL['3'],dur:700});
   if(q.hp<=0)baliseFin(q,true);}
 // la balise ne se dérobe pas : chaque coup la touche
 function baliseFrappe(e,sp,q,laser){const vu=mFaune.beastVisible(e)||ET.vis[mBase.idx(q.x,q.y)],proche=!ET.BAL_SON&&(vu||mFaune.cheb(e,ET.G.px,ET.G.py)<=10);
   if(proche)ET.BAL_SON=true;
-  if(laser){if(q.x!==e.x)e.dir=Math.sign(q.x-e.x);if(vu)mRendu.addFx({kind:'laser',o:e,x:q.x,y:q.y,ox:0,oy:0,dur:300});if(proche)mSons.SFX.laser();}
-  else{if(vu)mRendu.addFx({kind:'lunge',beast:e,dx:Math.sign(q.x-e.x),dy:Math.sign(q.y-e.y),dur:200});if(proche)mSons.SFX.bite();}
+  if(laser){if(q.x!==e.x)e.dir=Math.sign(q.x-e.x);if(vu)ACC.addFx({kind:'laser',o:e,x:q.x,y:q.y,ox:0,oy:0,dur:300});if(proche)mSons.SFX.laser();}
+  else{if(vu)ACC.addFx({kind:'lunge',beast:e,dx:Math.sign(q.x-e.x),dy:Math.sign(q.y-e.y),dur:200});if(proche)mSons.SFX.bite();}
   const cr=e.bers>0||mFaune.roll(sp.crit||0);baliseCoup(q,Math.round(mGeneration.dmgDe(sp)*(cr?mBase.CRIT_X:1)*mGeneration.powFact(e)));}
 // l'explosion de la balise : sur sa seule case, sans dégâts alentour (23 novembre 2026)
-function baliseBoom(q,vu){mRendu.addFx({kind:'boom',x:q.x,y:q.y,cases:[[q.x,q.y]],dur:420});
-  if(vu||mFaune.cheb(q,ET.G.px,ET.G.py)<=10){mRendu.addFx({kind:'shake',amp:5,dur:250});mSons.SFX.explode();}
+function baliseBoom(q,vu){ACC.addFx({kind:'boom',x:q.x,y:q.y,cases:[[q.x,q.y]],dur:420});
+  if(vu||mFaune.cheb(q,ET.G.px,ET.G.py)<=10){ACC.addFx({kind:'shake',amp:5,dur:250});mSons.SFX.explode();}
   if(vu)mGeneration.sayMore('La balise est détruite : elle explose.','warn');else if(mFaune.cheb(q,ET.G.px,ET.G.py)<=10)mGeneration.sayMore('Une explosion, tout près.','warn');}
 /* Un ennemi qui suit une balise : il y court et l'attaque, au lieu de la foreuse. Rend la durée de ce qu'il a fait
    (son horloge, voir 08-faune), ou 0 s'il n'a rien à suivre. La mèche d'une mine armée brûle au battement. */
@@ -483,7 +483,7 @@ function f9Consos(){const sortes=Object.keys(mInventaire.ITEMS).filter(k=>mInven
   const pris=[];for(const k of manque){if(mInventaire.sacPlaces()>=mInventaire.SAC_MAX)break;ET.G.inv.push({k,eq:0,n:1});pris.push(k);}
   mGeneration.say(!manque.length?`F9 : l’inventaire a déjà un exemplaire de chaque consommable (${mInventaire.sacPlaces()}/${mInventaire.SAC_MAX}).`
     :`F9 : ${pris.length} consommable${pris.length>1?'s':''} ajouté${pris.length>1?'s':''}${retires?`, ${retires} doublon${retires>1?'s':''} retiré${retires>1?'s':''} pour faire de la place`:''} (${mInventaire.sacPlaces()}/${mInventaire.SAC_MAX}).`,'good');
-  mSons.SFX.spot();mInventaire.sacFix();ET.SAC_H='';ET.INV_H=null;mRendu.render();}
+  mSons.SFX.spot();mInventaire.sacFix();ET.SAC_H='';ET.INV_H=null;ACC.render();}
 const fumDedans=()=>!!(ET.G.fum&&ET.G.fum[mBase.idx(ET.G.px,ET.G.py)]);
 
 /* ----- La foreuse change d'allure : immobilisée (damier bio / bâti), engluée (teinte bio), camouflée (trame), en surrégime (rouge) ----- */
@@ -514,10 +514,12 @@ function robotTuile(){const base=ET.TL['robot_'+(ET.G.face||'u')],E=ET.G.eff||{}
 /* ----- Réglages : Lab → Items ----- */
 const itemsEtat=()=>{const mod={},req={},de={};for(const k in mInventaire.ITEMS){const d=mInventaire.ITEMS[k];if(!d.slot||d.hack)continue;mod[k]=Object.assign({},d.mod);
   if(d.req!=null)req[k]=d.req;if(d.de)de[k]=Object.assign({},d.de);}
-  return {val:JSON.parse(JSON.stringify(ITEM_VAL)),prix:Object.assign({},mFabricateur.FAB_PRIX),drops:Object.assign({},DROPS),mod,req,de};};
+  return {val:JSON.parse(JSON.stringify(ITEM_VAL)),prix:Object.assign({},mFabricateur.FAB_PRIX),drops:Object.assign({},DROPS),mod,req,de,canon8:1};};
 const ITEMS_DEF=itemsEtat();
 function itemsApplique(o){const num=v=>typeof v==='number'&&isFinite(v);if(!o||typeof o!=='object')return;
   for(const k in o.val||{})if(ITEM_VAL[k])for(const f in o.val[k])if(f in ITEM_VAL[k]&&num(o.val[k][f]))ITEM_VAL[k][f]=o.val[k][f];
+  // refonte du 29 novembre 2026 : le canon porte à 8. Un réglage enregistré avant (portée « la vue ») est ramené à 8, une fois.
+  if(!o.canon8&&ITEM_VAL.canon.tport===0)ITEM_VAL.canon.tport=8;
   /* 28 novembre 2026 : surrégime et camouflage passent de 10 à 30 battements. Un réglage enregistré qui vaut encore l'ancienne
      valeur d'origine (10) n'a jamais été retouché : il suit la nouvelle valeur ; toute autre valeur est celle du joueur. */
   for(const k of ['berserk','camo'])if(o.val&&o.val[k]&&o.val[k].duree===10)ITEM_VAL[k].duree=30;
@@ -559,7 +561,7 @@ function itemsLit(){const o=itemsEtat();for(const e of mBase.$('itList').querySe
   p[c[c.length-1]]=Math.round(v);}return o;}
 function openItems(){if(ET.TRAV)mSouris.stopTravel();if(ET.REST)mSouris.stopRest();if(ET.EXPL)mSouris.stopExplore();buildItems();mBase.$('itMsg').textContent='';
   mBase.$('items').hidden=false;mBase.$('items').querySelector('.mcard').focus();}
-function closeItems(){mBase.$('items').hidden=true;mBase.$('itBtn').focus();mRendu.render();}
+function closeItems(){mBase.$('items').hidden=true;mBase.$('itBtn').focus();ACC.render();}
 if(typeof document!=='undefined'&&mBase.$('itBtn')){
   mBase.$('itBtn').onclick=openItems;mBase.$('itClose').onclick=closeItems;
   mBase.$('items').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('items'))closeItems();});

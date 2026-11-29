@@ -63,7 +63,7 @@ function registreLignes(){const T=mTextes.TEXTES_N1.registre,F=n1Fosse(),cur=ET.
   const nf=mAstroport.num2(F?F.num:0);L.push(fz({NUM:mAstroport.num4(cur),FOSSE:nf})(T.ligne_arrivee),T.depart,fz({FOSSE:nf})(T.derniere));
   return {titre:T.entete,lignes:L.map(n1Ap),analyse:T.analyse?n1Ap(T.analyse).split('\n'):[]};}
 // le terminal complet du dépôt qui porte le registre : le plus proche de l'entrée (G.sas)
-function regTermChoisit(){ET.G.regTerm=-1;if(!ET.G.fosses||!ET.G.term)return;const T=Object.values(ET.G.term).filter(m=>m.s==='terminal');if(!T.length)return;
+function regTermChoisit(){ET.G.regTerm=-1;if(!mBase.mecaActive('registre-port')||!ET.G.term)return;const T=Object.values(ET.G.term).filter(m=>m.s==='terminal');if(!T.length)return;
   const a=ET.G.sas!=null?ET.G.sas:mBase.idx(ET.G.px,ET.G.py);T.sort((x,y)=>mTerminaux.termD2(a,x.i)-mTerminaux.termD2(a,y.i));ET.G.regTerm=T[0].i;}
 {const f=ACC.terminauxFin;ACC.terminauxFin=function(){const r=f.apply(this,arguments);regTermChoisit();return r;};}
 // DATA : le registre sur le terminal du dépôt ; la page du journal de bord garde le registre tel qu'il était à cette lecture
@@ -72,7 +72,13 @@ function registreData(){const R=registreLignes();ET.JN.pg.registre_port={t:R.tit
 {const f=ACC.dataTirer;ACC.dataTirer=function(m){if(m&&m.s==='terminal'&&ET.G.fosses&&ET.G.regTerm===m.i)return registreData();return f(m);};}
 
 /* ----- Journal de la foreuse au niveau 1 ----- */
-const n1Actif=()=>typeof ET.G!=='undefined'&&ET.G&&ET.G.niv===1&&!!ET.G.fosses&&!ET.G.over;
+/* Les mécaniques de l'Astroport (refonte du 29 novembre 2026) : citées par la ligne du niveau 1 (NIVEAUX, 00-base). Chacune a besoin
+   des fosses sur la carte. Le moteur demande mecaActive('…'), jamais « est-on au niveau 1 ? ». */
+const aFosses=()=>!!(ET.G&&ET.G.fosses);
+mBase.mecanique('recit-astroport',{nom:'Récit de l’Astroport (journal de la foreuse)',si:aFosses});
+mBase.mecanique('registre-port',{nom:'Registre du port (un terminal)',si:aFosses});
+mBase.mecanique('rapport-mission',{nom:'Rapport de mission en fin de niveau',si:aFosses});
+const n1Actif=()=>!!ET.G&&mBase.mecaActive('recit-astroport')&&!ET.G.over;
 function n1Dit(m,tout){if(!m)return;const H=ET.G.h1;if(tout||!H){mGeneration.sayMore(m,'info');return;}H.q.push(m);}
 // début de partie au niveau 1 de l'Astroport : l'atterrissage, en jargon (à la place de « Atterrissage confirmé… »)
 function n1Debut(){ET.G.h1={q:[],ep:{},nEp:0,et:{},vu:{},qt:-1};regNote();
@@ -130,7 +136,7 @@ function n1FinVue(){const H=ET.G.h1;if(H.fin==null||H.finVu)return;const e=ET.G.
 
 /* ----- Rapport de mission (à la descente du niveau 1) ----- */
 const n1Epaves=()=>(ET.G.epaves||[]).filter(e=>!e.notre&&e.etat!=='v').length;
-function rapportMission(){if(typeof ET.G==='undefined'||!ET.G||!ET.G.st||(ET.G.niv||1)!==1||!ET.G.fosses)return null;const st=ET.G.st,n=ET.G.neutra||0;
+function rapportMission(){if(!ET.G||!ET.G.st||!mBase.mecaActive('rapport-mission'))return null;const st=ET.G.st,n=ET.G.neutra||0;
   const v={NUM_RAPPORT:'001',UNITE:ET.NOM_FOREUSE,ETAT:Math.max(0,Math.min(100,Math.round(100*st.vie/(st.vieMax||100)))),MENACES:n,EPAVES:n1Epaves()},
     f=s=>n1Ap(s.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)).replace(n<=1?/NEUTRALISÉES/:/$^/,'NEUTRALISÉE');
   const r=(mTextes.TEXTES_N1.rapport||[]).map(f),a=(mTextes.TEXTES_N1.accuse||[]).map(f);
