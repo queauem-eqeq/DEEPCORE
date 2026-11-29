@@ -720,7 +720,8 @@ details.fen{display:block}
 #fen-log>.log{border-top:0}
 /* la foreuse : le chiffre suit la barre ; stats et boutons sur la même largeur */
 .jauges{max-width:480px}
-.carteinfo{margin-bottom:10px}
+.carteinfo{margin-bottom:8px}
+.carteamb{display:block;margin:8px 0 0}
 .bar2{grid-template-columns:4.6em minmax(0,1fr) 8ch}
 .bnum{text-align:left;min-width:0}
 .abar.mat{color:var(--c1)}

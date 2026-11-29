@@ -102,9 +102,9 @@ mise de côté pour l'instant.
 |---|---|
 | **Vue** | 22 × 22 cases à l'origine |
 | **Journal** | |
-| **F467** | titre = numéro d'unité ; carte du niveau, jauges, Stats (repliable), boutons, statuts |
+| **F467** | titre = numéro d’unité ; jauges, Stats (repliable), boutons, statuts |
 | **Créatures en vue** | |
-| **Carte** | la mini-carte |
+| **Carte** | niveau · profondeur · taille, la mini-carte, puis les deux archétypes sur une ligne |
 | **Inspection** | fiche de la case visée (X, phaseur, tir, capsule), sinon de la case survolée |
 | **Inventaire** | |
 | **Lab** | contient aussi REGEN, MONDE, LIFE, Niv1-3, PLEIN ÉCRAN et les boutons de disposition |

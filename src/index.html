@@ -188,7 +188,6 @@
   </div>
   <div class="fen" id="fen-f467"><h2><span id="fenNom">F467</span></h2>
     <div class="jauges">
-      <div class="carteinfo"><div id="cProf"></div><div id="cMonde"></div><div id="cBati"></div></div>
       <div class="rows">
         <div class="bar2"><span>Vie</span><span class="abar life" role="meter" aria-label="Vie" id="lifeT"></span><span class="bnum" id="lifeN"></span></div>
         <div class="bar2"><span>Énergie</span><span class="abar energy" role="meter" aria-label="Énergie" id="enT"></span><span class="bnum" id="enN"></span></div>
@@ -215,7 +214,10 @@
     </div>
     <details class="fold" id="fd-carte">
       <summary><h2>Carte</h2></summary>
+      <!-- niveau, profondeur et taille au-dessus de la mini-carte ; les deux archétypes dessous, sur une ligne (29 novembre 2026) -->
+      <div class="carteinfo"><div id="cProf"></div></div>
       <canvas id="mini" aria-label="Mini-carte des zones explorées"></canvas>
+      <div class="carteinfo carteamb"><span id="cMonde"></span> · <span id="cBati"></span></div>
     </details>
     <!-- Fiche de ce qu'on inspecte (29 novembre 2026) : sous la mini-carte ; survol, inspection (X), phaseur, visée d'une capsule -->
     <div class="cadre" id="cad-fiche"><h2>Inspection</h2>
