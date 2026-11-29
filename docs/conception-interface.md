@@ -379,7 +379,7 @@ Au chargement, la base n'est relue que si elle est **plus récente que les retou
 
 **But** : des salles, couloirs, agencements de murs ou de montagne **dessinés à la main**, que chaque recette tirera dans
 sa liste et posera **en priorité**, avant de générer le reste. **Branché sur le niveau 1 depuis le 24 novembre 2026** (voir « Modules » dans
-`conception-carte.md`) ; les niveaux 2, 3 et la recette classique ne s'en servent pas encore.
+`conception-carte.md`) ; depuis le 29 novembre 2026, chaque module est affecté à des niveaux.
 
 - **Un module** : de 3 × 3 à **16 × 16** cases, un nom, deux couches.
   - **Terrain**, une case à la fois : Libre (laissée au choix de la génération, ce qui permet des formes non
@@ -389,10 +389,19 @@ sa liste et posera **en priorité**, avant de générer le reste. **Branché sur
     **Machine**, **Butin**, **Ennemi**. Un emplacement ne tient que sur une case praticable (sol, herbes, sol bâti,
     pont, porte) : posé ailleurs, la case devient du sol ; recouvert d'un terrain plein, il disparaît.
 - **Pose** : rotations et miroirs autorisés, soit jusqu'à **8 variantes** par module (la fenêtre ne les montre plus).
-- **Par recette** : chaque module coche les recettes qui peuvent le tirer ; « Modules posés par carte » fixe combien en
-  poser (0 à 6) pour chacune.
+- **Par niveau** (chantier Lab → Modules, 29 novembre 2026 ; avant : par recette) : chaque module coche les **niveaux 1 à 10**
+  de la descente qui peuvent le tirer (un niveau qui n'a pas encore sa ligne dans `NIVEAUX` ne tire rien : avertissement) ;
+  « Nombre de modules par carte » fixe combien de modules de bâtiment poser (0 à 6) pour chaque niveau. Une banque enregistrée
+  par recette est convertie à la lecture (la recette donne les niveaux qui l'utilisent ; « classique » aucun).
+- **Filtre** au-dessus de la banque : « Tous les niveaux » ou « Niveau N (nombre) ». Il ne fait que cacher : l'ordre de la
+  banque reste celui de la banque entière. « Nouveau » sous un filtre coche ce niveau. Chaque module de la liste dit ses
+  niveaux (« niv. 1, 2 ») et « ext. » s'il est d'extérieur.
+- **Supprimer** (deux clics, « Confirmer ? ») est à côté de Nouveau et Dupliquer, en haut de la banque.
+- **Extérieur (sol naturel)** : le module est posé dehors (fosse de l'Astroport). Une **antenne** (A) d'un module d'extérieur
+  est une antenne d'extérieur, dessinée sur le sol naturel, dans l'éditeur comme en jeu (`G.antExt`) ; dans un module de
+  bâtiment, elle est sur le sol bâti.
 - **Avertissements** sous la grille : module vide, aucune entrée, entrée qui ne touche ni le bord ni une case libre,
-  aucune recette cochée.
+  aucun niveau coché.
 - **Disposition** (24 novembre 2026, à la demande du joueur) : pas de texte d'introduction. À gauche la banque ; au
   centre le dessin, dans une colonne large de **16 cases pile**, puis les avertissements, et **tout en bas de la colonne** un petit encadré
   « Nombre de modules par carte » (sélecteur de niveau et champ nombre) ; à droite, colonne étroite : nom, taille, les

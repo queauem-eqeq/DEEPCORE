@@ -16,6 +16,7 @@
     const ids=l=>NIVEAUX[1][l].map(e=>e.id||e);
     v('niveau 1 : sa mécanique et son histoire sont actives',[...ids('mecaniques'),...ids('histoire')].every(k=>mecaActive(k)),
       [...ids('mecaniques'),...ids('histoire')].filter(k=>!mecaActive(k)).join(','));
+    {const A=Object.keys(G.antExt||{}).map(Number);v('antenne d’un module d’extérieur : sur le sol naturel',A.every(i=>G.t[i]===ANTENNA),A.length+' antenne(s) d’extérieur');}
     v('FABLAB : règle de tous les niveaux, plus une brique',!BRIQUES.has('fablab-garanti')&&G.t.some(v=>v===FABRIC));}
   // LIFE (chantier Lab) : chiffres lus dans la ligne, réglage du joueur par-dessus, case décochée = élément coupé
   {const N=NIV_REGL;v('réglage : valeur de la ligne du niveau',mecaVal('ferrailleurs','ouvrage')===60&&mecaVal('registre-port','lignes')===6);
@@ -28,6 +29,15 @@
     NIV_REGL=N;saveLab();
     LIFE_NIV=1;buildLife();const t=$('life').textContent;
     v('LIFE : titres Briques, Mécaniques, Histoire, Modules, Tous les niveaux',['Briques du niveau 1','Mécaniques du niveau 1','Histoire du niveau 1','Modules','Tous les niveaux'].every(x=>t.includes(x)));}
+  // Lab → Modules (29 novembre 2026) : modules affectés à des niveaux ; ancienne banque par recette convertie à la lecture
+  {const mv=mdlValide({id:'t',nom:'t',w:3,h:3,t:['SSS','SSS','SSS'],m:['...','...','...'],rec:{atterrissage:true,cavernes:true,classique:true}});
+    v('module d’avant les niveaux : recettes → niveaux 1 et 2',JSON.stringify(mv.niv)==='{"1":true,"2":true}',JSON.stringify(mv.niv));
+    const w=mdlValide({id:'u',nom:'u',w:3,h:3,t:['SSS','SSS','SSS'],m:['...','...','...'],niv:{3:true,10:true,11:true}});
+    v('module par niveaux : 1 à 10 gardés, au-delà écarté',JSON.stringify(w.niv)==='{"3":true,"10":true}',JSON.stringify(w.niv));
+    const sauveM=modulesEtat();modulesApplique({liste:[],nb:{atterrissage:5,base:3,classique:4}});
+    v('nombre par carte d’avant les niveaux : converti',MODULES_NB[1]===5&&MODULES_NB[3]===3&&MODULES_NB[2]===0,JSON.stringify(MODULES_NB));
+    modulesApplique(sauveM);v('banque rejouée : inchangée',JSON.stringify(modulesEtat())===JSON.stringify(sauveM));
+    v('niveau 1 : les modules d’extérieur de l’Astroport y sont affectés',MODULES.filter(o=>o.ext&&o.niv[1]).length>=7);}
   // une brique dont le contrôle échoue est refaite depuis la carte d'avant, trois fois au plus, sans casser le niveau
   {let n=0;brique('essai-ratee',{moment:'essai',pose(){n++;G.essaiSale=(G.essaiSale||0)+1;},controle:()=>n>=3});
     NIVEAUX[1].briques.push({id:'essai-ratee'});const R=briquesJoue(1,'essai',()=>structuredClone(G),p=>{G=structuredClone(p);});

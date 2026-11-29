@@ -77,8 +77,8 @@
       rejet=R.modules.liste.length-ids.length;
     ok(mien.length===ids.length&&mien.every(m=>{const a=R.modules.liste.find(x=>x.id===m.id);return m.nom===String(a.nom).slice(0,30)&&m.w===a.w&&m.h===a.h;})
       &&MODULES_ASTRO.every(d=>MODULES.some(m=>m.id===d.id)),`modules : les ${ids.length} du joueur gardés${rejet?` (${rejet} mal formé${rejet>1?'s':''}, écarté${rejet>1?'s':''} à la lecture comme avant)`:''}, ${MODULES.length-ids.length} du thème ajoutés`);
-    ok(MODULES_NB.atterrissage===Math.max(R.modules.nb.atterrissage||0,MDL_ASTRO_NB)&&MODULES_NB.cavernes===(R.modules.nb.cavernes||0),
-      `modules posés par carte : niveau 1 ${R.modules.nb.atterrissage} → ${MODULES_NB.atterrissage}, autres recettes inchangées`);
+    ok(MODULES_NB[1]===Math.max(R.modules.nb.atterrissage||0,MDL_ASTRO_NB)&&MODULES_NB[2]===(R.modules.nb.cavernes||0)&&MODULES_NB[3]===(R.modules.nb.base||0),
+      `modules posés par carte (recettes converties en niveaux) : niveau 1 ${R.modules.nb.atterrissage} → ${MODULES_NB[1]}, niveaux 2 et 3 inchangés`);
     const n0=MODULES.length;modulesApplique(modulesEtat());
     ok(MODULES.length===n0,'modules : rejouée sur la banque enregistrée, la fusion ne change rien');
     const b=bilan();

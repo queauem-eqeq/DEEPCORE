@@ -35,5 +35,8 @@ const NIVEAUX=[null,
    histoire:[{id:'recit-astroport'},{id:'registre-port',lignes:6}]},
   {recette:'cavernes',part:{ext:80,bati:18,tunnel:2},taille:3,nom:'Cavernes',briques:[],mecaniques:[],histoire:[]},
   {recette:'base',part:{ext:35,bati:60,tunnel:5},taille:3,nom:'Base',briques:[],mecaniques:[],histoire:[]}];
-return {REGLES,SIZES,NIVEAUX};
+// la descente prévue par l'histoire : 10 niveaux (Astroport → Deepcore). Les modules se cochent déjà pour chacun (Lab → Modules),
+// même pour un niveau qui n'a pas encore sa ligne dans NIVEAUX.
+const NIV_PREVUS=10;
+return {REGLES,SIZES,NIVEAUX,NIV_PREVUS};
 });

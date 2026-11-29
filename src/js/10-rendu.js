@@ -298,12 +298,15 @@ function caseDecor(x,y,P){
   // pont en cours de déploiement : la planche pas encore posée se dessine comme le gouffre (26 novembre 2026)
   const i=mBase.idx(x,y),v=ET.fog?ET.vis[i]:1;if(!v&&!ET.G.seen[i])return;const t=mMachines.PONT_AN.has(i)?mBase.CHASM:ET.G.t[i],h=hash(x,y),k=1;
   const pb=t===mBase.BRIDGE&&ET.G.pb&&ET.G.pb[i];   // pont d'un bâtiment : couleur unie et tuile du sol bâti (19 novembre 2026)
+  // antenne d'extérieur (module d'extérieur, chantier Lab → Modules du 29 novembre 2026) : posée sur le sol naturel, pas sur le sol bâti
+  const ae=t===mBase.ANTENNA&&!!(ET.G.antExt&&ET.G.antExt[i]),bt=t>=mBase.WALL&&!ae;
   // le voile de couleur monde (voir voile()) ; rien de bâti ne porte la texture du sol naturel
-  if(t!==mBase.CHASM){if(!(pb||t>=mBase.WALL)&&ET.SOL_OV&&ET.SOL_OV._g===ET.G)P.sub(ET.SOL_OV,x*16,y*16,k);else P.rect(ET.PAL['3'],.08*k);}
+  if(t!==mBase.CHASM){if(!(pb||bt)&&ET.SOL_OV&&ET.SOL_OV._g===ET.G)P.sub(ET.SOL_OV,x*16,y*16,k);else P.rect(ET.PAL['3'],.08*k);}
   if(pb)P.img(ET.TL.solPont,.5*k);
   const ep=ET.G.epT&&ET.G.epT[i];   // case d'épave de l'Astroport (07h) ; sa trappe peut porter l'enregistreur (terminal)
-  if(t>=mBase.WALL&&!(ep&&t===mBase.TERMINAL))mBatiments.batiTuile(t,x,y,(tl,a)=>P.img(tl,a*k));else
-  if(!pb)P.img(ET.TL.ground0,.6*k);   // sol uniforme : plus de variations près des sites (13 novembre 2026)
+  if(bt&&!(ep&&t===mBase.TERMINAL))mBatiments.batiTuile(t,x,y,(tl,a)=>P.img(tl,a*k));else
+  if(!pb)P.img(ET.TL.ground0,.6*k);
+  if(ae)P.img(ET.G.art&&(ET.G.art[i]===1||ET.G.art[i]===2)?ET.TL.antenneOn:ET.TL.antenne,k);   // sol uniforme : plus de variations près des sites (13 novembre 2026)
   if(t===mBase.ROCK)P.img(h%3===0?ET.TL.rock2:h%3===1?ET.TL.rock:ET.TL.rock3,.95*k);   // trois rochers, à parts égales (24 novembre 2026)
   // sous de la roche dure, la crête se pose sur un fond de roche dure
   // au bord haut de la carte, la case est traitée comme prolongée vers le haut : pas de crête sur la première rangée (24 novembre 2026)

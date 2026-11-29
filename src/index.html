@@ -76,7 +76,8 @@
     <div class="mhead"><h2 id="mdlTitle">Modules</h2><span class="saved" id="mdlMsg" role="status"></span><button id="mdlSave">Enregistrer</button><button id="mdlClose" aria-label="Fermer les modules">Fermer</button></div>
     <div class="mdlcols">
       <section class="mdlside" aria-label="Banque de modules">
-        <div class="cur-tools"><button id="mdlNew">Nouveau</button><button id="mdlDup">Dupliquer</button></div>
+        <div class="cur-tools"><button id="mdlNew">Nouveau</button><button id="mdlDup">Dupliquer</button><button id="mdlSuppr" title="Supprimer le module choisi (deux clics)">Supprimer</button></div>
+        <select id="mdlFiltre" aria-label="Afficher les modules du niveau"></select>
         <div class="mdllist" id="mdlList"></div>
       </section>
       <section class="mdlmid" aria-label="Dessin du module">
@@ -93,9 +94,8 @@
         <div class="cur-tools"><button id="mdlFill" title="Peint tout le module avec le terrain choisi">Tout remplir</button></div>
         <h3>Emplacements</h3>
         <div class="mdlpns" id="mdlMarq"></div>
-        <h3>Tiré par</h3>
+        <h3>Niveaux</h3>
         <div class="mdlrec" id="mdlRec"></div>
-        <div class="cur-tools"><button id="mdlSuppr">Supprimer</button></div>
       </section>
     </div>
   </div>
