@@ -45,7 +45,7 @@ Interrupteurs du moteur pour les mesures, **tous déclarés dans `00-base.js`** 
 
 ## Reste à faire (une conversation par ligne, dans cet ordre)
 
-1. **Menu Monde** (modifs TODO) : niveau, recette, archétypes, preset, réglages ; le niveau N tiré parmi ses presets.
+1. ~~**Menu Monde**~~ — fait le 30 novembre 2026 (`docs/conception-carte.md`, « Menu Monde : niveau et presets par niveau »).
 2. **Niveau 1** (modifs TODO) : clés et leviers d'abord, terminal en secours (reste du chantier Terminaux) ; proportions, rôle « ferrailleur » de groupe, dépôt, trieuse, zones de surveillance, cavernes jamais
    vides. Chacun est une **brique** ou une **mécanique** nouvelle, citée dans la ligne du niveau 1.
 3. **Fin de niveau** (modifs TODO) : rapport de mission qui défile, « Pressez Entrée ».

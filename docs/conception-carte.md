@@ -95,6 +95,14 @@ monde et un archétype bâti au hasard.
 
 Les pourcentages du menu Monde (eau, montagne, gouffre, herbe) valent pour la **zone extérieure** seule.
 
+### Menu Monde : niveau et presets par niveau (30 novembre 2026)
+Ordre de haut en bas : **Niveau** (1 à 10 ; ceux sans ligne dans `NIVEAUX` sont marqués « à venir »), **Recette**, **Archétypes** (monde,
+bâti), **Preset du niveau** (enregistrer, charger, supprimer), puis les réglages. Choisir un niveau qui a une recette la sélectionne.
+Un preset porte le niveau affiché à son enregistrement (`niv`) ; la liste ne montre que ceux du niveau choisi (les anciens, sans
+niveau, restent au premier niveau de leur recette). **En jeu, le niveau N tire au hasard un de ses presets** (`mondeTire`, appelé à
+chaque descente et au redéploiement de la foreuse) ; sans preset, les réglages en cours du menu pour sa recette servent comme
+avant. GÉNÉRER LA CARTE reprend les réglages affichés, sans tirage.
+
 ### Menu Monde par recette
 
 Disposition (demande de l'utilisateur), de haut en bas :
