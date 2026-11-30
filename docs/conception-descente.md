@@ -201,13 +201,17 @@ Règle de tous les niveaux depuis le chantier Lab (29 novembre 2026) : le texte 
 Canal 2 de l'histoire (`docs/histoire.md`). Avant que la carte ne change, `descendre()` fait rédiger le rapport
 (`rapportMission`, `14l-histoire.js`) avec les vrais chiffres du niveau 1 : `RAPPORT 001 — F467 → ORIGINE`, état de l'unité
 (vie en %), greffon vide, menaces neutralisées au niveau (`G.neutra`, chaque destruction comptée par le journal de bord),
-épaves sur site (sans les fosses vides). Pendant la cinématique, deux cadres de la même facture que l'annonce (police DOS,
-cases opaques, montée « . i 0 », rebord en « ░ ▒ ▓ █ », jamais d'alpha) se forment à droite, à côté de la coupe : le rapport
-(1,4 → 3,4 s), puis l'accusé de l'origine (6,2 → 7,6 s : « REÇU. PLAN DE MISSION INCHANGÉ. POURSUIVRE. », « NOYAU D'ORIGINE :
-61 % » en orange) ; les deux se défont colonne par colonne de 15 à 16 s (`FG_RAP`, `fgCadre`, `fgRapport`, 14b). Le rapport entre
-au journal de bord (onglet Journaux, page `rapport_1`, la dernière envoyée) et une ligne « RAPPORT 001 TRANSMIS. ORIGINE : REÇU.
-NOYAU D'ORIGINE : 61 %. » s'écrit au journal du jeu à l'arrivée. Mouvement réduit ou Échap : le rapport part quand même.
-Lab → Niv2 / Niv3 n'en rédigent pas.
+épaves sur site (sans les fosses vides), puis l'accusé de l'origine (« NOYAU D'ORIGINE : 61 % »).
+
+**Fenêtre de fin de niveau (30 novembre 2026, `14q-rapport.js`)** : avant la cinématique de forage, une fenêtre s'ouvre **au centre
+de l'écran**, par-dessus tout. Le rapport puis l'accusé **défilent caractère par caractère, rapidement** (160 caractères par seconde,
+un bip de temps en temps) ; en dessous apparaît **« Pressez Entrée »** (la touche 5 et le clic marchent aussi). Pendant le défilement,
+Entrée ou 5 affiche tout d'un coup. Après l'appui, la fenêtre se ferme et la cinématique de forage puis le mini-jeu commencent (la
+partie est gelée tant que la fenêtre est ouverte ; les cadres qui se formaient à droite de la coupe, `fgRapport`, ne sont plus
+appelés). Mouvement réduit : le texte arrive entier, il faut toujours presser Entrée. Les essais (`ET.MUET`) n'ouvrent pas la
+fenêtre. Le rapport entre au journal de bord (onglet Journaux, page `rapport_1`, la dernière envoyée) et une ligne « RAPPORT 001
+TRANSMIS. ORIGINE : REÇU. NOYAU D'ORIGINE : 61 %. » s'écrit au journal du jeu à l'arrivée. Lab → Niv1 / Niv2 / Niv3 n'en rédigent
+pas. Essai : `test-rapport.js`.
 
 ## Dessin en cache (26 novembre 2026)
 La grille de roche des descentes est gardée dans un canevas à part (`fgRoche`, `14b-forage.js`) : chaque case est
