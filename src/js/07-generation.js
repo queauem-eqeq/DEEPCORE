@@ -369,7 +369,7 @@ function nouvellePartie(){enJeu(newGame);ET.started=true;mBase.$('overlay').hidd
 // point d'accroche : le banc de combat y met sa propre relance (ACC.deployer)
 ACC.deployer=()=>deployerForeuse();
 function deployerForeuse(){const sauve=JSON.parse(JSON.stringify(ET.GEN));mReglages.recRange();mReglages.recPrend(mBase.RECETTE_NIV(1));
-  ET.GEN.recette='atterrissage';enJeu(newGame,1);genRemet(sauve);ET.started=true;mBase.$('overlay').hidden=true;ACC.render();mIntro.playIntro();}
+  ET.GEN.recette='atterrissage';mReglages.mondeTire(1);enJeu(newGame,1);genRemet(sauve);ET.started=true;mBase.$('overlay').hidden=true;ACC.render();mIntro.playIntro();}
 /* Niveau suivant (21 novembre 2026) : pas de vaisseau, on arrive par le puits. Le niveau 2 (et les suivants, tant qu'ils n'ont
    pas leur recette) est généré avec la recette « cavernes » et les réglages que le joueur lui a donnés dans le menu Monde,
    quelle que soit la recette affichée ; la case « Réglages au hasard » les tire d'abord, comme pour REGEN. Le menu Monde du
@@ -398,7 +398,7 @@ function niveauSuivant(hasard){   // hasard : un archétype monde et un archéty
   // la génération tire les plans d'après ce que la foreuse sait déjà
   const sauve=JSON.parse(JSON.stringify(ET.GEN)),inv=ET.G.inv,st=ET.G.st,tour=ET.G.turn,dist=ET.G.dist,niv=(ET.G.niv||1)+1;ET.SAV_GARDE=st.savoir||null;
   // sans hasard : les réglages en cours du menu Monde pour cette recette
-  mPalette.palNiveauSuivant();mReglages.recRange();mReglages.recPrend(mBase.RECETTE_NIV(niv));if(hasard)mReglages.hasardReglages();ET.SANS_VAISSEAU=true;ET.NIV_GEN=niv;
+  mPalette.palNiveauSuivant();mReglages.recRange();mReglages.recPrend(mBase.RECETTE_NIV(niv));if(hasard)mReglages.hasardReglages();else mReglages.mondeTire(niv);ET.SANS_VAISSEAU=true;ET.NIV_GEN=niv;
   enJeu(niveau,niv);   // genPlanet refait l'objet G : tout ce que la foreuse garde est remis en place juste après
   ET.SANS_VAISSEAU=false;genRemet(sauve);
   ET.G.inv=inv;ET.G.st=st;ET.G.niv=niv;ET.G.turn=tour;ET.G.dist=dist;ET.G.over=null;ET.drilling=false;ET.SAV_GARDE=null;

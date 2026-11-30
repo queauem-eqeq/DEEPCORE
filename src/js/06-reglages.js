@@ -2,7 +2,7 @@ NP.module('reglages',function(NP,ET,ACC){
 const mReglagesJoueur=NP.m.reglagesJoueur;
 const mDNiveaux=NP.m.dNiveaux;
 const mDRecettes=NP.m.dRecettes;
-Object.assign(NP.m.reglages,{rowsOf,curCanvas,phaseCurseur,buildCursor,ambiance,ambMonde,obtenuTxt,recRange,recPrend,hasardReglages,setTaille,setGen,setCA,setRel,caState,setS,persoAmb,buildStruct,buildGen,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,mondeClose});
+Object.assign(NP.m.reglages,{rowsOf,curCanvas,phaseCurseur,buildCursor,ambiance,ambMonde,obtenuTxt,recRange,recPrend,hasardReglages,setTaille,setGen,setCA,setRel,caState,setS,persoAmb,buildStruct,buildGen,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,mondeClose,mondeTire,menuNiv});
 const mBase=NP.m.base,mTuilesEditables=NP.m.tuilesEditables,mSouris=NP.m.souris,mGroupes=NP.m.groupes,mRendu=NP.m.rendu,mSons=NP.m.sons,mGeneration=NP.m.generation;
 /* ---------- Viseur (curseur de la souris et du mode inspection) ---------- */
 ET.CURT=null,ET.CURT_DIM=null,ET.CURT_PH=null,ET.CURT_PHX=null;
@@ -121,6 +121,7 @@ const ligneNum=(k,lb,mn,mx,v)=>`<div class="g"><label for="gn-${k}">${lb}</label
    dans le balisage, le preset de niveau (enregistrement), le bouton GÉNÉRER LA CARTE, puis les deux colonnes de réglages. */
 function buildStruct(){
   recPrend(ET.GEN.recette);const rec=mDRecettes.RECETTES[ET.GEN.recette],opt=(v,t,sel)=>`<option value="${v}"${sel===v?' selected':''}>${t}</option>`;
+  mBase.$('genN').innerHTML=`<label for="gs-niv">Niveau</label><select id="gs-niv">${Array.from({length:mDNiveaux.NIV_PREVUS},(_,i)=>i+1).map(n=>{const l=mDNiveaux.NIVEAUX[n];return opt(String(n),`${n}${l&&l.nom?' — '+l.nom:''}${l?'':' (à venir)'}`,String(menuNiv()));}).join('')}</select>`;
   mBase.$('genR').innerHTML=`<label for="gs-recette">Recette de niveau</label><select id="gs-recette">${Object.keys(mDRecettes.RECETTES).map(k=>opt(k,mDRecettes.RECETTES[k].n,ET.GEN.recette)).join('')}</select>`;
   mBase.$('genA').innerHTML=`<label for="gs-ambM">Archétype monde</label><select id="gs-ambM">${opt('','Personnalisé',ET.GEN.ambM||'')}${Object.keys(mDRecettes.AMB_MONDE).map(k=>opt(k,mDRecettes.AMB_MONDE[k].n,ET.GEN.ambM)).join('')}</select>`
    +`<label for="gs-amb">Archétype bâti</label><select id="gs-amb">${opt('','Personnalisé',ET.GEN.amb||'')}${Object.keys(mDRecettes.AMBIANCES[ET.GEN.recette]||{}).map(k=>opt(k,mDRecettes.AMBIANCES[ET.GEN.recette][k].n,ET.GEN.amb)).join('')}</select>`;
@@ -131,7 +132,9 @@ function buildStruct(){
     if(ty==='sel')return `<div class="g2"><label for="gs-${k}">${lb}</label><select id="gs-${k}">${l[3].map(([v,t])=>`<option value="${v}"${ET.GEN[k]===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
     return ligneNum(k,lb,l[3],l[4],ET.GEN[k]);}).join('')
    +(rec.cavernes?`<div class="sum" id="genObt">${obtenuTxt()}</div>`:'')+`<div class="sum">${rec.aide||''}</div>`;
-  mBase.$('gs-recette').addEventListener('change',e=>{recRange();recPrend(e.target.value);saveGen();buildGen();mondeListe('');mBase.$('gs-recette').focus();});
+  mBase.$('gs-niv').addEventListener('change',e=>{const n=+e.target.value,l=mDNiveaux.NIVEAUX[n];ET.MENU_NIV=n;
+    if(l&&l.recette!==ET.GEN.recette){recRange();recPrend(l.recette);saveGen();buildGen();}else buildStruct();mondeListe('');mBase.$('mdNom').value='';mondeMsg('');mBase.$('gs-niv').focus();});
+  mBase.$('gs-recette').addEventListener('change',e=>{ET.MENU_NIV=mBase.NIV_RECETTE(e.target.value);recRange();recPrend(e.target.value);saveGen();buildGen();mondeListe('');mBase.$('gs-recette').focus();});
   mBase.$('gs-ambM').addEventListener('change',e=>{const v=e.target.value;if(v)ambMonde(v);else ET.GEN.ambM='';saveGen();buildGen();mBase.$('gs-ambM').focus();});
   mBase.$('gs-amb').addEventListener('change',e=>{const v=e.target.value;if(v)ambiance(v);else ET.GEN.amb='';saveGen();buildGen();mBase.$('gs-amb').focus();});
   for(const l of recLignes(ET.GEN.recette)){const k=l[1];if(k==='amb')continue;
@@ -181,7 +184,14 @@ const mdEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g
    bâti) et tous les curseurs des deux colonnes, enregistrés sous un nom : MONDES = {nom:{recette,gen:{…}}}, mémorisé sous
    np-mondes. La liste ne montre que les presets de la recette en cours (et ceux d'avant, sans recette). La taille de la carte
    n'est ni enregistrée ni rechargée. */
-const mondeDeRec=m=>!m.recette||m.recette===ET.GEN.recette;
+function menuNiv(){return ET.MENU_NIV||mBase.NIV_RECETTE(ET.GEN.recette);}
+/* Presets par niveau (30 novembre 2026) : un preset porte le niveau affiché en haut du menu quand on l'enregistre (`niv`). Ceux
+   d'avant n'ont pas de niveau : ils restent rattachés à leur recette, donc au premier niveau qui la porte. */
+const mondeNiv=m=>m.niv||(m.recette?mBase.NIV_RECETTE(m.recette):0);
+const mondeDeRec=m=>!m.niv&&!m.recette||mondeNiv(m)===menuNiv()||(!m.niv&&m.recette===ET.GEN.recette);
+// en jeu, le niveau n tire un de ses presets au hasard et l'applique ; sans preset, les réglages en cours pour sa recette restent
+function mondeTire(n){const l=Object.keys(ET.MONDES).filter(k=>ET.MONDES[k]&&mondeNiv(ET.MONDES[k])===n);
+  if(!l.length)return null;const k=l[Math.floor(Math.random()*l.length)];mondeApplique(ET.MONDES[k]);return k;}
 function mondeListe(sel){const noms=Object.keys(ET.MONDES).filter(n=>ET.MONDES[n]&&mondeDeRec(ET.MONDES[n])).sort((a,b)=>a.localeCompare(b,'fr')),
   o=(v,l)=>`<option value="${mdEsc(v)}">${mdEsc(l)}</option>`;
   mBase.$('mdSel').innerHTML=o('','— Réglages en cours —')+(noms.length?`<optgroup label="Mes presets">${noms.map(n=>o('u:'+n,n)).join('')}</optgroup>`:'');
@@ -199,7 +209,7 @@ function mondeCharge(v){
 function mondeSave(){const n=mBase.$('mdNom').value.trim().replace(/\s+/g,' ');if(!n){mondeMsg('Donnez un nom à ce preset.',true);
   mBase.$('mdNom').focus();return;}
   const g=Object.assign({},ET.GEN);delete g.rec;delete g.taille;
-  const neuf=!ET.MONDES[n];ET.MONDES[n]={recette:ET.GEN.recette,gen:g};saveMondes();mondeListe('u:'+n);
+  const neuf=!ET.MONDES[n];ET.MONDES[n]={recette:ET.GEN.recette,niv:menuNiv(),gen:g};saveMondes();mondeListe('u:'+n);
     mondeMsg(neuf?`« ${n} » enregistré.`:`« ${n} » mis à jour.`);}
 function mondeDel(){const v=mBase.$('mdSel').value;if(!v.startsWith('u:')){mondeMsg('Choisissez un de vos presets dans la liste.',true);return;}
   const n=v.slice(2);delete ET.MONDES[n];saveMondes();mondeListe('');mBase.$('mdNom').value='';mondeMsg(`« ${n} » supprimé.`);}
@@ -212,5 +222,5 @@ mBase.$('mdSel').addEventListener('change',e=>mondeCharge(e.target.value));
 mBase.$('essaiBtn').onclick=()=>{mBase.$('monde').hidden=true;mSons.unlock();mSons.SFX.start();mGeneration.newGame();ET.started=true;mBase.$('overlay').hidden=true;ACC.render();};
 mBase.$('mdNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mondeSave();}});
 mBase.$('monde').addEventListener('pointerdown',ev=>{if(ev.target===mBase.$('monde'))mondeClose();});
-return {rowsOf,curCanvas,phaseCurseur,buildCursor,GEN_SUM,ambNom,ambMNom,ambDouble,ambiance,ambMonde,obtenuTxt,ENFOUI,recLignes,recBon,recDef,recRange,recPrend,hasardReglages,autour,setv,setTaille,saveGen,SOUS_ROCHE,GEN_VIS,setGen,setCA,setRel,caState,setS,persoAmb,APPLYING_AMB,ligneNum,buildStruct,buildGen,saveMondes,mdEsc,mondeDeRec,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,mondeClose};
+return {rowsOf,curCanvas,phaseCurseur,buildCursor,GEN_SUM,ambNom,ambMNom,ambDouble,ambiance,ambMonde,obtenuTxt,ENFOUI,recLignes,recBon,recDef,recRange,recPrend,hasardReglages,autour,setv,setTaille,saveGen,SOUS_ROCHE,GEN_VIS,setGen,setCA,setRel,caState,setS,persoAmb,APPLYING_AMB,ligneNum,buildStruct,buildGen,saveMondes,mdEsc,mondeDeRec,mondeTire,menuNiv,mondeListe,mondeMsg,mondeApplique,mondeCharge,mondeSave,mondeDel,mondeOpen,mondeClose};
 });
