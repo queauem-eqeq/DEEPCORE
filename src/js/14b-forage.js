@@ -294,13 +294,17 @@ function playForage(suite,niv,opt){
 /* Le rapport de mission (28 novembre 2026) est rédigé avant que la carte ne change (état de l'unité, menaces, épaves du niveau),
    rangé au journal de bord, affiché pendant la descente (fgRapport) et signalé au journal du jeu à l'arrivée. */
 function descendre(niv,hasard,prep){
-  const rap=!prep&&typeof mHistoire.rapportMission==='function'?mHistoire.rapportMission():null,
-    envoi=()=>{if(rap&&typeof mHistoire.rapportEnvoye==='function')mHistoire.rapportEnvoye(rap);};
+  const rap=!prep&&typeof mHistoire.rapportMission==='function'?mHistoire.rapportMission():null;
+  // fin de niveau (30 novembre 2026) : le rapport s'écrit dans sa fenêtre, « Pressez Entrée », puis la descente commence
+  if(rap&&!ET.MUET&&!ET.FORAGE&&NP.m.rapport.rapportOuvre){ET.drilling=true;NP.m.rapport.rapportOuvre(rap,()=>descente(niv,hasard,prep,rap));return;}
+  descente(niv,hasard,prep,rap);}
+function descente(niv,hasard,prep,rap){
+  const envoi=()=>{if(rap&&typeof mHistoire.rapportEnvoye==='function')mHistoire.rapportEnvoye(rap);};
   if(mBase.reduced||ET.FORAGE){if(prep)prep();mGeneration.niveauSuivant(hasard);envoi();ACC.render();return;}
   const A=Object.assign({},ET.PAL),dep=fgCoupe(ET.G.px,ET.G.py);
   if(prep)prep();mGeneration.niveauSuivant(hasard);envoi();
   const arr=fgCoupe(ET.G.px,ET.G.py);
-  playForage(()=>{ACC.render();},niv,{palA:A,palB:Object.assign({},ET.PAL),decD:dep,decA:arr,rap});}
+  playForage(()=>{ACC.render();},niv,{palA:A,palB:Object.assign({},ET.PAL),decD:dep,decA:arr});}
 function skipForage(){const F=ET.FORAGE;if(!F||F.ph>=4)return;
   // descente en aveugle : elle coûte, sans jamais tuer
   if(F.jeu&&F.ph<2&&typeof ET.G!=='undefined'&&ET.G&&ET.G.st){const dm=Math.max(0,Math.min(FG_PASSE_DM,Math.floor(ET.G.st.vie)-1));ET.G.st.vie-=dm;

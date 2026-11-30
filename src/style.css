@@ -785,5 +785,14 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 .liaison.fige .lsbar{color:var(--c3)}
 .lsbar button{font-size:11px;padding:2px 8px}
 .lstxt{margin:0;padding:10px 12px;overflow:auto;white-space:pre-wrap;font:12px/1.5 var(--mono,monospace);color:var(--c1);min-height:9em}
+/* Rapport de mission de fin de niveau (30 novembre 2026) : fenêtre centrée, au-dessus de tout, texte qui défile puis « Pressez Entrée » ; aucune transparence. */
+.rapport{position:fixed;z-index:80;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 16px));max-height:calc(100vh - 16px);display:flex;flex-direction:column;
+  background:#000;border:1px solid var(--c3);box-shadow:0 0 0 1px #000}
+.rapport[hidden]{display:none}
+.rpbar{padding:4px 8px;border-bottom:1px solid var(--c3);color:var(--c3);font-size:11px;letter-spacing:.12em}
+.rptxt{margin:0;padding:12px 14px;overflow:auto;white-space:pre-wrap;font:13px/1.55 var(--mono,monospace);color:var(--c1);min-height:16em}
+.rpgo{margin:0 14px 12px;align-self:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;animation:rpclig 1s steps(1) infinite}
+.rpgo[hidden]{display:none}
+@keyframes rpclig{50%{color:var(--c3)}}
 .tfig{display:block;margin:4px 0 8px}
 img.tfig{width:64px;height:64px;image-rendering:pixelated}

@@ -186,6 +186,12 @@
   <div class="lsbar" id="lsBar"><span id="lsTitre">LIAISON AU NOYAU</span><button id="lsClose" disabled>TRANSMISSION…</button></div>
   <pre class="lstxt" id="lsTxt" aria-live="polite"></pre>
 </div>
+<!-- rapport de mission de fin de niveau (30 novembre 2026) : fenêtre au centre, le texte défile, puis « Pressez Entrée » ; 14q-rapport.js -->
+<div class="rapport" id="rapportWin" hidden role="dialog" aria-modal="true" aria-label="Rapport de mission" tabindex="-1">
+  <div class="rpbar"><span>RAPPORT DE MISSION</span></div>
+  <pre class="rptxt" id="rpTxt" aria-live="polite"></pre>
+  <button class="rpgo" id="rpGo" hidden>Pressez Entrée</button>
+</div>
 <canvas class="intro" id="introCv" hidden aria-label="Cinématique d’arrivée sur la planète"></canvas>
 <div class="introskip" id="introSkip" hidden>Échap : passer · clic : activer le son</div>
 <canvas class="intro" id="forageCv" hidden aria-label="Cinématique de forage vers le niveau suivant"></canvas>
@@ -386,5 +392,6 @@
 <script src="js/14n-cadres.js"></script>
 <script src="js/14o-lab.js"></script>
 <script src="js/14p-liaison.js"></script>
+<script src="js/14q-rapport.js"></script>
 <script src="js/15-intro.js"></script>
 <script src="js/99-fin.js"></script>
