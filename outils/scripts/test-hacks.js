@@ -81,7 +81,7 @@
     ok(eq.length===2&&eq.includes('hk_heritage')&&localStorage.getItem('np-heritage')===null,`nouvelle foreuse : ${eq.join(' + ')} équipés, clé vidée`);
     carte('atterrissage');ok(!G.inv.some(o=>estHack(o.k)),'la partie suivante ne reçoit plus rien');}
   // 6. terminal
-  {neuf();const m=Object.values(G.term||{}).find(m=>m.s==='terminal');termOuvre(m.i);
+  {neuf();const m=Object.values(G.term||{}).find(m=>m.s==='terminal');m.enc='hack';termOuvre(m.i);
     $('termMenu').querySelector('.tl[data-a="hack"]').click();let cartes=[...$('termOut').querySelectorAll('.hkc')];
     const sel=$('terminal').querySelector('.tl.sel');
     ok(cartes.length===3&&sel&&sel.classList.contains('hkc'),`ENCODAGE → HACK : ${cartes.length} cartes (${cartes.map(b=>b.querySelector('b').textContent).join(', ')}), la première choisie`);
@@ -94,7 +94,7 @@
     closeTerminal();
     // tout plein : écraser
     neuf();met(hackCle('crit',1));met(hackCle('visee',1));G.inv.push({k:'repar',eq:0,n:SAC_MAX-sacPlaces()});
-    const m2=Object.values(G.term).filter(x=>x.s==='terminal')[1]||m;m2.hack=0;m2.hkChoix=[hackCle('force',1),hackCle('regen',1),hackCle('echo',1)];
+    const m2=Object.values(G.term).filter(x=>x.s==='terminal')[1]||m;m2.hack=0;m2.enc='hack';m2.hkChoix=[hackCle('force',1),hackCle('regen',1),hackCle('echo',1)];
     termOuvre(m2.i);$('termMenu').querySelector('.tl[data-a="hack"]').click();$('termOut').querySelector('.hkc').click();
     const e=[...$('termOut').querySelectorAll('.hke')];ok(e.length===2,`emplacements et inventaire pleins : ${e.length} hacks à écraser proposés`);
     e[0].click();ok(m2.hack===1&&G.inv.some(o=>o.k===hackCle('force',1)&&o.eq)&&!G.inv.some(o=>o.k===hackCle('crit',1)),'écrasé : FORCE actif, CRIT.SYS effacé');

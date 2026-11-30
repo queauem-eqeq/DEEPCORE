@@ -180,6 +180,11 @@
   </div>
 </div>
 <div class="off" id="off" hidden><p>SIGNAL COUPÉ</p><button id="offOn">Rallumer</button></div>
+<!-- liaison au noyau (chantier Terminaux, 30 novembre 2026) : fenêtre à part, par-dessus tout, déplaçable ; 14p-liaison.js -->
+<div class="liaison" id="liaisonWin" hidden role="dialog" aria-label="Liaison au noyau" tabindex="-1">
+  <div class="lsbar" id="lsBar"><span id="lsTitre">LIAISON AU NOYAU</span><button id="lsClose" disabled>TRANSMISSION…</button></div>
+  <pre class="lstxt" id="lsTxt" aria-live="polite"></pre>
+</div>
 <canvas class="intro" id="introCv" hidden aria-label="Cinématique d’arrivée sur la planète"></canvas>
 <div class="introskip" id="introSkip" hidden>Échap : passer · clic : activer le son</div>
 <canvas class="intro" id="forageCv" hidden aria-label="Cinématique de forage vers le niveau suivant"></canvas>
@@ -379,5 +384,6 @@
 <script src="js/14m-tir.js"></script>
 <script src="js/14n-cadres.js"></script>
 <script src="js/14o-lab.js"></script>
+<script src="js/14p-liaison.js"></script>
 <script src="js/15-intro.js"></script>
 <script src="js/99-fin.js"></script>

@@ -1,6 +1,7 @@
 NP.module('artefacts',function(NP,ET,ACC){
 Object.assign(NP.m.artefacts,{artefactsSains,saveArtefacts,artLibre,artefacts,antVis,antAllume,antAnime0,antenneUse,terminalUse,buildArtefacts,openArtefacts,closeArtefacts});
 const mBase=NP.m.base,mBatiments=NP.m.batiments,mGeneration=NP.m.generation,mSons=NP.m.sons,mRendu=NP.m.rendu,mTerminaux=NP.m.terminaux,mSouris=NP.m.souris;
+const mDNiveaux=NP.m.dNiveaux;
 /* ---------- Artefacts (20 novembre 2026) ----------
    Des systèmes qui viennent se greffer sur chaque carte, à l'intérieur des bâtiments. Chacun s'active ou se coupe pour la
    génération, et a une fréquence sur trois crans [− = +] (Lab → Artefacts, mémorisé sous np-artefacts).
@@ -87,7 +88,7 @@ function artefacts(B,strs){ET.G.art={};const A=ET.ARTEFACTS,t=ET.G.t,site=ET.G.s
       for(let k=0;k<n;k++)if(pose(p,mBase.MACHINE,mBase.rnd(0,9),Math.random()<.7)>=0)ET.G.artN.machines++;}}}
 
 // la foreuse avance sur une antenne : elle s'allume et lève le brouillard autour d'elle
-const ANT_R=15;
+const ANT_R=mDNiveaux.REGLES.ANT_PORTEE;   // portée 8 depuis le chantier Terminaux (30 novembre 2026 ; 15 avant)
 /* Allumage (22 novembre 2026) : le disque se découvre en une seconde, anneau par anneau — les cases à 1 de l'antenne, puis à 2,
    à 3… jusqu'au bord, au rythme du cercle qui s'étend. ANT_ANIM[case] = instant de l'allumage, le temps de l'animation
    (fxLoop rappelle antVis à chaque image). Mouvement réduit : tout d'un coup, comme avant. */
@@ -111,12 +112,13 @@ function antVis(){if(!ET.G.art)return;const now=performance.now();for(const k in
 /* 28 novembre 2026 : la foreuse qui avance sur une antenne ou un terminal ouvre le menu DATA / CONNEXION / ENCODAGE (07i-terminaux).
    L'allumage de l'antenne est l'action RÉSEAU DU SITE de ce menu : antAllume (l'effet, renvoie le nombre de cases découvertes) et
    antAnime0 (le cercle et l'anneau qui s'étend, joués à la fermeture de la fenêtre). */
+// chantier Terminaux (30 novembre 2026) : les cases révélées restent allumées (plus de fin au bout de ANT_TOURS tours)
 function antAllume(i){ET.G.art=ET.G.art||{};const x=i%ET.W,y=(i/ET.W)|0;
-  ET.G.art[i]=1;(ET.G.antFin=ET.G.antFin||{})[i]=ET.G.turn+1+ANT_TOURS;let n=0;
+  ET.G.art[i]=1;if(ET.G.antFin)delete ET.G.antFin[i];let n=0;
     for(let dy=-ANT_R;dy<=ANT_R;dy++)for(let dx=-ANT_R;dx<=ANT_R;dx++){const a=x+dx,b=y+dy;
     if(a<0||b<0||a>=ET.W||b>=ET.H||dx*dx+dy*dy>ANT_R*ANT_R+ANT_R)continue;if(!ET.G.seen[mBase.idx(a,b)])n++;}
   mSons.SFX.sonar(.7);
-  mGeneration.say(`L’antenne s’allume : ${n?`${n} cases apparaissent sur la carte`:'la zone alentour est en vue'} pendant ${ANT_TOURS} tours. Ensuite elle signalera encore les ennemis.`,'good');
+  mGeneration.say(`L’antenne s’allume : ${n?`${n} cases apparaissent sur la carte`:'la zone alentour est en vue'}, et le restent. Elle signale aussi les ennemis.`,'good');
   return n;}
 function antAnime0(i){if(!mBase.reduced)ANT_ANIM[i]=performance.now();ACC.addFx({kind:'sonar',ant:1,x:i%ET.W,y:(i/ET.W)|0,r:ANT_R+1,dur:mBase.reduced?1:ANT_DUR});}
 function antenneUse(i){mTerminaux.termOuvre(i);}

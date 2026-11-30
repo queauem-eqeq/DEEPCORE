@@ -51,8 +51,33 @@ automatique ne l'ouvre jamais (les machines barrent le pas).
 | Entrée | Terminal | Enregistreur d'épave | Antenne |
 |---|---|---|---|
 | **DATA** | une donnée tirée sans choix (`dataTirer`, 14k) pour le journal de bord : voir plus bas | un texte d'enregistreur au numéro de l'épave | un palier de fiche de robot, ou le relevé du site (signatures, formations, épaves, cap du site) |
-| **CONNEXION** | actions locales, puis LIAISON AU NOYAU | LIAISON AU NOYAU | RÉSEAU DU SITE, puis LIAISON AU NOYAU |
-| **ENCODAGE** | HACK, BLUEPRINT (une fois chacun) | — | — |
+| **CONNEXION** | actions locales, puis RÉSEAU LOCAL | — (« AUCUN RÉSEAU LOCAL ») | RÉSEAU DU SITE |
+| **ENCODAGE** | HACK **ou** BLUEPRINT, jamais les deux | — | — |
+| **Liaison au noyau** | automatique, dans sa fenêtre | jamais | automatique, dans sa fenêtre |
+
+**Chantier Terminaux (30 novembre 2026)** :
+- **Liaison au noyau** : plus de ligne ni de bouton. À la **première ouverture** d'un terminal ou d'une antenne (jamais d'un
+  enregistreur), la liaison se fait seule et s'affiche dans **sa propre fenêtre** (`14p-liaison.js`), par-dessus toutes les autres,
+  à cheval sur la Vue : le texte défile caractère par caractère (70 par seconde) avec des parasites (░▒▓█ en bout de ligne, une
+  ligne brouillée un instant), puis **se fige** sur l'analyse de la foreuse. Pendant le défilement on la déplace (barre de titre)
+  mais on ne la ferme pas ; figée, FERMER la ferme (cadre rouge pendant la transmission, couleur monde une fois figée). Elle reste
+  visible par-dessus le menu, le FABLAB, etc. tant qu'on ne l'a pas fermée. Mouvement réduit : texte entier d'un coup.
+- **Textes** : l'arc de l'éveil (`TEXTES_LIAISON`, 14j : 3 liaisons par niveau, 10 niveaux), dans l'ordre des liaisons du niveau
+  (`G.st.liaisonsNiv`) ; au-delà de trois, un échec court tiré au hasard (`TEXTES_N1.connexion`). Les numéros suivent la partie
+  (F.467, 466 précédentes…).
+- **ÉVEIL** : chaque liaison monte la **compatibilité du code** avec le noyau de 1 % (`G.st.compat`, 100 au plus), affichée en
+  stat **ÉVEIL** ; par partie (repart de zéro avec la foreuse suivante). Usage à venir.
+- **Encodage** : soit un blueprint, soit un choix de 3 hacks ; le hasard décide **une fois par terminal**, à sa première
+  ouverture (`REGLES.ENCODAGE_HACKS`, 50 %). Une partie d'avant garde ce qu'elle a fait.
+- **RÉSEAU LOCAL** (terminal, « ACTIVER LES ANTENNES DU SITE ») : toutes les antennes éteintes de la carte passent en
+  **détection** (ennemis de leur disque en point rouge, sans lever le brouillard). Une fois par terminal, un battement.
+- **Terminal épuisé** : DATA lue, actions faites (ou sans objet), réseau local, encodage et liaison faits → il passe **tout en
+  couleur monde** (tuile `terminalUse`, tirée du dessin du terminal). Il reste consultable.
+- **Fiche** : une DATA sur un robot montre sa tuile, sur un objet son illustration ASCII, sous le titre.
+- **Antenne** : portée **8** (`REGLES.ANT_PORTEE`, 15 avant) ; les cases révélées **restent allumées** (plus de retour du
+  brouillard au bout de 15 tours).
+- Pas fait dans ce chantier : « clés et leviers d'abord, le terminal seulement quand il n'y en a pas » (à reprendre avec la
+  génération du niveau 1) ; porte secrète ouverte par le réseau local (les terminaux ouvrent déjà les portes dérobées).
 
 - Chaque ligne ne sert qu'une fois ; une ligne faite reste affichée, grisée (« RIEN À LIRE », « PORTE DÉVERROUILLÉE »…).
 - **Actions locales** (règle des machines lisibles : la cible est à 15 cases au plus ; chaque cible n'appartient qu'à un
@@ -69,9 +94,9 @@ automatique ne l'ouvre jamais (les machines barrent le pas).
 - **Pose garantie** : au moins deux terminaux complets, dont un à 15 cases au plus d'un **FABLAB** (les plans ne viennent
   que des terminaux) et un du site. Salles toutes encombrées : couloirs et petites pièces, puis une case qui porte un
   objet (l'objet roule à côté), enfin une console encastrée dans un mur de la salle. Une carte sur 700 restait sans terminal avant ce repli.
-- **RÉSEAU DU SITE** (antenne) : l'effet d'avant — brouillard levé 15 tours sur 30 cases, puis ennemis signalés.
-- **LIAISON AU NOYAU** : une tentative par machine, numérotée (`G.st.liaisons`) ; texte `liaisonTexte(niv, n)`, toujours un
-  échec pour l'instant ; une ligne au journal.
+- **RÉSEAU DU SITE** (antenne) : disque de 8 cases mis en vue, durablement, et ennemis signalés.
+- **LIAISON AU NOYAU** : une tentative par machine, numérotée (`G.st.liaisons`) ; texte `liaisonTexte(niv, k, n)` ; une ligne au
+  journal (voir plus haut).
 - **ENCODAGE** : HACK (`encodageHack`, 14g, ci-dessous) et **BLUEPRINT** (`encodageBlueprint`, `14i-blueprints.js`, 28 novembre
   2026) : **trois plans distincts encore inconnus**, de rang ≤ niveau + 1, en cartes (illustration, type, coût en Matière,
   effet, description) ; on en choisit un, **appris tout de suite** (la capsule correspondante est identifiée) : le FABLAB sait

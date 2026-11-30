@@ -97,7 +97,9 @@ const tuileDans=(bas,haut)=>{const b=tuileSrc(bas),h=tuileSrc(haut);
     return c&&c!=='.'?c:(typeof b==='function'?b(x,y):b[y][x]);};};
 const MUR_DANS=['niche','nicheOuverte'];
 function murComposites(){for(const bas of ['wall','wallFace'])for(const haut of MUR_DANS)
-  ET.TL[bas+'_'+haut]=tileCanvas(tuileDans(bas,haut));}
+  ET.TL[bas+'_'+haut]=tileCanvas(tuileDans(bas,haut));
+  // terminal épuisé (chantier Terminaux, 30 novembre 2026) : le même dessin, tout en couleur monde (le noir reste noir)
+  {const f=TF('terminal');ET.TL.terminalUse=tileCanvas((x,y)=>{const c=f(x,y);return c&&c!=='.'&&c!=='0'?'3':c;});}}
 function rebuildTile(k){if(k.startsWith('epv_')&&typeof mAstroport.epvOublie==='function')mAstroport.epvOublie();
   for(const d of TILE_DEPS[k]||[k]){if(TILE_GRANDES[d])ET.TL[d]=tileCanvas(TF(d),...TILE_GRANDES[d]);
   else if(mTuiles.PAT[d])ET.TL[d]=tileCanvas(tuileSrc(d));if(/^(an|bz)\d+r$|^robot_r$/.test(d)){try{ET.ICON[d]=ET.TL[d].toDataURL();

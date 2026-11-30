@@ -41,30 +41,45 @@
   // 2. menu du terminal
   {carte('atterrissage');const m=terms()[0];termOuvre(m.i);const r=$('terminal').querySelector('.mcard').getBoundingClientRect(),L=lignes();
     ok(!$('terminal').hidden&&r.height>100&&r.height<=innerHeight,`terminal : fenêtre ouverte, ${Math.round(r.height)} px de haut (écran ${innerHeight})`);
-    ok(L.length===3&&/^DATA/.test(L[0])&&/^CONNEXION/.test(L[1])&&/^ENCODAGE:hack,bp$/.test(L[2])&&L[1].includes('liaison'),`terminal : ${L.join(' | ')}`);
+    ok(L.length===3&&/^DATA/.test(L[0])&&/^CONNEXION/.test(L[1])&&/^ENCODAGE:(hack|bp)$/.test(L[2])&&L[1].includes('rl')&&!L[1].includes('liaison'),`terminal : ${L.join(' | ')}`);
+    // liaison au noyau (chantier Terminaux, 30 novembre 2026) : automatique à l'ouverture, dans sa fenêtre, +1 % de compatibilité
+    {const e=liaisonEtat();ok(e.ouverte&&!e.fin&&$('lsClose').disabled&&!liaisonFerme()&&!$('liaisonWin').hidden,'liaison : pendant le défilement, la fenêtre ne se ferme pas');}
+    liaisonFige();
+    ok(m.liaison>0&&G.st.compat>=1&&!$('liaisonWin').hidden&&$('lsTxt').textContent.length>20&&!$('lsClose').disabled,
+      `liaison : automatique à l’ouverture (tentative ${m.liaison}), fenêtre ouverte puis figée, compatibilité ${G.st.compat} %`);
+    {const c0=G.st.compat;liaisonFerme();ferme();termOuvre(m.i);ok(G.st.compat===c0&&$('liaisonWin').hidden,'liaison : une seule par machine');}
     // clavier : flèche bas, puis Entrée lance la ligne choisie ; Échap ferme
     const k=key=>dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
     const b0=$('terminal').querySelector('.tl.sel');k('ArrowDown');const b1=$('terminal').querySelector('.tl.sel');
     ok(b0&&b1&&b0!==b1,'clavier : la flèche déplace la sélection');
     k('ArrowUp');k('Enter');ok(m.data===1&&m.lu&&m.lu.titre&&$('termOut').textContent.includes(m.lu.titre),`DATA : « ${m.lu&&m.lu.titre} » lue, {type:${m.lu&&m.lu.type}}`);
     ok(!lance('data')&&/RIEN À LIRE/.test($('termMenu').textContent),'DATA : une seule fois, puis « RIEN À LIRE »');
-    const n0=G.st.liaisons||0;lance('liaison');
-    ok(m.liaison===n0+1&&G.st.liaisons===n0+1&&/TENTATIVE/.test($('termOut').textContent)&&!lance('liaison'),`liaison : tentative ${m.liaison}, une seule par machine`);
-    lance('hack');ok(m.hack===0&&$('termOut').querySelectorAll('.hkc').length===3,'ENCODAGE → HACK : trois cartes (étape 4, détail dans test-hacks.js)');
-    lance('bp');ok(m.bp===0&&$('termOut').querySelectorAll('.bpc').length===3,'ENCODAGE → BLUEPRINT : trois cartes (étape 5, détail dans test-blueprints.js)');
+    {const q=m.enc,aut=q==='hack'?'bp':'hack';lance(q);
+      ok(m[q]===0&&$('termOut').querySelectorAll(q==='hack'?'.hkc':'.bpc').length===3&&!$('termMenu').querySelector(`.tl[data-a="${aut}"]`),
+        `ENCODAGE : ${q==='hack'?'HACK':'BLUEPRINT'} seul, trois cartes (détail dans test-hacks.js et test-blueprints.js)`);}
+    {const N=4000;let h=0;for(let k=0;k<N;k++){const x={s:'terminal'};if(termEncTire(x)==='hack')h++;}
+      ok(Math.abs(h/N-.5)<.04,`ENCODAGE : hacks ${Math.round(100*h/N)} % des terminaux (visé ${REGLES.ENCODAGE_HACKS} %)`);}
     k('Escape');ok($('terminal').hidden,'Échap ferme la fenêtre');
     termOuvre(m.i);ok(lignes()[0]==='DATA:-undefined','rouvert : la DATA reste lue');ferme();}
   // boîte noire
   {let bx=null;for(let k=0;k<6&&!bx;k++){carte('atterrissage');bx=Object.values(G.term).find(m=>m.s==='boite_noire');}
-    if(bx){termOuvre(bx.i);const L=lignes();ok(L.length===2&&L[1]==='CONNEXION:liaison'&&/ENREGISTREUR/.test($('termTitre').textContent),`boîte noire : ${L.join(' | ')} — ${$('termTitre').textContent}`);
+    if(bx){termOuvre(bx.i);const L=lignes();ok(L.length===2&&L[1]==='CONNEXION:-undefined'&&!bx.liaison&&$('liaisonWin').hidden&&/ENREGISTREUR/.test($('termTitre').textContent),`boîte noire : ${L.join(' | ')}, pas de liaison — ${$('termTitre').textContent}`);
       lance('data');ok(bx.lu&&bx.lu.type==='boite_noire'&&/ENREGISTREUR/.test($('termOut').textContent),'boîte noire : DATA = un texte d’enregistreur (détail dans test-journal.js)');ferme();}
     else ok(false,'boîte noire : aucune en 6 cartes');}
+  // RÉSEAU LOCAL et terminal épuisé (chantier Terminaux, 30 novembre 2026)
+  {carte('atterrissage');const m=terms()[0],p=pieces().find(p=>p.c.some(i=>G.t[i]===FLOOR&&!G.items[i])),a=p.c.find(i=>G.t[i]===FLOOR&&!G.items[i]);
+    G.t[a]=ANTENNA;G.art[a]=0;termOuvre(m.i);liaisonFige();liaisonFerme();lance('rl');
+    ok(G.art[a]===2&&m.rl===1&&!lance('rl'),'RÉSEAU LOCAL : les antennes du site passent en détection, une fois');
+    let tl=null;batiTuile(TERMINAL,m.i%W,(m.i/W)|0,x=>{tl=x;});ok(tl===TL.terminal&&!termEpuise(m.i),'terminal pas encore épuisé : sa tuile');
+    m.data=1;m[m.enc]=1;for(const x of m.act)x.fait=1;batiTuile(TERMINAL,m.i%W,(m.i/W)|0,x=>{tl=x;});
+    ok(termEpuise(m.i)&&tl===TL.terminalUse,'toutes les options ont servi : terminal en couleur monde');ferme();}
   // 4. antenne : posée à la main dans une pièce
   {carte('atterrissage');const p=pieces().find(p=>p.c.some(i=>G.t[i]===FLOOR)),i=p.c.find(i=>G.t[i]===FLOOR&&!G.items[i]);
     G.t[i]=ANTENNA;G.art[i]=0;delete G.term[i];termOuvre(i);const L=lignes();
-    ok(L.length===2&&L[1]==='CONNEXION:reseau,liaison',`antenne : ${L.join(' | ')} (pas d’ENCODAGE)`);
+    ok(L.length===2&&L[1]==='CONNEXION:reseau'&&G.term[i].liaison>0,`antenne : ${L.join(' | ')} (pas d’ENCODAGE), liaison faite`);liaisonFige();liaisonFerme();
     const t0=G.turn;lance('reseau');ferme();
-    ok(G.art[i]===1&&G.antFin[i]===t0+1+ANT_TOURS&&G.turn===t0+1,`antenne : RÉSEAU DU SITE l’allume (${ANT_TOURS} tours de brouillard levé), un battement compté à la fermeture`);
+    ok(G.art[i]===1&&!(G.antFin&&G.antFin[i]!=null)&&G.turn===t0+1&&ANT_R===8,`antenne : RÉSEAU DU SITE l’allume (portée ${ANT_R}, durablement), un battement compté à la fermeture`);
+    for(let k=0;k<40;k++){G.turn++;antVis();}ok(G.art[i]===1,'antenne : toujours allumée 40 tours plus tard');
     termOuvre(i);ok(/EN SERVICE/.test($('termMenu').textContent)&&!lance('reseau'),'antenne : une seule fois');lance('data');
     ok(G.term[i].lu&&['releve','robot'].includes(G.term[i].lu.type),`antenne : DATA = relevé du site ou palier de robot (${G.term[i].lu&&G.term[i].lu.type})`);ferme();
     // ancienne partie : antenne déjà allumée, terminal déjà là, pas de G.term

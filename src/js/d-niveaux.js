@@ -4,6 +4,8 @@
    Voir docs/refonte.md, « Les données à part du code ». */
 NP.module('dNiveaux',function(NP,ET,ACC){
 const REGLES={
+  ENCODAGE_HACKS:50,       // terminal : % de chances que l'ENCODAGE soit un choix de 3 hacks (sinon un blueprint), tiré une fois
+  ANT_PORTEE:8,            // antenne : rayon du disque mis en vue (et de la détection)
   FUEL_MAX:100,            // jauge de fuel : maximum, et plein au départ
   FUEL_BAISSE_BAT:12,      // −1 de fuel tous les 12 battements, en permanence
   SEC_PERTE_BAT:5,         // à sec : −1 de vie tous les 5 battements
