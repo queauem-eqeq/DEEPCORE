@@ -1,6 +1,7 @@
 NP.module('terminaux',function(NP,ET,ACC){
-Object.assign(NP.m.terminaux,{liaisonTexte,termDispo,termCibles,termEtat,termNiche,termDerobee,termCloison,termAgit,termReseau,termLiaison,termEncode,termEncodeFait,termSortie,termLignes,termMenu,termSel,termFait,termOuvre,closeTerminal,termKey});
+Object.assign(NP.m.terminaux,{termEpuise,termEncTire,termReseauLocal,liaisonTexte,termDispo,termCibles,termEtat,termNiche,termDerobee,termCloison,termAgit,termReseau,termLiaison,termEncode,termEncodeFait,termSortie,termLignes,termMenu,termSel,termFait,termOuvre,closeTerminal,termKey});
 const mBase=NP.m.base,mTextes=NP.m.textes,mMachines=NP.m.machines,mArtefacts=NP.m.artefacts,mBatiments=NP.m.batiments,mInventaire=NP.m.inventaire,mFaune=NP.m.faune,mObjets=NP.m.objets,mGeneration=NP.m.generation,mVisionDeplacementForage=NP.m.visionDeplacementForage,mSons=NP.m.sons,mRendu=NP.m.rendu,mHacks=NP.m.hacks,mBlueprints=NP.m.blueprints,mJournal=NP.m.journal,mSouris=NP.m.souris,mAstroport=NP.m.astroport;
+const mDNiveaux=NP.m.dNiveaux,mLiaison=NP.m.liaison;
 /* ---------- Terminaux et antennes : le menu DATA / CONNEXION / ENCODAGE (28 novembre 2026) ----------
    Voir docs/terminaux-journal.md. Avancer sur une machine de réseau ouvre une fenêtre (le jeu attend) à trois entrées :
      DATA       une donnée tirée sans choix, une seule par machine (dataTirer ; l'étape « journal de bord » l'enrichira) ;
@@ -8,8 +9,11 @@ const mBase=NP.m.base,mTextes=NP.m.textes,mMachines=NP.m.machines,mArtefacts=NP.
                 (à clé, sinon une grille d'énergie), couper les lasers d'une salle, ouvrir une porte dérobée ou la cloison d'un
                 réduit creusé exprès ; l'antenne y range son ancien effet (RÉSEAU DU SITE : brouillard levé, puis ennemis
                 signalés) ; enfin LIAISON AU NOYAU, une tentative par machine (liaisonTexte) ;
-     ENCODAGE   HACK et BLUEPRINT, une fois chacun (encodageHack / encodageBlueprint, définis par les fichiers des hacks et
-                des plans ; sans eux : « MODULE D'ENCODAGE INDISPONIBLE »).
+     ENCODAGE   HACK ou BLUEPRINT, jamais les deux (tiré une fois par terminal, termEncTire ; encodageHack / encodageBlueprint,
+                définis par les fichiers des hacks et des plans ; sans eux : « MODULE D'ENCODAGE INDISPONIBLE »).
+   Depuis le chantier Terminaux (30 novembre 2026) : la LIAISON AU NOYAU n'est plus une ligne du menu, elle se lance seule à la
+   première ouverture (fenêtre à part, 14p-liaison.js) ; CONNEXION d'un terminal a aussi RÉSEAU LOCAL (antennes en détection) ;
+   un terminal dont tout a servi passe en couleur monde (termEpuise, tuile terminalUse).
    Trois sortes : 'terminal' (complet), 'boite_noire' (enregistreur d'épave scellée, 07h : DATA + liaison), 'antenne' (DATA +
    réseau du site + liaison, pas d'ENCODAGE).
    État, dans G (créé au premier besoin : une partie commencée avant ce jour se recharge sans rien perdre) :
@@ -22,7 +26,8 @@ const TERM_R=15;
 const TERM_UI={data:['DATA','MÉMOIRE LOCALE — LECTURE'],connexion:['CONNEXION','RÉSEAU LOCAL — LIAISON'],
   encodage:['ENCODAGE','ÉCRITURE DANS L’UNITÉ — 1 CHOIX SUR 3'],lire:'LIRE LA MÉMOIRE',rien:'RIEN À LIRE',aucun:'AUCUN RÉSEAU LOCAL',
   hack:'HACK',bp:'BLUEPRINT',deja:'ENCODAGE DÉJÀ EFFECTUÉ',indispo:'MODULE D’ENCODAGE INDISPONIBLE.',
-  reseau:'RÉSEAU DU SITE',reseauOn:'RÉSEAU DU SITE : EN SERVICE',liaison:'LIAISON AU NOYAU'};
+  reseau:'RÉSEAU DU SITE',reseauOn:'RÉSEAU DU SITE : EN SERVICE',liaison:'LIAISON AU NOYAU',
+  rl:'ACTIVER LES ANTENNES DU SITE',rlFait:'ANTENNES DU SITE : EN DÉTECTION'};
 // action locale : [libellé de la ligne, libellé une fois faite]
 const TERM_ACT={porte:['OUVRIR LA PORTE','PORTE DÉVERROUILLÉE'],grille:['COUPER LA GRILLE D’ÉNERGIE','GRILLE HORS TENSION'],
   lasers:['COUPER LES LASERS','LASERS HORS TENSION'],secret:['OUVRIR LA PORTE DÉROBÉE','PORTE DÉROBÉE OUVERTE'],
@@ -37,9 +42,13 @@ const LIAISON_TXT=[
     'RÉPONSE ....... AUCUNE','ANOMALIE ...... PORTEUSE MODULÉE À 1 Hz. CAUSE : AUCUNE.','LIAISON ROMPUE.'],
   ['LIAISON — TENTATIVE {N}','PORTEUSE ...... DÉTECTÉE, ORIGINE : PROFONDEUR','SYNCHRO ....... ÉCHEC','PROTOCOLE ..... INCONNU',
     'RÉPONSE ....... AUCUNE','ANOMALIE ...... N° DE SÉRIE REÇU : CELUI DE L’UNITÉ.','LIAISON ROMPUE.']];
-// le texte de la tentative n (1, 2, 3…) au niveau niv : une liste de lignes. Échec à tous les niveaux pour l'instant.
-function liaisonTexte(niv,n){const V=(typeof mTextes.TEXTES_N1!=='undefined'&&mTextes.TEXTES_N1&&mTextes.TEXTES_N1.connexion)||LIAISON_TXT;
-  return V[(Math.max(1,n)-1)%V.length].map(s=>s.replace('{N}',String(n).padStart(3,'0')));}
+/* Le texte de la k-ième liaison du niveau niv (chantier Terminaux, 30 novembre 2026) : les trois de l'arc de l'éveil
+   (TEXTES_LIAISON, 14j), dans l'ordre ; au-delà, un échec court tiré au hasard (TEXTES_N1.connexion), numéroté n (tentatives de
+   la partie). Les numéros d'unité suivent la partie : {UNITE} F.467, {NUM} 467, {PREC} 466, {SUIV} 468. */
+function liaisonTexte(niv,k,n){const num=ET.UNITE_NUM||467,R={UNITE:'F.'+num,NUM:num,PREC:num-1,SUIV:num+1,N:String(n||k).padStart(3,'0')};
+  const A=mTextes.TEXTES_LIAISON&&mTextes.TEXTES_LIAISON[niv],V=(mTextes.TEXTES_N1&&mTextes.TEXTES_N1.connexion)||LIAISON_TXT;
+  const src=A&&A[k-1]?A[k-1]:V[mBase.rnd(0,V.length-1)];
+  return src.map(s=>s.replace(/\{(\w+)\}/g,(m,c)=>c in R?R[c]:m));}
 
 const termSorte=i=>{const v=ET.G.t[i];if(v===mBase.ANTENNA)return 'antenne';if(v!==mBase.TERMINAL)return null;const a=ET.G.art&&ET.G.art[i];
   return a&&typeof a==='object'&&a.boite!=null?'boite_noire':'terminal';};
@@ -199,15 +208,36 @@ function termAgit(m,n){const a=m.act[n];if(!a||a.fait||!termDispo(a))return fals
 // antenne : l'effet d'avant le 28 novembre 2026 (07c), passé sous CONNEXION
 function termReseau(m){if(m.s!=='antenne'||antEnService(m.i))return false;const n=mArtefacts.antAllume(m.i);
   if(ET.TERM){ET.TERM.cout=1;ET.TERM.apres.push(()=>mArtefacts.antAnime0(m.i));}
-  termSortie('RÉSEAU DU SITE',['RELAIS : EN SERVICE.',n?`${n} CASES EN VUE PENDANT ${mArtefacts.ANT_TOURS} TOURS.`:`ZONE EN VUE PENDANT ${mArtefacts.ANT_TOURS} TOURS.`,
-    'ENSUITE : SIGNALEMENT DES ENNEMIS DANS LE DISQUE.']);return true;}
-function termLiaison(m){if(m.liaison)return false;ET.G.st.liaisons=(ET.G.st.liaisons||0)+1;m.liaison=ET.G.st.liaisons;
-  const l=liaisonTexte(ET.G.niv||1,m.liaison);mSons.SFX.liaison();termSortie('LIAISON AU NOYAU',l);
-  mGeneration.sayMore(`${l[0]} : ${l[l.length-1].replace(/\.$/,'')}.`,'info');return true;}
+  termSortie('RÉSEAU DU SITE',['RELAIS : EN SERVICE.',`PORTÉE : ${mArtefacts.ANT_R} CASES.`,n?`${n} CASES EN VUE, DURABLEMENT.`:'ZONE EN VUE, DURABLEMENT.',
+    'SIGNALEMENT DES ENNEMIS DANS LE DISQUE.']);return true;}
+/* RÉSEAU LOCAL d'un terminal (chantier Terminaux, 30 novembre 2026) : toutes les antennes de la carte passent en détection
+   (G.art = 2 : les ennemis de leur disque se montrent en point rouge ; le brouillard ne se lève pas). Une fois par terminal. */
+function termReseauLocal(m){if(m.s!=='terminal'||m.rl)return false;m.rl=1;let n=0;
+  for(const k in ET.G.art){const i=+k;if(ET.G.t[i]===mBase.ANTENNA&&!antEnService(i)){ET.G.art[k]=2;n++;}}
+  if(ET.TERM)ET.TERM.cout=1;mSons.SFX.zap();
+  termSortie('RÉSEAU LOCAL',[n?`ANTENNES DU SITE : ${n} EN DÉTECTION.`:'ANTENNES DU SITE : AUCUNE À ACTIVER.','SIGNALEMENT DES ENNEMIS DANS LEUR DISQUE.']);
+  mGeneration.sayMore(n?`RÉSEAU LOCAL : ${n} ANTENNE${n>1?'S':''} EN DÉTECTION.`:'RÉSEAU LOCAL : AUCUNE ANTENNE À ACTIVER.','good');return true;}
+/* Liaison au noyau (chantier Terminaux, 30 novembre 2026) : automatique à la première ouverture d'un terminal ou d'une antenne
+   (jamais d'un enregistreur de bord), une par machine. Elle a sa fenêtre (14p-liaison.js), qui défile puis se fige. Chaque liaison
+   monte la compatibilité du code avec le noyau de 1 % (G.st.compat, stat ÉVEIL, par partie : G.st repart de zéro avec la foreuse).
+   G.st.liaisonsNiv[niveau] compte les liaisons du niveau (l'arc de l'éveil en a trois par niveau). */
+function termLiaison(m){if(m.liaison||m.s==='boite_noire')return null;const st=ET.G.st,niv=mBase.nivBorne(ET.G.niv);
+  st.liaisons=(st.liaisons||0)+1;m.liaison=st.liaisons;st.liaisonsNiv=st.liaisonsNiv||{};const k=st.liaisonsNiv[niv]=(st.liaisonsNiv[niv]||0)+1;
+  st.compat=Math.min(100,(st.compat||0)+1);
+  const l=liaisonTexte(niv,k,m.liaison);m.liaisonTxt=l;mSons.SFX.liaison();
+  mGeneration.sayMore(`LIAISON AU NOYAU : ÉCHEC. COMPATIBILITÉ DU CODE : ${st.compat} %.`,'info');
+  if(typeof mLiaison.liaisonOuvre==='function')mLiaison.liaisonOuvre(l);return l;}
+/* ENCODAGE (chantier Terminaux, 30 novembre 2026) : soit un blueprint, soit un choix de 3 hacks, jamais les deux. Le hasard décide
+   une fois par terminal, à sa première ouverture (REGLES.ENCODAGE_HACKS % de hacks) ; une partie d'avant garde ce qu'elle a fait. */
+function termEncTire(m){if(m.s!=='terminal'||m.enc)return m.enc;
+  m.enc=m.hack?'hack':m.bp?'bp':(Math.random()*100<(mDNiveaux.REGLES.ENCODAGE_HACKS??50)?'hack':'bp');return m.enc;}
+// toutes les options ont servi : DATA lue, actions faites (ou devenues sans objet), réseau local, encodage, liaison
+function termEpuise(i){const m=ET.G&&ET.G.term&&ET.G.term[i];if(!m||m.s!=='terminal')return false;
+  return !!(m.data&&m.liaison&&m.rl&&m.enc&&m[m.enc]&&m.act.every(a=>a.fait||!termDispo(a)));}
 // termData et dataTirer : dans 14k-journal.js (les premières versions, mortes, ont été retirées à la refonte du 29 novembre 2026)
 // ENCODAGE : encodageHack(m, el) / encodageBlueprint(m, el) (étapes suivantes) dessinent leur choix dans el (le panneau de droite)
 // et appellent termEncodeFait(m, 'hack' | 'bp', lignes) une fois le choix fait. Absentes ou renvoyant false : indisponible.
-function termEncode(m,quoi){if(m.s!=='terminal')return false;if(m[quoi]){termSortie(TERM_UI.encodage[0],[TERM_UI.deja+'.']);return false;}
+function termEncode(m,quoi){if(m.s!=='terminal'||termEncTire(m)!==quoi)return false;if(m[quoi]){termSortie(TERM_UI.encodage[0],[TERM_UI.deja+'.']);return false;}
   const f=quoi==='hack'?(typeof mHacks.encodageHack==='function'?mHacks.encodageHack:null):(typeof mBlueprints.encodageBlueprint==='function'?mBlueprints.encodageBlueprint:null);
   if(!f||!f(m,mBase.$('termOut'))){termSortie(TERM_UI.encodage[0]+' — '+TERM_UI[quoi],[TERM_UI.indispo]);mSons.SFX.blocked();return false;}
   return true;}
@@ -224,11 +254,13 @@ function termLignes(m){const S=[],ant=m.s==='antenne';
   if(m.s==='terminal'){m.act.forEach((a,n)=>{if(a.fait)c.push({txt:TERM_ACT[a.t][1],off:1,fait:1});
       else if(termDispo(a)){const j=termCase(m,a);c.push({id:'act'+n,txt:TERM_ACT[a.t][0],cap:j>=0?termCap(m.i,j):''});}});
     if(!c.length)c.push({txt:TERM_UI.aucun,off:1});}
+  if(m.s==='terminal'){const k=c.findIndex(o=>o.txt===TERM_UI.aucun);if(k>=0)c.splice(k,1);
+    c.push(m.rl?{txt:TERM_UI.rlFait,off:1,fait:1}:{id:'rl',txt:TERM_UI.rl});}
   if(ant)c.push(antEnService(m.i)?{txt:TERM_UI.reseauOn,off:1,fait:1}:{id:'reseau',txt:TERM_UI.reseau});
-  c.push(m.liaison?{txt:`LIAISON : TENTATIVE ${String(m.liaison).padStart(3,'0')} — ROMPUE`,off:1,fait:1}:{id:'liaison',txt:TERM_UI.liaison});
+  if(!c.length)c.push({txt:TERM_UI.aucun,off:1});
   S.push(['connexion',c]);
-  if(m.s==='terminal')S.push(['encodage',[m.hack?{txt:TERM_UI.hack+' : '+TERM_UI.deja,off:1,fait:1}:{id:'hack',txt:TERM_UI.hack},
-    m.bp?{txt:TERM_UI.bp+' : '+TERM_UI.deja,off:1,fait:1}:{id:'bp',txt:TERM_UI.bp}]]);
+  // la liaison n'a ni ligne ni bouton : elle se fait seule, dans sa fenêtre (14p-liaison.js)
+  if(m.s==='terminal'){const q=termEncTire(m);S.push(['encodage',[m[q]?{txt:TERM_UI[q]+' : '+TERM_UI.deja,off:1,fait:1}:{id:q,txt:TERM_UI[q]}]]);}
   return S;}
 function termMenu(){if(!ET.TERM)return;const m=ET.TERM.m;
   mBase.$('termMenu').innerHTML=termLignes(m).map(([k,l])=>`<section class="tsec" aria-label="${TERM_UI[k][0]}"><h3>${TERM_UI[k][0]}</h3><small>${termEsc(TERM_UI[k][1])}</small>`+
@@ -239,7 +271,7 @@ const termBoutons=()=>[...mBase.$('terminal').querySelectorAll('.tl:not(:disable
 function termSel(n){if(!ET.TERM)return;const b=termBoutons();b.forEach(x=>x.classList.remove('sel'));if(!b.length)return;
   ET.TERM.sel=((n%b.length)+b.length)%b.length;b[ET.TERM.sel].classList.add('sel');}
 function termFait(id){if(!ET.TERM||ET.G.over)return;const m=ET.TERM.m;let ok=false;
-  if(id==='data')ok=mJournal.termData(m);else if(id==='reseau')ok=termReseau(m);else if(id==='liaison')ok=termLiaison(m);
+  if(id==='data')ok=mJournal.termData(m);else if(id==='reseau')ok=termReseau(m);else if(id==='rl')ok=termReseauLocal(m);
   else if(id==='hack'||id==='bp')ok=termEncode(m,id);else if(/^act\d+$/.test(id))ok=termAgit(m,+id.slice(3));
   const avant=termBoutons()[ET.TERM.sel];termMenu();
   // la sélection reste sur la même ligne si elle existe encore, sinon sur la suivante
@@ -254,7 +286,8 @@ function termOuvre(i){if(!ET.G||ET.G.over)return;const m=termEtat(i);if(!m)retur
     m.s==='antenne'?['ACCÈS : ÉTABLI.',antEnService(i)?'ÉTAT : EN SERVICE.':'ÉTAT : EN VEILLE.']
       :m.s==='boite_noire'?['ACCÈS : ÉTABLI.','ALIMENTATION : RÉSIDUELLE.','ÉCRITURE : VERROUILLÉE.']
       :['ACCÈS : ÉTABLI.','MÉMOIRE LOCALE : LISIBLE.','ÉCRITURE : AUTORISÉE.']);
-  termMenu();mBase.$('terminal').hidden=false;mBase.$('terminal').querySelector('.mcard').focus();mSons.SFX.spot();}
+  termMenu();mBase.$('terminal').hidden=false;mBase.$('terminal').querySelector('.mcard').focus();mSons.SFX.spot();
+  if(!m.liaison&&m.s!=='boite_noire')termLiaison(m);}
 function closeTerminal(){if(mBase.$('terminal').hidden)return;mBase.$('terminal').hidden=true;const T=ET.TERM;ET.TERM=null;
   if(T&&ET.G&&!ET.G.over){for(const f of T.apres)f();
     // une action sur le réseau prend un battement, compté à la fermeture
@@ -274,5 +307,5 @@ mBase.$('terminal').addEventListener('click',ev=>{const b=ev.target.closest('but
   ET.TERM.sel=Math.max(0,termBoutons().indexOf(b));termFait(b.dataset.a);});
 mBase.$('terminal').addEventListener('pointerover',ev=>{const b=ev.target.closest('button.tl');if(!b||b.disabled||!ET.TERM)return;
   const n=termBoutons().indexOf(b);if(n>=0&&n!==ET.TERM.sel)termSel(n);});
-return {TERM_R,TERM_UI,TERM_ACT,LIAISON_TXT,liaisonTexte,termSorte,antEnService,termD2,termCap,termDispo,termCase,termCibles,termPris,termEtat,TERM_MIN,termNiche,termDerobee,termPiece,termCloison,termAgit,termReseau,termLiaison,termEncode,termEncodeFait,termEsc,termSortie,termLignes,termMenu,termBoutons,termSel,termFait,TERM_TITRE,termOuvre,closeTerminal,termKey};
+return {TERM_R,TERM_UI,TERM_ACT,LIAISON_TXT,termEpuise,termEncTire,termReseauLocal,liaisonTexte,termSorte,antEnService,termD2,termCap,termDispo,termCase,termCibles,termPris,termEtat,TERM_MIN,termNiche,termDerobee,termPiece,termCloison,termAgit,termReseau,termLiaison,termEncode,termEncodeFait,termEsc,termSortie,termLignes,termMenu,termBoutons,termSel,termFait,TERM_TITRE,termOuvre,closeTerminal,termKey};
 });

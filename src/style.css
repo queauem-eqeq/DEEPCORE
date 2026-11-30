@@ -773,3 +773,17 @@ kbd{font-family:var(--mono);color:var(--fg);border:1px solid var(--line);padding
 /* Journal : bouton « Ouvrir » en haut à droite, au même écart (8 px) du haut et du bord droit du cadre (29 novembre 2026) */
 #fen-log .logplus{top:8px;right:8px;width:auto;height:auto;padding:3px 10px;line-height:1.2;font-size:11px;letter-spacing:.14em;
   text-transform:uppercase;background:var(--black)}
+
+/* Liaison au noyau (chantier Terminaux, 30 novembre 2026) : fenêtre flottante, au-dessus des fenêtres modales (z-index 60) ;
+   cadre en couleur danger pendant la transmission, monde une fois figée. Aucune transparence. */
+.liaison{position:fixed;z-index:70;width:min(560px,calc(100vw - 16px));max-height:min(440px,calc(100vh - 16px));display:flex;flex-direction:column;
+  background:#000;border:1px solid var(--life);box-shadow:0 0 0 1px #000}
+.liaison[hidden]{display:none}
+.liaison.fige{border-color:var(--c3)}
+.lsbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid currentColor;
+  color:var(--life);cursor:move;user-select:none;touch-action:none;font-size:11px;letter-spacing:.12em}
+.liaison.fige .lsbar{color:var(--c3)}
+.lsbar button{font-size:11px;padding:2px 8px}
+.lstxt{margin:0;padding:10px 12px;overflow:auto;white-space:pre-wrap;font:12px/1.5 var(--mono,monospace);color:var(--c1);min-height:9em}
+.tfig{display:block;margin:4px 0 8px}
+img.tfig{width:64px;height:64px;image-rendering:pixelated}

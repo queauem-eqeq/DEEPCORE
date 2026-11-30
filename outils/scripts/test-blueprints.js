@@ -37,7 +37,7 @@
     const r=SONAR_VERS.map(v=>[1,2,4,6,8].find(n=>PLAN_RANG('sonar'+v)<=n+1));
     ok(r.join()==='1,2,4,6,8',`Sonar 3, 4, 5, 6, 7 proposés à partir des niveaux ${r.join(', ')}`);}
   // 3. terminal
-  {carte('atterrissage');const s=savoir();s.plans={};const m=terms()[0];termOuvre(m.i);
+  {carte('atterrissage');const s=savoir();s.plans={};const m=terms()[0];m.enc='bp';termOuvre(m.i);
     $('termMenu').querySelector('.tl[data-a="bp"]').click();
     const lit=()=>[...$('termOut').querySelectorAll('.bpc')].map(b=>b.dataset.k),L=lit(),niv=G.niv||1;
     ok(L.length===3&&new Set(L).size===3&&L.every(k=>!s.plans[k]&&PLAN_RANG(k)<=niv+1&&FAB_PRIX[k]!=null),`ENCODAGE → BLUEPRINT : ${L.join(', ')} (rang ≤ ${niv+1})`);
@@ -49,9 +49,9 @@
     ok(s.plans[k]===1&&m.bp===1&&identifie(k)&&(!b||b.disabled)&&/FABLAB/.test($('termOut').textContent),`choisi : ${k} appris${ITEMS[k].conso?', capsule identifiée':''}, la ligne n'est plus disponible`);
     ferme();
     // moins de trois : ce qu'il reste ; aucun : Matière
-    const lib=bpLibres(niv);for(const x of lib.slice(2))s.plans[x]=1;const m2=terms()[1];termOuvre(m2.i);$('termMenu').querySelector('.tl[data-a="bp"]').click();
+    const lib=bpLibres(niv);for(const x of lib.slice(2))s.plans[x]=1;const m2=terms()[1];m2.enc='bp';termOuvre(m2.i);$('termMenu').querySelector('.tl[data-a="bp"]').click();
     ok(lit().length===2,`deux plans libres : ${lit().length} cartes`);ferme();
-    for(const x of lib)s.plans[x]=1;const m3=terms()[1];m3.bp=0;m3.bpChoix=null;const mat0=G.st.matiere||0;termOuvre(m3.i);
+    for(const x of lib)s.plans[x]=1;const m3=terms()[1];m3.enc='bp';m3.bp=0;m3.bpChoix=null;const mat0=G.st.matiere||0;termOuvre(m3.i);
     $('termMenu').querySelector('.tl[data-a="bp"]').click();
     ok(G.st.matiere===mat0+BP_MATIERE&&m3.bp===1,`aucun plan libre : Matière +${BP_MATIERE} à la place`);ferme();}
   // 4. niveau 1 de bout en bout : terminal → FABLAB

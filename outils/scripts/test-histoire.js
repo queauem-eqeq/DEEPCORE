@@ -67,7 +67,9 @@
     ok(JN.pg.rapport_1&&JN.pg.rapport_1.l.length>8&&jnEntrees('jou').some(e=>e.k==='rapport_1'&&e.connu),'rapport rangé au journal de bord (Journaux)');
     G.niv=2;ok(rapportMission()===null,'pas de rapport hors du niveau 1');G.niv=1;}
   // liaison
-  {const V=TEXTES_N1.connexion,l=liaisonTexte(1,2);ok(V.length===5&&l.join('|')===V[1].map(s=>s.replace('{N}','002')).join('|'),'liaison : variante de TEXTES_N1 ('+l[5]+')');}
+  {const l=liaisonTexte(1,2,7),l4=liaisonTexte(1,4,9),V=TEXTES_N1.connexion;
+    ok(l[0]==='LIAISON · TENTATIVE 2'&&l.join(' ').includes('F.'+UNITE_NUM)&&V.some(v=>v[0].replace('{N}','009')===l4[0]),'liaison : arc de l’éveil (2e du niveau 1, unité F.'+UNITE_NUM+'), puis un échec court de TEXTES_N1');
+    ok([1,2,3,4,5,6,7,8,9,10].every(n=>TEXTES_LIAISON[n].length===3)&&!liaisonTexte(5,3,1).join(' ').includes('{'),'liaison : 3 textes par niveau, 10 niveaux, numéros remplacés');}
   // mots interdits
   {const tx=[];const f=o=>{if(typeof o==='string')tx.push(o);else if(o&&typeof o==='object')Object.values(o).forEach(f);};f(TEXTES_N1);
     for(const h of Object.values(HACKS))tx.push(h.n,h.d);

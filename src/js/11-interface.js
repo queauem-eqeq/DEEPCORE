@@ -196,6 +196,8 @@ ACC.side=function side(){
       return `<span tabindex="0" data-k="${k}" aria-describedby="stip"><i>${l}</i> <b>${c[1]??c[0]}${k==='crit'?' %':''}</b></span>`;}).join('');
     // réécrit seulement s'il change : sinon l'encadré survolé serait remplacé à chaque battement et l'infobulle sauterait
     // TIR (29 novembre 2026) : les dégâts de l'arme de tir, à la place de la ligne CANON qui était sous les boutons
+    // ÉVEIL (chantier Terminaux, 30 novembre 2026) : compatibilité du code de l'unité avec le noyau, +1 % par liaison
+    h+=`<span title="ÉVEIL : compatibilité du code de l’unité avec le noyau. +1 % à chaque liaison (terminal, antenne)."><i>ÉVEIL</i> <b>${(ET.G.st.compat||0)} %</b></span>`;
     if(typeof mTir.tirDegs==='function'){const [a,b]=mTir.tirDegs(mTir.tirArme());h+=`<span title="Dégâts de l’arme de tir en cours"><i>TIR</i> <b>${a}-${b}</b></span>`;}
     if(h!==ET.HSTATS_H&&mBase.$('hstats')){ET.HSTATS_H=h;mBase.$('hstats').innerHTML=h;}if(typeof mInventaire.stipMaj==='function')mInventaire.stipMaj();}   // avalée par le commentaire depuis le 16 novembre 2026 : la matière ne s'affichait plus
   if(!mBase.$('inventaire').hidden)mInventaire.invDraw();

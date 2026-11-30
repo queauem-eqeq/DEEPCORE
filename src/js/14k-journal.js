@@ -184,6 +184,12 @@ function jnAnaGen(id){const A=JN_TX.analyses||[];if(!A.length)return [];let h=0;
 function termData(m){if(m.data)return false;const d=ACC.dataTirer(m);m.data=1;m.lu={type:d.type,id:d.id,titre:d.titre,lignes:d.lignes};mSons.SFX.analyse();
   if(d.page&&!(d.analyse&&d.analyse.length)&&d.type!=='robot'&&d.type!=='objet')d.analyse=jnAnaGen(d.id);
   mTerminaux.termSortie(d.titre,d.lignes);const el=mBase.$('termOut'),p=(t,c)=>{const e=document.createElement('p');e.className=c;e.textContent=t;el.appendChild(e);};
+  // la fiche montre la tuile du robot ou l'illustration ASCII de l'objet (chantier Terminaux, 30 novembre 2026)
+  {const h=el.querySelector('h3'),k=String(d.id||'').slice(2);let fig=null;
+    if(d.type==='robot'&&ET.ICON[jnIcone(k)]){fig=document.createElement('img');fig.className='tfig';fig.src=ET.ICON[jnIcone(k)];fig.alt='';}
+    else if(d.type==='objet'){const o=mDObjets.ITEMS[k];if(o&&o.art){fig=document.createElement('pre');fig.className='iart tfig';fig.setAttribute('aria-hidden','true');
+      fig.innerHTML=jnTC(()=>mInventaire.artHTML(mDObjets.ITEMS[k]));}}
+    if(fig&&h)h.after(fig);}
   if(d.maj)p(`FICHE MISE À JOUR — ${d.maj}.`,'jnajout');
   if(d.page)p('PAGE AJOUTÉE AU JOURNAL DE BORD.','jnajout');
   for(const a of d.analyse||[])p(a,'jnana');

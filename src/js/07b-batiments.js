@@ -5,6 +5,7 @@ const mDEspeces=NP.m.dEspeces;
 ACC.batiments=batiments;
 Object.assign(NP.m.batiments,{batiTuile,formePiece,mdlPrepare,mdlTirage,accretion,distBati,boucles,amenager,entrees,cibles_cav,mdlMachines,mdlRemplit,boucher,siteAuFond,verrous,petites,secrets,chercheSecrets});
 const mBase=NP.m.base,mMachines=NP.m.machines,mVisionDeplacementForage=NP.m.visionDeplacementForage,mGeneration=NP.m.generation,mModules=NP.m.modules,mFaune=NP.m.faune,mReglages=NP.m.reglages,mTunnels=NP.m.tunnels,mCavernes=NP.m.cavernes,mArtefacts=NP.m.artefacts,mGroupes=NP.m.groupes,mTuiles=NP.m.tuiles,mObjets=NP.m.objets,mSons=NP.m.sons,mSouris=NP.m.souris,mRendu=NP.m.rendu;
+const mTerminaux=NP.m.terminaux;
 /* ---------- Bâtiments ----------
    18 novembre 2026 : les tuiles (mur, sol, porte, pilier). 19 novembre 2026 : le générateur, par accrétion (idée de Brogue,
    code écrit ici) — on pose une pièce, puis on en colle d'autres contre ses murs, une porte à chaque jonction. Voir
@@ -25,7 +26,8 @@ function batiTuile(t,x,y,put){
   else if(t===mBase.VITRE)put(ET.TL.vitre,.95);
   else if(t===mBase.MACHINE)put(ET.TL['mach'+((ET.G.art&&ET.G.art[mBase.idx(x,y)])||0)],1);
   else if(t===mBase.ANTENNA)put(ET.G.art&&(ET.G.art[mBase.idx(x,y)]===1||ET.G.art[mBase.idx(x,y)]===2)?ET.TL.antenneOn:ET.TL.antenne,1);
-  else if(t===mBase.TERMINAL)put(ET.TL.terminal,1);
+  // un terminal dont toutes les options ont servi passe en couleur monde (chantier Terminaux, 30 novembre 2026)
+  else if(t===mBase.TERMINAL)put(ET.TL.terminalUse&&mTerminaux.termEpuise(mBase.idx(x,y))?ET.TL.terminalUse:ET.TL.terminal,1);
   else if(t===mBase.FLOOR){if(ET.G.soc&&ET.G.soc[mBase.idx(x,y)]!=null)put(ET.TL.socle,1);}
   else if(mMachines.machTuile(t))mMachines.machTuileRendu(t,x,y,put);
   else if(t===mBase.DOOR){const cote=y>0&&y<ET.H-1&&ET.G.t[mBase.idx(x,y-1)]===mBase.WALL&&ET.G.t[mBase.idx(x,y+1)]===mBase.WALL;   // porte percée dans un mur vertical
