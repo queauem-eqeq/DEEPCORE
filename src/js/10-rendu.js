@@ -4,7 +4,7 @@ const mDEspeces=NP.m.dEspeces;
 ACC.explode=explode;
 // points d'accroche de ce module (remplaçables par les outils d'essai) :
 ACC.render=render;ACC.addFx=addFx;ACC.fxLoop=fxLoop;
-Object.assign(NP.m.rendu,{vueGel,vueReset,resize,drawVisCells,gore,smokeOn,smokeKick,smokeStep,tuileEtourdie,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,lungeOff,put,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,ensureSolOv,voile,sonarStart,sonarR,caseDecor,peintre,decorVue,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche});
+Object.assign(NP.m.rendu,{sursis,impactGore,vueGel,vueReset,resize,drawVisCells,gore,smokeOn,smokeKick,smokeStep,tuileEtourdie,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,lungeOff,put,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,ensureSolOv,voile,sonarStart,sonarR,caseDecor,peintre,decorVue,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche});
 const mBase=NP.m.base,mGeneration=NP.m.generation,mFaune=NP.m.faune,mSons=NP.m.sons,mArtefacts=NP.m.artefacts,mReglages=NP.m.reglages,mPalette=NP.m.palette,mMachines=NP.m.machines,mBatiments=NP.m.batiments,mAstroport=NP.m.astroport,mSouris=NP.m.souris,mTir=NP.m.tir,mInterface=NP.m.interface,mInventaire=NP.m.inventaire,mVisionDeplacementForage=NP.m.visionDeplacementForage,mObjets=NP.m.objets,mTuilesEditables=NP.m.tuilesEditables,mTuiles=NP.m.tuiles,mHacks=NP.m.hacks;
 /* ---------- Rendu ---------- */
 const cv=mBase.$('view'),ctx=cv.getContext('2d'),fcv=mBase.$('fxv'),fctx=fcv.getContext('2d');ET.cols=20,ET.rows=15,ET.camX=0,ET.camY=0,ET.vw=0,ET.vh=0,ET.SELCAM=null;
@@ -175,6 +175,14 @@ function vueGel(dur){if(ET.MUET||!ET.G||!(dur>0))return;const now=performance.no
   const debut=ET.VUES.length?ET.VUES[ET.VUES.length-1].fin:now,pos=[];
   for(const l of [ET.G.beasts,ET.G.animals])for(const o of l||[])pos.push([o,o.x,o.y,o.dir]);
   ET.VUES.push({pos,fin:debut+dur});ET.FX_DEC=debut+dur-now;if(!ET.fxRaf)ET.fxRaf=fxSuite();}
+/* Tir mortel (22 décembre 2026) : la cible reste à l'écran jusqu'à l'arrivée du projectile. La logique ne change pas (elle est
+   détruite tout de suite) ; ET.IMPACT, posé par le tir, dit dans combien de ms le projectile arrive. */
+ET.SURSIS=[];ET.IMPACT=0;
+function sursis(o,liste,hp){if(ET.MUET||!(ET.IMPACT>0))return;ET.SURSIS.push({o,liste,hp,G:ET.G,fin:performance.now()+ET.IMPACT});}
+function sursisEnCours(){if(ET.SURSIS.length){const now=performance.now();ET.SURSIS=ET.SURSIS.filter(s=>s.fin>now&&s.G===ET.G);}
+  return ET.SURSIS;}
+// les étincelles et les débris attendent eux aussi l'impact
+function impactGore(x,y){if(!(ET.IMPACT>0))return gore(x,y);const G=ET.G;setTimeout(()=>{if(ET.G===G)gore(x,y);},ET.IMPACT);}
 // l'image en attente à montrer maintenant (null : l'état réel)
 function vueCourante(){if(!ET.VUES.length)return null;const now=performance.now();while(ET.VUES.length&&ET.VUES[0].fin<=now)ET.VUES.shift();
   return ET.VUES[0]||null;}
@@ -186,9 +194,9 @@ const fxGrains=n=>Array.from({length:n},()=>({x:mBase.rnd(0,13),y:mBase.rnd(3,14
 // prochaine image : à 60 images/s tant qu'un effet de combat bouge, sinon au pas de FPS
 const fxSuite=()=>ET.FX.some(f=>FX_VIF.has(f.kind))?requestAnimationFrame(ACC.fxLoop):mBase.raf20(ACC.fxLoop);
 function fxLoop(){const now=performance.now();ET.FX=ET.FX.filter(f=>now-f.t0<f.dur);if(mArtefacts.antAnime())mArtefacts.antVis();
-  const nv=ET.VUES.length;vueCourante();
-  if(fxSurface()&&nv===ET.VUES.length)fxRapide();else ACC.render();
-  ACC.fxLoop._img=now;ET.fxRaf=(ET.FX.length||ET.VUES.length||mFaune.animVif())?fxSuite():0;}
+  const nv=ET.VUES.length,ns=ET.SURSIS.length;vueCourante();sursisEnCours();
+  if(fxSurface()&&nv===ET.VUES.length&&ns===ET.SURSIS.length)fxRapide();else ACC.render();
+  ACC.fxLoop._img=now;ET.fxRaf=(ET.FX.length||ET.VUES.length||ET.SURSIS.length||mFaune.animVif())?fxSuite():0;}
 const fxP=f=>Math.min(1,(performance.now()-f.t0)/f.dur);
 function lungeOff(match){if(mBase.reduced)return [0,0];const f=ET.FX.find(match);if(!f)return [0,0];const k=Math.sin(Math.PI*fxP(f))*.4*mBase.S;
   return [f.dx*k,f.dy*k];}
@@ -368,7 +376,12 @@ function decorVue(){
   g.globalAlpha=1;
   // la vue reçoit le décor tel quel, pixel pour pixel (la secousse décale seulement l'ensemble)
   const m=ctx.getTransform();ctx.save();ctx.setTransform(1,0,0,1,m.e,m.f);ctx.globalAlpha=1;ctx.drawImage(c,0,0);ctx.restore();}
-function render(){if(ET.MUET)return;const v=vueCourante();if(!v)return renderVrai();
+function render(){if(ET.MUET)return;const s=sursisEnCours();if(!s.length)return renderGele();
+  // cibles en sursis : remises dans leur liste le temps du dessin
+  const mis=[];for(const e of s){const l=ET.G[e.liste]||(ET.G[e.liste]=[]);if(!l.includes(e.o)){l.push(e.o);mis.push([l,e.o]);}}
+  const pv=s.filter(e=>e.hp!=null).map(e=>[e.o,e.o.hp]);for(const e of s)if(e.hp!=null)e.o.hp=e.hp;   // la jauge d'avant le coup
+  try{return renderGele();}finally{for(const [o,h] of pv)o.hp=h;for(const [l,o] of mis){const i=l.indexOf(o);if(i>=0)l.splice(i,1);}}}
+function renderGele(){const v=vueCourante();if(!v)return renderVrai();
   // image en attente : les créatures sont montrées à leur place photographiée, le temps du dessin
   const vrai=v.pos.map(([o])=>[o,o.x,o.y,o.dir]);for(const [o,x,y,d] of v.pos){o.x=x;o.y=y;o.dir=d;}
   try{return renderVrai();}finally{for(const [o,x,y,d] of vrai){o.x=x;o.y=y;o.dir=d;}}}
@@ -384,7 +397,7 @@ function renderVrai(){
   ET.camX=Math.max(0,Math.min(ET.W-Math.floor(vc),fx0-Math.floor(vc/2)));ET.camY=Math.max(0,Math.min(ET.H-Math.floor(vr),fy0-Math.floor(vr/2)));
   ET.ox=0;ET.oy=0;
   ctx.globalAlpha=1;ctx.imageSmoothingEnabled=false;ctx.fillStyle=FOND;ctx.fillRect(0,0,ET.vw,ET.vh);
-  const sh=mBase.reduced?null:ET.FX.find(f=>f.kind==='shake');ctx.save();
+  const sh=mBase.reduced?null:ET.FX.find(f=>f.kind==='shake'&&fxP(f)>=0);ctx.save();
   /* Secousse (28 novembre 2026) : une oscillation amortie, une fois et demie aller-retour, dans une direction tirée une fois
      pour toutes ; avant, un saut au hasard à chaque image, qui faisait trembler la vue par à-coups. */
   if(sh){if(sh.ang==null)sh.ang=Math.random()*Math.PI*2;const p=fxP(sh),a=(1-p)*sh.amp*Math.sin(p*Math.PI*3);
@@ -581,7 +594,7 @@ function fxCouche(){
        gy=Math.round((f.ay+(f.by-f.ay)*p-ET.camY)*16);ctx.drawImage(ET.TL.glu,gx*u,gy*u,mBase.S,mBase.S);}}
    // Explosion (mine, charge sismique) : sur chaque case de sa zone (3 × 3 et 5 cases autour, f.cases), les tuiles boom0 (éclair), boom1 (damier), boom2
    // (braises), éditables dans le Tile editor (groupe FX, 22 novembre 2026) ; boom1 et boom2 alternent avec leur variante pour crépiter
-   for(const f of ET.FX)if(f.kind==='boom'){const p=fxP(f),t=Math.floor(p*16),
+   for(const f of ET.FX)if(f.kind==='boom'&&fxP(f)>=0){const p=fxP(f),t=Math.floor(p*16),
      tl=p<.2?ET.TL.boom0:p<.6?(t&1?ET.TL.boom1b:ET.TL.boom1):(t&1?ET.TL.boom2b:ET.TL.boom2);ctx.globalAlpha=1;
      if(tl)for(const [zx,zy] of f.cases||[[f.x,f.y]])ctx.drawImage(tl,(zx-ET.camX)*mBase.S,(zy-ET.camY)*mBase.S,mBase.S,mBase.S);}
    // « ! » d'un ennemi qui repère la foreuse : un trait d'un pixel de tuile, blanc cerné de noir, au-dessus de lui ; il monte de 2 pixels
@@ -669,5 +682,5 @@ function fxCouche(){
   if(ET.BOOM)drawBoom();
 }
 const mv=mBase.$('mini'),mctx=mv.getContext('2d');
-return {cv,ctx,fcv,fctx,VUE_MAX,vueTablette,resize,hash,drawVisCells,SMOKE,SPLAT_MAX,gore,smokeOn,smokeKick,smokeStep,ETOURDI_VAR,tuileEtourdie,PHASE_ORD,PHASE_VAR,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,FX_VIF,fxGrains,fxSuite,fxP,lungeOff,put,hash3,lipD,isCh,solid,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,solH,solN,SOL_REG,ensureSolOv,voile,SONAR_V,SONAR_MIN,sonarStart,sonarR,sonarVu,FOND,FOG_K,DECOR,decorId,caseDecor,peintre,ENR,decorVue,FX_DECOR,FX_SNAP,fxCle,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche,mv,mctx};
+return {sursis,impactGore,cv,ctx,fcv,fctx,VUE_MAX,vueTablette,resize,hash,drawVisCells,SMOKE,SPLAT_MAX,gore,smokeOn,smokeKick,smokeStep,ETOURDI_VAR,tuileEtourdie,PHASE_ORD,PHASE_VAR,tuilePhase,traitLaser,rayonsBloqueur,drawBoom,FX_VIF,fxGrains,fxSuite,fxP,lungeOff,put,hash3,lipD,isCh,solid,chasmLip,ensureChasmOv,hexRgb3,viseeTuile,solH,solN,SOL_REG,ensureSolOv,voile,SONAR_V,SONAR_MIN,sonarStart,sonarR,sonarVu,FOND,FOG_K,DECOR,decorId,caseDecor,peintre,ENR,decorVue,FX_DECOR,FX_SNAP,fxCle,fxInstantane,fxSurface,fxRapide,ouvrContour,curseurCase,fxCouche,mv,mctx};
 });

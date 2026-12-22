@@ -120,6 +120,8 @@
   arene();{const s=bete('paralyzor',34,24,{hunt:5,aware:1});s.pret=G.time||0;const n=nTirsVus;for(let i=0;i<8&&nTirsVus===n;i++)pass(100);
     v('tir ennemi vu : image figée le temps du trait',nTirsVus>n&&VUES.length>0,`${nTirsVus-n} tir(s), ${VUES.length} image(s)`);}
   MUET=true;arene();{const b=bete('mastok',36,24,{hunt:1});tire(36,24);v('sans dessin (essais, pilote) : aucune image figée',!VUES.length);}MUET=false;
+  arene();{const b=bete('mastok',36,24,{hunt:0});b.hp=1;tire(36,24);
+    v('tir mortel : la cible est détruite mais reste affichée jusqu’à l’impact',!G.beasts.includes(b)&&SURSIS.some(s=>s.o===b),`${SURSIS.length} en sursis`);}
   window.requestAnimationFrame=raf;Object.assign(GEN,sauve);
   return '\n'+out.join('\n');
 })()

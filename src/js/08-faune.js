@@ -791,10 +791,11 @@ function minePartie(c){if(ET.G&&!ET.G.over&&c&&mDEspeces.BEASTS[c.sp]&&mDEspeces
 function explose(b){const sp=mDEspeces.BEASTS[b.sp],k=ET.G.beasts.indexOf(b);if(k>=0)ET.G.beasts.splice(k,1);
   const zone=zoneBoom(b.x,b.y),dans=o=>dansZone(zone,o.x,o.y),vu=ET.vis[mBase.idx(b.x,b.y)];
   ACC.addFx({kind:'boom',x:b.x,y:b.y,cases:zone,dur:420});
-    if(vu||dans({x:ET.G.px,y:ET.G.py})||cheb(b,ET.G.px,ET.G.py)<=10){ACC.addFx({kind:'shake',amp:9,dur:320});mSons.SFX.explode();}
+    if(vu||dans({x:ET.G.px,y:ET.G.py})||cheb(b,ET.G.px,ET.G.py)<=10){ACC.addFx({kind:'shake',amp:9,dur:320});if(ET.IMPACT>0)setTimeout(mSons.SFX.explode,ET.IMPACT);else mSons.SFX.explode();}
+  mRendu.sursis(b,'beasts');
   for(const [liste,fiches] of [[ET.G.beasts,mDEspeces.BEASTS],[ET.G.animals||[],mDEspeces.SPECIES]])for(const o of [...liste])if(dans(o)){const dm=Math.round(mGeneration.dmgDe(sp)*mGeneration.powFact(b));
     o.hp=(o.hp??mGeneration.pvDe(fiches[o.sp]))-dm;
-    ACC.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:ET.PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);bleed(o.x,o.y);
+    ACC.addFx({kind:'num',x:o.x,y:o.y,txt:'-'+dm,col:ET.PAL['3'],dur:750});if(o.hp<=0){liste.splice(liste.indexOf(o),1);mRendu.sursis(o,liste===ET.G.beasts?'beasts':'animals');bleed(o.x,o.y);
       if(liste===ET.G.beasts)mObjets.butinMort(o);else if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(o,0);}}
   if(dans({x:ET.G.px,y:ET.G.py})){const dm=Math.round(mGeneration.dmgDe(sp)*mGeneration.powFact(b));ET.G.st.vie=Math.max(0,ET.G.st.vie-dm);
     ACC.addFx({kind:'num',x:ET.G.px,y:ET.G.py,txt:'-'+dm,col:ET.PAL['4'],dur:1000});
@@ -964,6 +965,6 @@ function packStep(b){const m=mates(b);if(!m.length)return false;const [cx,cy]=pa
   for(const[dx,dy]of mBase.DIRS){const nx=b.x+dx,ny=b.y+dy;if(!mGeneration.diagOk(b.x,b.y,dx,dy)||!beastFits(b,nx,ny))continue;
     const d=Math.hypot(nx-cx,ny-cy);if(d<bd){bd=d;best=[nx,ny,dx];}}
   if(best){b.x=best[0];b.y=best[1];if(best[2])b.dir=best[2];return true;}return false;}
-function bleed(x,y){mRendu.gore(x,y);}   // plus de tache de sang : étincelles et débris (10-rendu)
+function bleed(x,y){mRendu.impactGore(x,y);}   // plus de tache de sang : étincelles et débris (10-rendu)
 return {animalAt,isWater,canWalk,mouilleOk,eauLibre,terrestre,ficheDe,dpasDe,TIR_GLU_X,dcoupDe,motDuree,cadenceDe,distReset,distCarte,prochaineCreature,creatureJoue,canHit,animalOk,newPuce,newBeast,puceSol,spawnAnimals,KEEP_MIN,KEEP_MAX,cheb,stepToward,robotDistAvoid,DETOUR_MAX,chaseStep,SEARCH_T,SEARCH_R,SEARCH_VAR,alerte,spot,detectChance,forget,seekStep,searchGoal,searchStep,engage,FUM_R2,FUM_VIE,FUM_MAX,fumPose,fumTick,PAT_BLOC,PAT_EAU,patBfs,distTerre,sortEau,patD,patPoints,patInteret,patInit,patRole,ouvrSec,ouvrQuai,OUVR_R,OUVR_VUE,ouvrAlerte,ouvrAlerteBat,ouvrRecidive,ouvrPart,OUVR_DECOUPE_MIN,OUVR_DECOUPE,OUVR_CONTOUR,OUVR_DEPART,ouvrPlaques,ouvrP,aOuvrage,ouvrHostile,ouvrEpave,ouvrDist,ouvrBat,ouvrAttaque,ouvrDedans,ouvrTick,ouvrPas,ouvrCycle,ouvrPd,ouvrCoque,ouvrPostes,ouvrAffecte,ouvrJoue,ouvrDepart,patTick,terrOk,patSwap,patMove,patPas,errStep,patDe,animalsAct,animalJoue,FOOT,beastAt,SALLE_SET,salleOk,beastFits,LAC,lacForeuse,beastCache,beastVisible,spawnBeasts,poseGroupe,lieuDe,spawnGroupes,robotDist,distFromVol,distFrom,nearRobot,DEF_BASE,terrMod,terrModDe,hitChance,POW_MANQUE,POW_EXCES,POW_DEF_MANQUE,POW_DEF_EXCES,POW_BASE,DE_DEFAUT,armeDe,deTxt,deTire,eqDe,powEcart,armeFact,armureDef,robotPre,degFact,robotDegs,robotDeg,robotDefNu,robotDef,mortForeuse,coutE,roll,chanceCol,nomDe,leNom,LeNom,unNom,UnNom,LesNoms,effTick,GLU_DUREE,glue,BOOM_EXTRA,zoneBoom,dansZone,minePartie,explose,animVif,beastsAct,beastJoue,regen,fuelInit,fuelAlerte,fuelPose,survieTick,fuelDescente,spend,TRACK_LIFE,PACK_R,PACK_PAUSE,packBfs,packTarget,packTick,packMove,mates,packCenter,packOk,packStep,bleed};
 });
