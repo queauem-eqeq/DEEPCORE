@@ -95,10 +95,13 @@ function tirOk(){if(!ET.TIR)return;const {x,y}=ET.TIR,r=tirRefus(x,y);if(r){mGen
 function tirNum(x,y,txt,col,del,dur){const f={kind:'num',x,y,txt,col,dur:dur||750};ACC.addFx(f);f.t0+=del||0;}
 // blesse une créature ; true si elle est détruite (butin, journal de bord, RECYCLAGE, mine qui explose)
 function tirBlesse(o,dm,cr,del){const isB=(ET.G.beasts||[]).includes(o),sp=isB?mDEspeces.BEASTS[o.sp]:mDEspeces.SPECIES[o.sp];
-  o.hp=(o.hp??mGeneration.pvDe(sp))-dm;if(ET.vis[mBase.idx(o.x,o.y)])tirNum(o.x,o.y,'-'+dm+(cr?'!':''),cr?ET.PAL['1']:ET.PAL['3'],del,cr?1000:750);
+  const avant=o.hp??mGeneration.pvDe(sp);o.hp=avant-dm;if(ET.vis[mBase.idx(o.x,o.y)])tirNum(o.x,o.y,'-'+dm+(cr?'!':''),cr?ET.PAL['1']:ET.PAL['3'],del,cr?1000:750);
   if(o.hp>0)return false;
+  // le projectile arrive dans del ms : disparition, débris et explosion d'une mine l'attendent
+  const dec=ET.FX_DEC;ET.IMPACT=del||0;if(del>0)ET.FX_DEC=del;mRendu.sursis(o,isB?'beasts':'animals',avant);
   if(isB){const i=ET.G.beasts.indexOf(o);if(i>=0)ET.G.beasts.splice(i,1);mFaune.bleed(o.x,o.y);mObjets.butinMort(o);mFaune.minePartie(o);}
   else{const i=ET.G.animals.indexOf(o);if(i>=0)ET.G.animals.splice(i,1);mFaune.bleed(o.x,o.y);if(typeof ACC.jnDetruit==='function')ACC.jnDetruit(o,0);}
+  ET.IMPACT=0;ET.FX_DEC=dec;
   return true;}
 const tirAlerte=(o,isB)=>{if(isB){if(!o.hunt)mFaune.alerte(o);o.hunt=1;mFaune.spot(o);}else{if(!o.aware)mFaune.alerte(o);o.aware=1;o.enraged=true;mFaune.spot(o);}};
 function tirFeu(tx,ty){if(!ET.G||ET.G.over||ET.PHASE)return false;const k=tirArme(),V=tirVal(k),why=tirRefus(tx,ty,k);
@@ -120,7 +123,8 @@ function tirFeu(tx,ty){if(!ET.G||ET.G.over||ET.PHASE)return false;const k=tirArm
   const msgs=[];let abat=0;
   for(const o of vict){const d=tirCheb(o.x,o.y),f=tirFact(k)*(k==='shotgun'&&d>=3?(V.tloin||100)/100:1),
       del=k==='laser'?0:Math.round(vol*Math.min(1,Math.hypot(o.x-ET.G.px,o.y-ET.G.py)/L));
-    if((ET.G.balises||[]).includes(o)){mObjets.baliseCoup(o,Math.max(1,Math.round(mFaune.robotDeg()*f)));continue;}
+    if((ET.G.balises||[]).includes(o)){const dec=ET.FX_DEC;ET.IMPACT=del;if(del>0)ET.FX_DEC=del;mObjets.baliseCoup(o,Math.max(1,Math.round(mFaune.robotDeg()*f)));
+      if(!ET.G.balises.includes(o))mRendu.sursis(o,'balises');ET.IMPACT=0;ET.FX_DEC=dec;continue;}
     const isB=(ET.G.beasts||[]).includes(o),sp=isB?mDEspeces.BEASTS[o.sp]:mDEspeces.SPECIES[o.sp],sur=isB?!(o.hunt>0)&&!mFaune.ouvrAlerte(o):!o.aware;
     mFaune.ouvrAttaque(o);if(isB)o.leurre=0;
     const ch=mFaune.hitChance(tirPrecision(k),sp.def+mFaune.terrModDe(sp,o.x,o.y));
@@ -131,7 +135,7 @@ function tirFeu(tx,ty){if(!ET.G||ET.G.over||ET.PHASE)return false;const k=tirArm
     if(k==='lanceflamme'&&V.tbruleBat>0){o.brule=Math.max(o.brule||0,V.tbruleBat);o.bruleDm=V.tbrule||3;}
     if(k==='canonglu'&&V.tglu>0)o.glu=Math.max(o.glu||0,V.tglu);
     msgs.push(`${mFaune.leNom(sp)} ${tag}−${dm} PV (${o.hp}/${mGeneration.pvMax(o,sp)})${k==='lanceflamme'?', en feu':k==='canonglu'?', englué'+(sp.fem?'e':''):''}`);}
-  if(vict.length)ACC.addFx({kind:'shake',amp:3,dur:140});
+  if(vict.length){const s={kind:'shake',amp:3,dur:140};ACC.addFx(s);s.t0+=vol;}   // la secousse à l'impact
   ACC.addFx({kind:'tir',arme:k,ax:ET.G.px,ay:ET.G.py,bx:fin[0],by:fin[1],mur:!!T.mur,cases:k==='laser'?C.slice():null,
     dur:k==='laser'?380:k==='lanceflamme'?480:vol+260,vol,g:Math.random()*1000});
   (mSons.SFX[mDObjets.TIR_SON[k]]||mSons.SFX.coup)();

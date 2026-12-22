@@ -432,7 +432,9 @@ La colonne montre la même ligne sous les boutons (en rouge quand l'énergie man
   cœur blanc et liserés couleur monde. Les chiffres de dégâts attendent l'arrivée du projectile. **Tir, fin (29 novembre 2026)** : pendant le vol, les créatures restent montrées là où
   elles étaient ; le battement qui suit ne se montre qu'à l'arrivée. De même, quand un ennemi tire (trait de la sentinelle) à
   la vue de la foreuse, l'image reste figée 320 ms avant la suite. Seul l'affichage attend (`vueGel`, 10-rendu) : la partie,
-  elle, avance d'un coup ; sans dessin (essais, pilote), rien ne change. Une nouvelle action efface l'attente. Illustration ASCII et tuile au sol
+  elle, avance d'un coup ; sans dessin (essais, pilote), rien ne change.
+  **Tir mortel (22 décembre 2026)** : la cible reste à l'écran, jauge d'avant le coup, jusqu'à l'arrivée du projectile ;
+  débris, explosion (mine, balise) et secousse ne viennent qu'à l'impact. Une nouvelle action efface l'attente. Illustration ASCII et tuile au sol
   (`o_canon`, `o_lanceflamme`, `o_canonglu`, `o_shotgun`, `o_laser`, `o_silforage`, `o_siltir`) pour chacun.
 
 ## 6 bis. Équipement et inventaire
